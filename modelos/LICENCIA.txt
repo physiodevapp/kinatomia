@@ -1,6 +1,6 @@
 # Licencia de los modelos 3D
 
-`rodilla.glb`, `rodilla-puntos.json` y `rodilla-inserciones.json` son una **obra derivada** y se distribuyen bajo la licencia
+`rodilla.glb`, `rodilla-puntos.json`, `rodilla-inserciones.json`, `hombro.glb` y `hombro-puntos.json` son una **obra derivada** y se distribuyen bajo la licencia
 **Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**:
 https://creativecommons.org/licenses/by-sa/4.0/deed.es
 
@@ -70,6 +70,30 @@ Lo hace `tools/modelo-3d/exportar.py`, a partir de `Startup.blend` de Z-Anatomy 
    deformarse, y las que cruzan la articulación llevan pesos por vértice, repartidos según la distancia
    a cada hueso. La geometría en reposo no cambia. La piel (5c) toma los pesos de lo que tiene debajo,
    ajustados para que en la flexión no asome nada de lo que cubre.
+
+## Qué se ha cambiado en el hombro
+
+Lo hace `tools/modelo-3d/exportar_hombro.py` (llamado como `exportar.py <Startup.blend> <repo> hombro`), a partir
+del mismo `Startup.blend` (2026-12-12):
+
+1. Se toman solo 144 piezas del hombro derecho y su contexto (cuello de C3 a C7, tórax hasta T8 y la 8.ª costilla),
+   de una lista cerrada. Ninguna con licencia no comercial y ninguna víscera.
+2. Se aplican sus modificadores y los nervios y vasos (curvas) se convierten en malla.
+3. Se recorta por cuatro planos: el cuello por encima de C3, el tórax por debajo de la 8.ª costilla, el brazo a
+   17 cm bajo el centro de la cabeza del húmero y el lado izquierdo (salvo las vértebras, los discos y el
+   esternón, que van enteros).
+4. De la cabeza larga del bíceps se separa como pieza propia su tendón (en Z-Anatomy va dentro del músculo): lo
+   que queda por encima del punto donde el vientre se estrecha.
+5. Se cierra cada pieza con tapas planas donde quedó abierta, salvo las cápsulas y las fascias, que son
+   membranas; se reduce el número de triángulos y se centra el modelo en la cabeza del húmero. Las arterias y
+   venas llevan en sus cortes un anillo (la pared) y un disco oscuro (la luz), como en la rodilla.
+6. Las porciones descendente y ascendente del trapecio llevan cada una la malla de su sitio: en Z-Anatomy sus
+   nombres están cruzados.
+7. `hombro-puntos.json` guarda la posición de 21 etiquetas de Z-Anatomy (acromion, coracoides, tubérculos del
+   húmero…); la de la abertura torácica superior, que Z-Anatomy pone en el lado izquierdo, reflejada al derecho.
+
+En el hombro, PhysiQ todavía no ha dibujado ninguna pieza (la piel, el tejido subcutáneo, el cartílago articular y
+los cordones lateral y medial del plexo están pendientes). Cuando las dibuje, se anotarán aquí.
 
 ## Cifras de movimiento del modelo de OpenSim (Rajagopal 2016)
 

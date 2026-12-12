@@ -1,6 +1,7 @@
 # Hombro: inventario de piezas (paso 1)
 
-Estado: **propuesta, pendiente de revisión del usuario** · 2026-12-12 · rama `hombro-inventario`
+Estado: **decisiones aceptadas por el usuario** (las 11 de la sección 6, tal cual, 2026-12-12) · paso 2 (exportación)
+hecho, ver «Paso 2: exportación» al final · 2026-12-12
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -727,7 +728,14 @@ la escápula in vivo (McClure 2001, Ludewig 2009). Cada uno hay que leerlo, con 
 
 ## 6. Decisiones que necesitan al usuario
 
-Numeradas, cada una con mi recomendación. Hasta que se decidan, no se exporta nada.
+Numeradas, cada una con mi recomendación. **Aceptadas las 11 tal cual (usuario, 2026-12-12)**, con las
+recomendaciones de cada una: lado derecho; recorte recomendado (145 piezas) con la columna C3–T8 y sus discos rígida,
+húmero en z = 1,22, plano medial en x = +0,035, olécranon y antebrazo fuera; dibujar piel, subcutáneo, cartílago de la
+cabeza humeral y de la glenoides y los cordones lateral y medial, no el cartílago de la AC ni de la EC, y sin fuente
+leída del grosor, publicarlo rotulado sin cifra; sin vísceras ni nervio frénico en v1; capas opción A; sin tipos
+nuevos; separar el tendón de la porción larga del bíceps, no los del manguito, y las bursas subacromial y subdeltoidea
+como dos piezas. Las 8 a 11 se aplican después (movimientos; fuentes in vivo primero; el peso, tras el paso 2, con la
+cifra de abajo; criterio de cierre y herramienta de medir con 3 GDL como primer entregable del paso 8).
 
 1. **Lado y sujeto.** ¿Hombro **derecho**, como la rodilla (todas las mallas de Z-Anatomy llevan `.r`)?
    *Recomendación: derecho.* Consecuencia: h_gi4 habla de un hombro izquierdo (bazo) y el modelo no lo tiene; resalta el
@@ -777,3 +785,107 @@ Numeradas, cada una con mi recomendación. Hasta que se decidan, no se exporta n
 las piezas que se decidan, `modelos/hombro.glb`, `modelos/hombro-puntos.json` (las 21 zonas), el crédito en
 `modelos/LICENCIA.txt` y `data/modelo3d.js` con nombre, tipo, capa y sistema de cada pieza; el contrato de ids del hombro,
 aparte del de la rodilla.
+
+## Paso 2: exportación (2026-12-12)
+
+Hecho con las decisiones 1–7. `modelos/hombro.glb` y `modelos/hombro-puntos.json`, de
+`venv/bin/python tools/modelo-3d/exportar.py <Startup.blend> . hombro` (el mismo `Startup.blend` de la rodilla,
+Z-Anatomy bed2eb0; `bpy` 5.2.5). El exportador ahora es por región: `exportar.py` hace la rodilla como antes y pasa
+las demás a `exportar_<región>.py`; lo común (`malla_mundo`, `tapar`, `bordes`, `pesos_8bits`) está en
+`exportar_comun.py`.
+
+### Qué sale
+
+| | Hombro | Rodilla (para comparar) |
+|---|---|---|
+| Piezas | 145 (144 mallas de Z-Anatomy y el tendón del bíceps) | 93 |
+| Triángulos | 345 465 | 174 247 |
+| `.glb` sin comprimir | 6,9 MB | 18,2 MB (con piel virtual y formas) |
+| **`.glb` publicado (meshopt)** | **1,53 MB** (1 533 756 bytes) | 1,49 MB |
+| Zonas | 21 | 15 |
+
+**Peso (decisión 10, para el usuario):** 1,53 MB comprimido, casi lo mismo que la rodilla publicada (1,49 MB; la cifra
+de 0,83 MB de la sección 1.1 era la de antes de la piel virtual y las formas), con el doble de triángulos y aún sin
+esqueleto, pesos, piel ni formas, que en la rodilla añadieron más de la mitad de su tamaño sin comprimir. En Chromium sin
+pantalla (WebGL por software, en el ordenador de pruebas) el visor está listo en 0,8–1,5 s; **no es la medida 0.6** (un
+móvil modesto de verdad), que sigue pendiente. Una prueba unitaria avisa si pasa de 1,7 MB.
+
+Lo que hace el exportador (`tools/modelo-3d/exportar_hombro.py`, cabecera):
+
+- **Lista cerrada** de las 144 mallas del recorte recomendado (N + C de la sección 2), con el nombre exacto de Z-Anatomy.
+  Sin vísceras ni nada con licencia no comercial (lo comprueba una prueba).
+- **Recorte** por planos: z = 1,53 arriba; z = 1,13 abajo en el tórax y z = 1,22 en las 17 piezas del brazo (`BRAZO`:
+  húmero, sus músculos, la fascia braquial y los nervios y vasos que bajan por él); x = +0,035 medial. 24 piezas quedan
+  cortadas: el húmero, la fascia braquial y la cervical superficial, las dos porciones del trapecio que salen del
+  recorte, el dorsal ancho, el esternocleidomastoideo, las tres cabezas del tríceps, las dos del bíceps, el braquial, el
+  elevador de la escápula, los nervios radial, musculocutáneo, mediano, cubital y accesorio, la arteria braquial, las
+  venas braquiales, la cefálica, la basílica y la yugular externa. El plano medial no corta nada en la práctica (lo más
+  medial que no es línea media llega a x = +0,005), y las vértebras, los discos, el manubrio y el cuerpo del esternón
+  van enteros como decía la sección 1.1 (`ENTEROS`; las vértebras llegan a x = ±0,039, más allá del plano).
+- **Tendón de la porción larga del bíceps**: lo que queda de la cabeza larga por encima de z = 1,32 (medido sobre la
+  malla: el vientre tiene 31 mm de ancho a 1,25 m, 12 mm a 1,31 y 9 mm a 1,319; desde ahí es el tendón). Sale con 636
+  triángulos; el vientre, con 1 250.
+- **Tapas**: cada pieza se cierra antes de reducir triángulos y otra vez después (reducida abierta, el dorsal ancho
+  quedaba con 31 aristas de borde que no se cerraban). Salvo las cápsulas y las fascias (membranas). Quedan abiertas
+  tres piezas, y la prueba lo vigila: el húmero (4 aristas) y T8 (55) ya vienen abiertas en Z-Anatomy (T8 trae 30 aristas
+  con más de dos caras), y el escaleno anterior (2), por un triángulo degenerado que quita el exportador de glTF, como el
+  gemelo medial de la rodilla.
+- **Vasos huecos** en sus cortes (`vasos-huecos.mjs`, ahora con los tipos de todos los modelos): 48 tapas en 18 vasos.
+- **Centro**: el de la cabeza humeral, una esfera ajustada a su malla por encima del cuello quirúrgico (quitando los
+  tubérculos): (−0,1703; 0,0264; 1,3830) m, radio 23,5 mm (medida del modelo, un sujeto; la cifra de la sección 1.1 era
+  una estimación anterior). En el `.glb`, Y arriba, Z delante y medial = +X.
+- **Compresión** meshopt con `comprimir.mjs`, como la rodilla. Sin esqueleto ni pesos (no hay movimiento).
+
+### Hallazgos al exportar
+
+1. **Las porciones del trapecio están cruzadas en Z-Anatomy.** `Descending part of trapezius muscle.r` va de z = 1,12 a
+   1,41 (hasta T12: son las fibras de abajo) y `Ascending part…`, de 1,42 a 1,58 (del cuello a la clavícula: las de
+   arriba). Cada id lleva la malla de su sitio: `trapecio_descendente` = `Ascending part…` y al revés. La tabla de la
+   sección 2.6 copia los nombres de Z-Anatomy al pie de la letra; la asignación buena es la de aquí y del exportador
+   (con su prueba).
+2. **El rótulo de la abertura torácica superior** (`Superior thoracic aperture.j`, sin lado) acaba en el lado izquierdo
+   (x = +0,05), fuera del recorte: se refleja al derecho (`ESPEJO`). Los otros 20 están en el lado derecho.
+3. El centro de la cabeza humeral sale 11 mm más abajo que el de la sección 1.1, que no era un ajuste de esfera.
+
+### Pendiente (decidido en este paso)
+
+Las seis piezas que hay que dibujar (decisión 3) **se dejan para un paso 2b**, porque cada una necesita un método
+nuevo y la revisión del usuario, y alargaban este paso más de lo razonable:
+
+- **Piel y tejido subcutáneo** (capas 1 y 2, hoy vacías: el visor enseña de la 3 a la 9). El método de la rodilla (un
+  tubo alrededor del eje del miembro) no sirve para hombro, cuello y tórax juntos: hace falta otro (por ejemplo, una
+  envolvente por vóxeles de todo lo exportado). Sin cifra del grosor del subcutáneo: se rotulará «sin cifra propia».
+- **Cartílago de la cabeza humeral y de la glenoides**: `cartilago.mjs` decide qué superficie es articular con el
+  movimiento de la rodilla; el hombro aún no se mueve. Sin fuente leída del grosor, se publicará rotulado sin cifra
+  (decisión 3).
+- **Cordones lateral y medial del plexo**: dibujados por su recorrido, de las divisiones anteriores (que no están en el
+  recorte: son opcionales) al origen del musculocutáneo, el mediano, el cubital y los pectorales. Esquemáticos, sin
+  fuente.
+
+Y, de lo que la rodilla tiene: meter los músculos bajo la fascia (paso 5c de la rodilla: a través de la fascia
+translúcida se verán manchas donde Z-Anatomy los dibuja por fuera), marcar las cuatro zonas sin rótulo
+(`espacio_subacromial`, `intervalo_de_los_rotadores`, `receso_axilar`, `espacio_escapulotoracico`) y, con el movimiento
+(paso 8), el esqueleto, los pesos y las inserciones.
+
+### Datos, visor y pruebas
+
+- `data/modelo3d.js`: `MODELOS_3D.hombro` con las 145 piezas (id = nombre de malla, nombre en español, tipo, capa y
+  sistema de la sección 2, con el tendón del bíceps como `tendon` en la capa 6), sus nueve capas (`capas`, opción A), las
+  21 zonas con su hueso, cuatro vistas (anterior, lateral, posterior, superior) y el crédito CC BY-SA. Contrato de ids:
+  versión 1.1.0 (un modelo nuevo: versión menor), fijado en `tests/fixtures/ids-modelo3d.json`.
+- `index.html?region=hombro` abre el hombro en modo explorar. El visor, tres cambios pequeños (ver
+  `docs/modelo-y-visor.md`, «Hombro, paso 2»).
+- `tests/unit/hombro.mjs`: mallas ↔ datos, lista cerrada y sin vísceras, el recorte, capas y tipos, volúmenes cerrados,
+  vasos huecos, el tendón, las zonas en su sitio, la licencia y el peso. `tests/smoke.mjs`: una pasada del hombro en
+  móvil y en ancho.
+- `modelos/LICENCIA.txt`: qué se cambió en el hombro.
+
+**Rodilla sin cambios.** El `.glb` publicado de la rodilla no se ha tocado. Para comprobar que el exportador
+generalizado no cambia su salida, se exportó la rodilla en este entorno con el código de antes (main, 1cd483e) y con el
+de ahora: **`rodilla.glb`, `rodilla-puntos.json` y `rodilla-inserciones.json` salen byte a byte iguales** entre las
+dos (SHA-256 del `.glb`: c4144845…; 11,5 min cada una). El `.glb` publicado no se reproduce byte a byte en este entorno ni
+con el código de antes (mismas 93 mallas, 100 nodos y 623 accesores; posiciones distintas en unas milésimas de
+milímetro, del entorno y no del código), por eso la comparación es entre las dos exportaciones de aquí y no contra el
+publicado. Los demás JSON de la rodilla (pliegue, cruzados, colateral, meniscos) no dependen del exportador y no se
+regeneraron.
+

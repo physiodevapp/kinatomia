@@ -2,7 +2,8 @@
 // Smoke del visor sobre la página mínima (index.html), en Chromium sin pantalla (WebGL por software).
 // Playwright no es dependencia del proyecto (solo en la CI): node tests/smoke.mjs
 // Comprueba lo que una prueba unitaria no puede: que los módulos cargan en un navegador, sin errores ni 404, y que
-// entrada, capas, tejidos, una pieza elegida, la flexión, un test y su lesión funcionan con la interfaz real.
+// entrada, capas, tejidos, una pieza elegida, la flexión, un test y su lesión funcionan con la interfaz real; y que el
+// hombro (?region=hombro) abre para explorar.
 import { servir, cargarChromium } from './servidor.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -80,9 +81,41 @@ async function pasada({ nombre, viewport, movil }) {
   await context.close();
 }
 
+// El hombro (paso 2, 2026-12-12): solo explorar. Carga sin errores ni 404, entra en la capa 3 con todo a la vista (no
+// tiene piel ni grasa todavía), sin botón Movimiento, y Capas llega a los huesos y cartílagos costales.
+async function pasadaHombro({ nombre, viewport, movil }) {
+  const H = MODELOS_3D.hombro;
+  console.log(`\nHombro, ${nombre} (${viewport.width} × ${viewport.height})`);
+  const context = await browser.newContext({ viewport, hasTouch: movil, isMobile: movil });
+  const page = await context.newPage();
+  const errores = [], ausentes = [];
+  page.on('pageerror', e => errores.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|fonts\.g/.test(m.text())) errores.push(m.text()); });
+  page.on('response', r => { if (r.url().startsWith(srv.url) && r.status() >= 400) ausentes.push(`${r.status()} ${r.url()}`); });
+  const estado = () => page.evaluate(() => document.querySelector('.visor-3d').estado());
+  try {
+    await page.goto(srv.url + 'index.html?region=hombro', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.visor-3d[data-listo="1"]', { timeout: 120000 });
+    const e0 = await estado();
+    comprobar(e0.visibles === H.piezas.length && e0.capa === 3, 'entrada: las 145 piezas, en la capa 3', { visibles: e0.visibles, capa: e0.capa });
+    comprobar(!e0.herramientas.includes('movimiento'), 'sin botón Movimiento', e0.herramientas);
+    comprobar(/hombro derecho/.test(await page.textContent('h1')), 'el título dice hombro derecho');
+    await page.evaluate(() => document.querySelector('.visor-3d').preparar({ capa: 9 }));
+    const e9 = await estado(), n9 = H.piezas.filter(p => p.capa === 9).length;
+    comprobar(e9.capa === 9 && e9.visibles === n9, `capa 9: ${n9} huesos y cartílagos costales`, { capa: e9.capa, visibles: e9.visibles });
+  } catch (e) {
+    comprobar(false, 'la pasada terminó', e.message);
+  }
+  comprobar(!errores.length, 'sin errores en la consola ni en la página', errores);
+  comprobar(!ausentes.length, 'sin archivos que falten', ausentes);
+  await context.close();
+}
+
 const t0 = Date.now();
 await pasada({ nombre: 'Móvil', viewport: { width: 390, height: 780 }, movil: true });
 await pasada({ nombre: 'Ancho', viewport: { width: 1280, height: 800 }, movil: false });
+await pasadaHombro({ nombre: 'móvil', viewport: { width: 390, height: 780 }, movil: true });
+await pasadaHombro({ nombre: 'ancho', viewport: { width: 1280, height: 800 }, movil: false });
 await browser.close(); await srv.cerrar();
 console.log(`\n${fallos.length ? '✗ ' + fallos.length + ' fallos' : '✓ smoke bien'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 if (fallos.length) { console.error(fallos.join('\n')); process.exit(1); }

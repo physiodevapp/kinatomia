@@ -132,6 +132,9 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   if (!M) throw new Error('sin modelo 3D para ' + region);
   await asegurarCSS();
   const E = estadoInicial3d(M), ENTRADA = capaEntrada(M);
+  // Capas del modelo (las suyas o las de la rodilla), solo las que tienen piezas: el hombro aún no tiene piel ni
+  // tejido subcutáneo (kinatomia, 2026-12-12). La rodilla las tiene todas: no cambia nada.
+  const CAPAS = (M.capas || CAPAS_3D).filter(c => M.piezas.some(p => p.capa === c.n));
   // Tejidos que se encienden y apagan en el menú (la piel no: va con su capa, la 1).
   const SIS_MENU = SISTEMAS_3D.filter(s => !s.fijo);
   const tactil = matchMedia('(pointer: coarse)').matches;
@@ -154,7 +157,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   raiz.innerHTML = `
     <div class="v3-marco${ancho ? ' v3-ancho' : ''}">
     <div class="visor-3d" data-listo="0">
-      <canvas aria-label="Modelo 3D de la ${esc(region)} ${esc(M.lado)}. Arrastra para girar, pellizca para acercar y toca una estructura para elegirla. El botón Estructuras tiene la misma lista como botones, con buscador."></canvas>
+      <canvas aria-label="Modelo 3D ${esc(M.deNombre || `de la ${region} ${M.lado}`)}. Arrastra para girar, pellizca para acercar y toca una estructura para elegirla. El botón Estructuras tiene la misma lista como botones, con buscador."></canvas>
       <p class="visor-cargando" role="status">Cargando el modelo…</p>
       ${ancho ? '' : herrHTML}
       <div class="v3-pop" id="v3Pop" hidden></div>
@@ -189,12 +192,12 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
 
   // El tope del pliegue (modelos/<región>-pliegue.json, lo escribe tools/modelo-3d/medir-flexion.mjs --tope): por
   // vértice, cuánto pliegue admite sin entrar en un hueso o un menisco. Si falta, el pliegue va entero.
+  // Los JSON derivados del movimiento solo los tiene un modelo con inserciones (la rodilla); el hombro (kinatomia,
+  // 2026-12-12) aún no se mueve y no los pide.
+  const derivado = sufijo => M.inserciones ? fetch(ruta(M.archivo.replace(/\.glb$/, sufijo))).then(r => r.ok ? r.json() : null).catch(() => null) : null;
   const [gltf, puntos, topePliegue, cruzadosGuardados, colateralGuardado, meniscosGuardados] = await Promise.all([cargador().loadAsync(ruta(M.archivo)),
     fetch(ruta(M.puntos)).then(r => { if (!r.ok) throw new Error('puntos ' + r.status); return r.json(); }),
-    fetch(ruta(M.archivo.replace(/\.glb$/, '-pliegue.json'))).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch(ruta(M.archivo.replace(/\.glb$/, '-cruzados.json'))).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch(ruta(M.archivo.replace(/\.glb$/, '-colateral.json'))).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch(ruta(M.archivo.replace(/\.glb$/, '-meniscos.json'))).then(r => r.ok ? r.json() : null).catch(() => null)]);
+    derivado('-pliegue.json'), derivado('-cruzados.json'), derivado('-colateral.json'), derivado('-meniscos.json')]);
   const mallas = {};
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
@@ -445,9 +448,9 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
         <button class="v3-modo-btn" data-v3="hacia-dentro" aria-pressed="${!E.soloCapa}">Hacia dentro</button>
         <button class="v3-modo-btn" data-v3="solo-capa" aria-pressed="${E.soloCapa}">Solo esta</button></div>
       <div class="v3-capa-fila"><button class="v3-paso" data-v3="poner" aria-label="${E.soloCapa ? 'Capa anterior' : 'Poner capa'}" ${ponerCapa(M, E) === E.capa ? 'disabled' : ''}>＋</button>
-        <p class="v3-capa-txt"><b>${E.soloCapa ? `Solo la capa ${E.capa}` : `Capa ${E.capa} de ${CAPAS_3D.length}`}</b></p>
+        <p class="v3-capa-txt"><b>${E.soloCapa ? `Solo la capa ${E.capa}` : `Capa ${E.capa} de ${CAPAS[CAPAS.length - 1].n}`}</b></p>
         <button class="v3-paso" data-v3="quitar" aria-label="${E.soloCapa ? 'Capa siguiente' : 'Quitar capa'}" ${quitarCapa(M, E) === E.capa ? 'disabled' : ''}>−</button></div>
-      <div class="v3-capas">${CAPAS_3D.map(c => `<button class="v3-op v3-op-capa" data-v3-capa="${c.n}" data-rel="${c.n === E.capa ? 'actual' : c.n > E.capa && !E.soloCapa ? 'dentro' : 'fuera'}" aria-pressed="${E.capa === c.n}" ${capaConPiezas(M, E, c.n) ? '' : 'disabled title="Todo lo de esta capa está apagado en Tejidos"'}><span class="v3-parada" aria-hidden="true"><span class="v3-num">${c.n}</span></span><span>${esc(c.nombre)}${capaConPiezas(M, E, c.n) ? '' : '<small class="v3-capa-nota">Oculta en Tejidos</small>'}</span></button>`).join('')}</div>
+      <div class="v3-capas">${CAPAS.map(c => `<button class="v3-op v3-op-capa" data-v3-capa="${c.n}" data-rel="${c.n === E.capa ? 'actual' : c.n > E.capa && !E.soloCapa ? 'dentro' : 'fuera'}" aria-pressed="${E.capa === c.n}" ${capaConPiezas(M, E, c.n) ? '' : 'disabled title="Todo lo de esta capa está apagado en Tejidos"'}><span class="v3-parada" aria-hidden="true"><span class="v3-num">${c.n}</span></span><span>${esc(c.nombre)}${capaConPiezas(M, E, c.n) ? '' : '<small class="v3-capa-nota">Oculta en Tejidos</small>'}</span></button>`).join('')}</div>
       <p class="v3-pop-nota">${E.soloCapa ? 'Desliza por los números o toca una capa para verla sola; los huesos quedan de fondo, en transparente.' : 'Desliza por los números o toca una capa para ver desde ella hacia dentro.'}</p>`,
     tejidos: () => `<p class="v3-pop-tit">Tejidos</p>${SIS_MENU.map(s => `<button class="v3-op" data-v3-sis="${s.id}" aria-pressed="${E.sistemas.has(s.id)}">${ICONO.marca}<span>${esc(s.nombre)}</span></button>`).join('')}
       <button class="v3-op v3-op-todos" data-v3="tejidos-todos" ${SIS_MENU.every(s => E.sistemas.has(s.id)) ? 'disabled' : ''}><span>Mostrar todos</span></button>

@@ -140,10 +140,16 @@ export function ahuecar({ atributos, indices, formas }, proporcion) {
   return { atributos: atr, indices: max > 65535 ? Uint32Array.from(tris) : Uint16Array.from(tris), formas: fs, tapas: tapas.length };
 }
 
-// Tipo (arteria, vena…) de cada pieza, de data/modelo3d.js
+// Tipo (arteria, vena…) de cada pieza, de data/modelo3d.js, de todos los modelos (rodilla, hombro…). Un id que
+// esté en dos modelos tiene que ser del mismo tipo en los dos (si no, falla).
 async function tiposPieza() {
   const { MODELOS_3D } = await import(new URL('../../data/modelo3d.js', import.meta.url));
-  return Object.fromEntries(MODELOS_3D.rodilla.piezas.map(p => [p.id, p.tipo]));
+  const tipos = {};
+  for (const [region, M] of Object.entries(MODELOS_3D)) for (const p of M.piezas) {
+    if (p.id in tipos && tipos[p.id] !== p.tipo) throw new Error(`${p.id}: tipo ${tipos[p.id]} en un modelo y ${p.tipo} en ${region}`);
+    tipos[p.id] = p.tipo;
+  }
+  return tipos;
 }
 
 export async function procesar(buffer) {

@@ -3,7 +3,7 @@
 import { cuenta } from './unit/comun.mjs';
 
 const t0 = Date.now();
-for (const tema of ['modelo3d.mjs', 'referencias.mjs']) {
+for (const tema of ['modelo3d.mjs', 'hombro.mjs', 'referencias.mjs']) {
   console.log(`\n${tema}`);
   await import(`./unit/${tema}`);
 }

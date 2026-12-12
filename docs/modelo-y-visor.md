@@ -2536,3 +2536,24 @@ en y = 56,19 px (la altura del título de la página), y la captura salía un p�
 foco en «<ligamento> roto» solo en kinatomia: el `:focus-visible` de Chromium tras un clic desde el script, en una
 página que aún no había recibido ningún clic (Entrena sí, el de entrar en el modo); con un clic de verdad, igual. Las
 tres eran del entorno de la comparación o de la página, ninguna del modelo.
+
+## Hombro, paso 2: el visor abre más de un modelo (kinatomia, 2026-12-12)
+
+Tres cambios en `entrena-3d.js` para que la página mínima abra el hombro (`index.html?region=hombro`) en modo explorar,
+sin movimiento. En la rodilla no cambia nada (el smoke de la rodilla pasa igual; los cambios solo actúan con un modelo
+que no tenga lo de la rodilla):
+
+- **Capas del modelo**: el menú y el texto «Capa n de m» salen de `M.capas` (si el modelo trae las suyas; si no,
+  `CAPAS_3D`, las de la rodilla) y solo enseñan las capas con alguna pieza. El hombro tiene sus nueve capas (opción A
+  del inventario) y aún no tiene piel ni tejido subcutáneo: enseña de la 3 a la 9 («Capa 3 de 9»).
+- **JSON derivados del movimiento**: `-pliegue`, `-cruzados`, `-colateral` y `-meniscos.json` solo se piden si el
+  modelo tiene `inserciones` (la rodilla); el hombro no los tiene y no da 404.
+- **Nombre del lienzo**: `M.deNombre` («del hombro derecho»); sin él, como antes («de la rodilla derecha»).
+
+`index.html` lee `?region=` (solo una región de `MODELOS_3D`; sin ella, la rodilla, igual que antes) y cambia el título
+de la página. **Para el paso (b):** nada que hacer en Entrena por estos cambios; si Entrena abre el hombro, que pase
+`movimientos: []` hasta que tenga movimiento.
+
+El exportador se generalizó por región (`exportar.py <blend> <repo> [región]`; lo común en `exportar_comun.py`, el
+hombro en `exportar_hombro.py`). Detalle del hombro, el recorte, lo pendiente y el peso: `docs/hombro/inventario.md`,
+«Paso 2: exportación».
