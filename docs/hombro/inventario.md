@@ -1,7 +1,8 @@
 # Hombro: inventario de piezas (paso 1)
 
 Estado: **decisiones aceptadas por el usuario** (las 11 de la sección 6, tal cual, 2026-12-12) · paso 2 (exportación)
-hecho, ver «Paso 2: exportación» al final · 2026-12-12
+hecho, ver «Paso 2: exportación» · paso 2b (lo que Z-Anatomy no trae) hecho, pendiente de revisión del usuario, ver
+«Paso 2b» al final · 2026-12-12
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -252,9 +253,9 @@ realidad van entre ellos), igual que en la rodilla.
 | `deltoides_clavicular` | Deltoides, parte clavicular | `Clavicular part of deltoid muscle.r` | musculo | 4 | musculo | N | 1453 vértices en origen |
 | `deltoides_acromial` | Deltoides, parte acromial | `Acromial part of deltoid muscle.r` | musculo | 4 | musculo | N | 1482 vértices en origen |
 | `deltoides_espinal` | Deltoides, parte espinal (escapular) | `Scapular spinal part of deltoid muscle.r` | musculo | 4 | musculo | N | 2189 vértices en origen |
-| `trapecio_descendente` | Trapecio, parte descendente | `Descending part of trapezius muscle.r` | musculo | 4 | musculo | N | 3376 vértices en origen |
+| `trapecio_descendente` | Trapecio, parte descendente | `Descending part of trapezius muscle.r` | musculo | 4 | musculo | N | 3376 vértices en origen. **Nombres cruzados en Z-Anatomy:** lleva la malla `Ascending part…` (Paso 2, hallazgo 1; confirmado por el usuario) |
 | `trapecio_transverso` | Trapecio, parte transversa | `Transverse part of trapezius muscle.r` | musculo | 4 | musculo | N | 1494 vértices en origen |
-| `trapecio_ascendente` | Trapecio, parte ascendente | `Ascending part of trapezius muscle.r` | musculo | 4 | musculo | N | 2298 vértices en origen |
+| `trapecio_ascendente` | Trapecio, parte ascendente | `Ascending part of trapezius muscle.r` | musculo | 4 | musculo | N | 2298 vértices en origen. Lleva la malla `Descending part…` (ídem) |
 | `pectoral_mayor_clavicular` | Pectoral mayor, cabeza clavicular | `Clavicular head of pectoralis major muscle.r` | musculo | 4 | musculo | N | 425 vértices en origen |
 | `pectoral_mayor_esternocostal` | Pectoral mayor, cabeza esternocostal | `Sternocostal head of pectoralis major muscle.r` | musculo | 4 | musculo | N | 1611 vértices en origen |
 | `pectoral_mayor_abdominal` | Pectoral mayor, parte abdominal | `(Abdominal part of pectoralis major muscle).r` | musculo | 4 | musculo | N | 756 vértices en origen |
@@ -842,14 +843,15 @@ Lo que hace el exportador (`tools/modelo-3d/exportar_hombro.py`, cabecera):
    1,41 (hasta T12: son las fibras de abajo) y `Ascending part…`, de 1,42 a 1,58 (del cuello a la clavícula: las de
    arriba). Cada id lleva la malla de su sitio: `trapecio_descendente` = `Ascending part…` y al revés. La tabla de la
    sección 2.6 copia los nombres de Z-Anatomy al pie de la letra; la asignación buena es la de aquí y del exportador
-   (con su prueba).
+   (con su prueba). **Confirmado por el usuario (2026-12-12):** la asignación por posición se queda
+   (`trapecio_descendente` = la malla que Z-Anatomy llama «Ascending part…»).
 2. **El rótulo de la abertura torácica superior** (`Superior thoracic aperture.j`, sin lado) acaba en el lado izquierdo
    (x = +0,05), fuera del recorte: se refleja al derecho (`ESPEJO`). Los otros 20 están en el lado derecho.
 3. El centro de la cabeza humeral sale 11 mm más abajo que el de la sección 1.1, que no era un ajuste de esfera.
 
 ### Pendiente (decidido en este paso)
 
-Las seis piezas que hay que dibujar (decisión 3) **se dejan para un paso 2b**, porque cada una necesita un método
+*(Hecho en el paso 2b, abajo, salvo los músculos bajo la fascia.)* Las seis piezas que hay que dibujar (decisión 3) **se dejan para un paso 2b**, porque cada una necesita un método
 nuevo y la revisión del usuario, y alargaban este paso más de lo razonable:
 
 - **Piel y tejido subcutáneo** (capas 1 y 2, hoy vacías: el visor enseña de la 3 a la 9). El método de la rodilla (un
@@ -889,3 +891,146 @@ milímetro, del entorno y no del código), por eso la comparación es entre las 
 publicado. Los demás JSON de la rodilla (pliegue, cruzados, colateral, meniscos) no dependen del exportador y no se
 regeneraron.
 
+## Paso 2b: lo que Z-Anatomy no trae (2026-12-12; pendiente de revisión del usuario)
+
+Hecho con la decisión 3: las seis piezas dibujadas y las cuatro zonas sin rótulo. Todo lo hace
+`tools/modelo-3d/hombro-dibujadas.mjs` sobre el `.glb` sin comprimir (lo llama `exportar_hombro.py` después de
+`vasos-huecos.mjs` y antes de `comprimir.mjs`; detalle en su cabecera). El modelo publicado se hizo sin volver a pasar
+por Blender: `descomprimir.mjs` → `hombro-dibujadas.mjs` → `comprimir.mjs` sobre el `.glb` del paso 2, así que las 145
+piezas de antes no cambian. Además se exportó entero con Blender en una copia del repositorio para comprobar que el
+exportador llama bien al paso nuevo (ver «Comprobaciones»).
+
+**Política sin fuente (decisión 3).** Cada pieza dibujada lleva «(esquemático, dibujado por PhysiQ)» en el nombre. El
+cartílago tiene fuente leída (abajo); el tejido subcutáneo no, y se publica **sin cifra**; los cordones son de atlas,
+**sin fuente**. Lo que es medida del modelo se dice así.
+
+### Qué se dibujó
+
+| Pieza | Capa · tipo | Cómo (resumen) | Fuente | Triángulos |
+|---|---|---|---|---|
+| `piel` | 1 · piel | Envolvente por vóxeles (rejilla de 4,5 mm) de todas las piezas, «cerrada» con una bola de 15 mm y 4 mm por fuera; lámina abierta en los cortes | Sin fuente de forma (esquemática, como la de la rodilla) | 34 254 |
+| `grasa_subcutanea` | 2 · grasa | Cáscara cerrada bajo la piel: de 1 mm por dentro de ella a 1 mm por fuera de lo de debajo (como mucho 30 mm) | **Sin cifra propia.** No se leyó ninguna fuente para hombro, cuello y tórax; la única hallada (Shankar 2014, ecografía en un punto del deltoides) no cubre la región y no se leyó | 70 672 |
+| `cartilago_humero` | 9 · cartílago (`de: humero`) | Capa de fuera del hueso, hacia dentro (como `cartilago.mjs` de la rodilla) | **Schleich 2017** (abajo) | 3 792 |
+| `cartilago_glenoides` | 9 · cartílago (`de: escapula`) | Ídem | **Schleich 2017** | 1 988 |
+| `plexo_cordon_lateral` | 7 · nervio | Tubo junto a la arteria axilar | Sin fuente (atlas) | 888 |
+| `plexo_cordon_medial` | 7 · nervio | Ídem | Sin fuente (atlas) | 1 128 |
+
+**Cartílago articular.** Como en la rodilla, los huesos ya se tocan (0,8 mm), así que cada pieza es una cáscara cerrada:
+la cara de fuera va 0,15 mm por fuera del hueso (menos donde el hueso de enfrente o el rodete se acercan: nunca más del
+40 % del hueco) y la de dentro, el grosor por dentro. El hueso no cambia. Qué superficie es articular sale del modelo:
+
+- *Cabeza humeral:* lo que queda del lado de la cabeza de un plano con la orientación del contacto de la cápsula
+  glenohumeral de Z-Anatomy con el húmero (la cápsula envuelve la cabeza por fuera de la articulación), que pasa por el
+  rótulo del cuello anatómico de Z-Anatomy; sin los relieves de más de 2,5 mm sobre la esfera de la cabeza (los
+  tubérculos). Medido: un casquete de unos ±70° alrededor de su eje, con el eje hacia medial, arriba y atrás; 20,6 cm².
+  Se probaron antes, y se descartaron, la esfera sola (con su tolerancia se colaban los tubérculos) y el mayor cono
+  libre de relieves (dejaba fuera la zona que mira a la glenoides).
+- *Glenoides:* la cara de la escápula que mira a la cabeza, a menos de 10 mm de ella y dentro del contorno del rodete
+  (hasta su base); 7,8 cm².
+- *Grosor:* **Schleich 2017** (Schleich C, Bittersohl B, Antoch G, Krauspe R, Zilkens C, Kircher J. *Thickness
+  distribution of glenohumeral joint cartilage.* Cartilage 2017;8(2):105-111. doi:10.1177/1947603516651669; PMC5358826,
+  leído entero). 38 voluntarios sanos de 21 a 29 años, RM de 3 T (DESS 3D). Tabla 2, medias en mm:
+
+  | | Sección anterior | Media | Posterior |
+  |---|---|---|---|
+  | Glenoides, superior / central / inferior | 1,4 / 1,5 / 1,5 | 1,4 / 1,5 / 1,5 | 1,4 / 1,4 / 1,4 |
+  | Cabeza humeral, superior / central / inferior | 1,5 / 1,5 / 1,5 | 1,5 / 1,4 / 1,3 | 1,3 / 1,3 / 1,2 |
+
+  Lo que **no** da el artículo y es nuestro: los límites de las secciones y zonas (aquí, tercios de cada pieza en el
+  marco de la glenoides: delante–detrás y arriba–abajo, interpolando entre ellos) y cómo adelgaza hacia el borde (de 0
+  al grosor en 2,5 mm), como en la rodilla.
+- *Contacto (prueba unitaria):* ningún vértice de un cartílago dentro del hueso de enfrente ni del otro cartílago; la
+  cara de fuera, como mucho 0,15 mm fuera de su hueso; la de dentro, como mucho 1,6 mm dentro. Solo en reposo: el hombro
+  aún no se mueve, así que el contacto en movimiento queda para el paso 8 (lección 5 de la rodilla).
+
+**Cordones lateral y medial.** Z-Anatomy trae los troncos, las seis divisiones (fuera del recorte: opcionales) y el
+cordón posterior, pero no estos dos. Cada uno sale de donde Z-Anatomy acaba sus divisiones anteriores (leído de las
+curvas de `Startup.blend`: el lateral, donde acaban juntas las de los troncos superior y medio; el medial, donde acaba
+la del inferior y empieza el nervio cubital), baja junto a la arteria axilar por su lado (el lateral por encima y por
+fuera, el medial por debajo y por dentro, a 1,5 mm de su pared) y acaba en el borde inferior del pectoral menor
+(medido en el modelo: el último punto del eje de la arteria que el músculo tapa por delante). Radio 1,0 mm, el del
+cordón posterior del modelo. Largo: 42 y 50 mm. **Límites (del modelo, no se cambian):** entre los troncos y los
+cordones queda el hueco de las divisiones (que no están en el recorte; ya le pasaba al cordón posterior), y los
+cordones no se unen a sus ramas, porque en Z-Anatomy el mediano nace del cordón posterior y el musculocutáneo, en el
+coracobraquial.
+
+**Piel y tejido subcutáneo.** El tubo de la rodilla no sirve para hombro, cuello y tórax juntos; el método nuevo es una
+envolvente por vóxeles:
+
+1. Se marcan, en una rejilla de 4,5 mm, las superficies de todas las piezas, prolongadas más allá de los cortes (el
+   tórax hacia abajo, el cuello hacia arriba, el brazo 8 mm bajo su corte y el lado izquierdo, reflejado desde la línea
+   media), para que la piel cruce cada plano de corte sin cerrarse.
+2. **Núcleo:** el modelo no tiene vísceras (decisión 4), así que el tórax y la parte de delante del cuello están huecos
+   y la piel se metía por la abertura torácica superior. En cada corte horizontal se rellena la envolvente convexa de
+   las vértebras, los discos, las costillas, los cartílagos costales, el esternón, los escalenos y el
+   esternocleidomastoideo (y de su reflejo), con los cortes de hasta 4 cm por encima (si no, por debajo de las
+   costillas quedaba un escalón).
+3. Se rellena el aire de fuera desde los lados, por donde no cabe una bola de 15 mm, y la piel es la superficie a 4 mm
+   por fuera de lo que queda («surface nets» y suavizado). Se corta por los planos del recorte; bajo el corte del brazo
+   se quita solo su muñón (la franja de la prolongación, del lado del brazo): el costado del tórax bajo la axila se queda.
+4. El subcutáneo es una cáscara cerrada bajo la piel, como el cartílago: cara de fuera a 1 mm por dentro de la piel;
+   la de dentro, hasta 1 mm de lo de debajo (distancia exacta a las mallas, sin contar las venas superficiales ni la
+   bursa subcutánea acromial, que van dentro de él), sin salir por el otro lado y hasta 30 mm. Paredes en los cortes.
+
+Lo que sale (medida del dibujo, **no una cifra clínica**): el subcutáneo mide unos 5–6 mm sobre lo convexo (los 4 mm de
+la piel más el suavizado) y llega a 20–30 mm donde rellena concavidades (la fosa supraclavicular, la axila). Los
+milímetros de 4, 1, 15 y 30 son del dibujo. Rasgos que vienen del modelo y no se tocan: en lo alto del cuello la fascia
+cervical se abre hacia la mandíbula y la piel la sigue (una «oreja» delante); y por debajo de las costillas el tórax
+sigue recto (el modelo no trae la pared del abdomen).
+
+### Zonas sin rótulo (marcadas con la geometría del modelo)
+
+Las cuatro de la sección 2.11, al final de `hombro-puntos.json` y de las zonas de `data/modelo3d.js`. Posición del
+modelo, no de una fuente:
+
+| Zona | Cómo | `hueso` |
+|---|---|---|
+| `espacio_subacromial` | Punto medio entre el acromion (la escápula a menos de 25 mm de su rótulo) y la cabeza humeral, donde más se acercan | `escapula` |
+| `intervalo_de_los_rotadores` | Centro del ligamento coracohumeral y del glenohumeral superior, que lo ocupan | `humero` |
+| `receso_axilar` | Lo más bajo de la cápsula glenohumeral (3 mm) | `humero` |
+| `espacio_escapulotoracico` | Centro de los puntos medios entre la cara costal de la escápula y la costilla de enfrente (2.ª a 8.ª, a menos de 25 mm) | `escapula` |
+
+### Datos, contrato, visor y peso
+
+- `data/modelo3d.js`: las seis piezas, **al final** de la lista (el contrato de ids solo añade), con su nombre rotulado,
+  tipo, capa, sistema y nota; el cartílago con `de` (su hueso) y `fuentes: ['Schleich 2017']`; las cuatro zonas al
+  final. La capa 9 pasa a «Huesos, cartílagos costales y cartílago articular». `capaEntrada` sigue en 3 (piel y
+  subcutáneo apagados al entrar, como en la rodilla); «Poner capa» llega a la 2 y a la 1. Crédito y `modelos/LICENCIA.txt`
+  lo nombran. `Schleich 2017`, en `data/referencias.js`.
+- **Contrato de ids: 1.2.0** (versión menor): hombro con 151 piezas y 25 zonas; la rodilla, igual. Fijado en
+  `tests/fixtures/ids-modelo3d.json`. **Aviso a Entrena:** nada que cambiar (solo se añade); el `lugar` de h10 ya puede
+  citar `cartilago_humero` y `cartilago_glenoides`, el de h1/h2/h4/h8 sus zonas, y `plexo_braquial` los dos cordones.
+- Visor: sin cambios de código. `index.html?region=hombro` abre en la capa 3 con 149 piezas; Capas llega a la 2
+  (subcutáneo) y a la 1 (piel, las 151); la capa 9 enseña 35 (huesos y cartílagos).
+- **Peso (decisión 10, para el usuario): 1,97 MB** comprimido (1 971 KB; antes 1,53 MB; la rodilla, 1,49). Lo que más
+  pesa es el subcutáneo (sus dos caras), luego la piel. Se probó la rejilla de 5 mm (1,91 MB): la piel dejaba asomar el
+  tríceps en el hueco entre el brazo y la espalda; con 4 mm (2,10 MB) no ganaba nada a la vista. La prueba avisa si pasa
+  de 2,05 MB. Sigue pendiente la medida 0.6 en un móvil modesto.
+
+### Pruebas
+
+`tests/unit/hombro.mjs` (además de las del paso 2, actualizadas a 151 piezas y 25 zonas): el cartílago, cerrado, con la
+cara de fuera fuera de su hueso, sin entrar en el hueso ni en el cartílago de enfrente y con el grosor de la tabla de
+Schleich 2017; los cordones, cerrados, desde las divisiones de Z-Anatomy, fuera de huesos, arteria y vena axilares,
+cordón posterior, pectoral menor y subescapular; la piel, abierta solo en los cortes y sin ningún vértice de otra pieza
+por fuera (salvo en los propios planos de corte); nada dentro del subcutáneo (comprobado con rayos, como el contacto
+del cartílago de la rodilla) y el subcutáneo sin asomar por la piel; las cuatro zonas en su sitio; el peso.
+`tests/smoke.mjs`: entrada en la capa 3 sin piel ni subcutáneo, capa 1 con todo, capa 9.
+
+### Comprobaciones
+
+- **Exportación completa con Blender** (`exportar.py <Startup.blend> <copia del repo> hombro`, 57 s): llama al paso
+  nuevo y sale lo mismo que lo publicado (1,97 MB; las mismas piezas y zonas, con diferencias de unos pocos triángulos y
+  de décimas de milímetro en una zona, del entorno: lección 16 de la rodilla).
+- **Rehacer desde lo publicado** (`descomprimir.mjs` → `hombro-dibujadas.mjs`, que quita lo dibujado que ya hubiera y
+  lo rehace): mismas 151 piezas y mismo `hombro-puntos.json`.
+- **La rodilla no cambia:** ni `rodilla.glb` ni sus JSON ni sus ids; de `cartilago.mjs` solo se exportan más funciones
+  de geometría (para reutilizarlas aquí), sin tocar lo que hacen.
+
+### Pendiente
+
+- **Músculos bajo la fascia** (paso 5c de la rodilla): no se ha hecho. Toca la geometría de 30 piezas de Z-Anatomy y en
+  la rodilla necesitó revisión del usuario; mejor en un paso propio, con capturas antes y después.
+- **Revisión del usuario** de lo dibujado (sobre todo el borde del casquete humeral y el recorrido de los cordones).
+- Cartílago de la acromioclavicular y la esternoclavicular: no, por la decisión 3.
+- Movimiento (paso 8): el contacto del cartílago en movimiento, y piel y subcutáneo con pesos.
