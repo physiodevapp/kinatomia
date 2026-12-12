@@ -92,8 +92,18 @@ del mismo `Startup.blend` (2026-12-12):
 7. `hombro-puntos.json` guarda la posición de 21 etiquetas de Z-Anatomy (acromion, coracoides, tubérculos del
    húmero…); la de la abertura torácica superior, que Z-Anatomy pone en el lado izquierdo, reflejada al derecho.
 
-En el hombro, PhysiQ todavía no ha dibujado ninguna pieza (la piel, el tejido subcutáneo, el cartílago articular y
-los cordones lateral y medial del plexo están pendientes). Cuando las dibuje, se anotarán aquí.
+Piezas dibujadas por PhysiQ en el hombro (paso 2b, 2026-12-12; `tools/modelo-3d/hombro-dibujadas.mjs`): no están
+en Z-Anatomy y se derivan de su geometría, así que también son obra derivada bajo la misma licencia:
+
+8. El cartílago articular de la cabeza del húmero y de la glenoides: la capa de fuera de cada hueso, con el
+   grosor publicado por Schleich 2017 hacia dentro; la superficie articular sale de la cápsula, del rótulo del
+   cuello anatómico y del rodete de Z-Anatomy. El hueso no cambia.
+9. Los cordones lateral y medial del plexo braquial (esquemáticos): dos tubos desde donde Z-Anatomy acaba las
+   divisiones anteriores, junto a la arteria axilar, con el grosor del cordón posterior.
+10. La piel y el tejido subcutáneo (esquemáticos): una envolvente de todas las piezas, calculada en una rejilla,
+    y una capa cerrada entre ella y lo de debajo.
+11. `hombro-puntos.json` guarda además cuatro zonas que Z-Anatomy no rotula (espacio subacromial, intervalo de los
+    rotadores, receso axilar y espacio escapulotorácico), situadas con la geometría del modelo.
 
 ## Cifras de movimiento del modelo de OpenSim (Rajagopal 2016)
 

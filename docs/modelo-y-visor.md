@@ -2557,3 +2557,12 @@ de la página. **Para el paso (b):** nada que hacer en Entrena por estos cambios
 El exportador se generalizó por región (`exportar.py <blend> <repo> [región]`; lo común en `exportar_comun.py`, el
 hombro en `exportar_hombro.py`). Detalle del hombro, el recorte, lo pendiente y el peso: `docs/hombro/inventario.md`,
 «Paso 2: exportación».
+
+### Hombro, paso 2b: lo dibujado (kinatomia, 2026-12-12; pendiente de revisión del usuario)
+
+Sin cambios en el visor ni en el motor. `tools/modelo-3d/hombro-dibujadas.mjs` dibuja la piel y el tejido subcutáneo
+(método nuevo: envolvente por vóxeles, porque el tubo de la rodilla no sirve para hombro, cuello y tórax), el cartílago
+de la cabeza humeral y de la glenoides (el enfoque de `cartilago.mjs`, con el grosor de Schleich 2017) y los cordones
+lateral y medial del plexo, y marca las cuatro zonas sin rótulo. `cartilago.mjs` exporta más funciones de geometría en
+`GEO` para reutilizarlas (la rodilla no cambia). Detalle, cifras y límites: `docs/hombro/inventario.md`, «Paso 2b».
+

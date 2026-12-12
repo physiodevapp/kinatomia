@@ -81,8 +81,9 @@ async function pasada({ nombre, viewport, movil }) {
   await context.close();
 }
 
-// El hombro (paso 2, 2026-12-12): solo explorar. Carga sin errores ni 404, entra en la capa 3 con todo a la vista (no
-// tiene piel ni grasa todavía), sin botón Movimiento, y Capas llega a los huesos y cartílagos costales.
+// El hombro (paso 2 y 2b, 2026-12-12): solo explorar. Carga sin errores ni 404, entra en la capa 3 con todo lo de debajo
+// a la vista (la piel y el tejido subcutáneo, apagados, como en la rodilla), sin botón Movimiento; Capas llega a la piel
+// (capa 1: todo) y a los huesos y cartílagos (capa 9).
 async function pasadaHombro({ nombre, viewport, movil }) {
   const H = MODELOS_3D.hombro;
   console.log(`\nHombro, ${nombre} (${viewport.width} × ${viewport.height})`);
@@ -97,12 +98,16 @@ async function pasadaHombro({ nombre, viewport, movil }) {
     await page.goto(srv.url + 'index.html?region=hombro', { waitUntil: 'networkidle' });
     await page.waitForSelector('.visor-3d[data-listo="1"]', { timeout: 120000 });
     const e0 = await estado();
-    comprobar(e0.visibles === H.piezas.length && e0.capa === 3, 'entrada: las 145 piezas, en la capa 3', { visibles: e0.visibles, capa: e0.capa });
+    const n3 = H.piezas.filter(p => p.capa >= 3).length;
+    comprobar(e0.visibles === n3 && e0.capa === 3, `entrada: ${n3} piezas (sin piel ni subcutáneo), en la capa 3`, { visibles: e0.visibles, capa: e0.capa });
     comprobar(!e0.herramientas.includes('movimiento'), 'sin botón Movimiento', e0.herramientas);
     comprobar(/hombro derecho/.test(await page.textContent('h1')), 'el título dice hombro derecho');
+    await page.evaluate(() => document.querySelector('.visor-3d').preparar({ capa: 1 }));
+    const e1 = await estado();
+    comprobar(e1.capa === 1 && e1.visibles === H.piezas.length, `capa 1: las ${H.piezas.length} piezas, con la piel`, { capa: e1.capa, visibles: e1.visibles });
     await page.evaluate(() => document.querySelector('.visor-3d').preparar({ capa: 9 }));
     const e9 = await estado(), n9 = H.piezas.filter(p => p.capa === 9).length;
-    comprobar(e9.capa === 9 && e9.visibles === n9, `capa 9: ${n9} huesos y cartílagos costales`, { capa: e9.capa, visibles: e9.visibles });
+    comprobar(e9.capa === 9 && e9.visibles === n9, `capa 9: ${n9} huesos y cartílagos costales y articulares`, { capa: e9.capa, visibles: e9.visibles });
   } catch (e) {
     comprobar(false, 'la pasada terminó', e.message);
   }
