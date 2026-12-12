@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>kinatomia · rodilla</title>
+<meta name="description" content="Visor 3D de la rodilla derecha: capas, flexión y tests clínicos con la tensión de cada ligamento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<!-- La hoja del visor, antes de la página: sin parpadeo mientras llega el módulo -->
+<link rel="stylesheet" href="entrena-3d.css">
+<style>
+/* Página mínima que monta el visor (Explorar con movimiento, sin juegos ni enlaces externos). Mismo marco que
+   «Explorar en 3D» de Entrena (márgenes de 16 px, columna de 520 px y página ancha con el panel), para que el visor
+   tenga el mismo tamaño y se pueda comparar con él (tests/comparar-entrena.mjs). */
+:root {
+  --bg: #f3f5fa; --text: #182134;
+  --f-body: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1320; --text: #e6ebf5; color-scheme: dark;
+  --v3-surface: #161d2c; --v3-surface2: #1e2638; --v3-border: #2b3550; --v3-border2: #3a4666;
+  --v3-text: #e6ebf5; --v3-text2: #a8b3c9; --v3-text3: #75819a; --v3-sobre: #0b1020;
+  --v3-q: #5e9cff; --v3-q-bg: #15264a; --v3-mal: #f06872; --v3-mal-bg: #3b1a21; } }
+html { -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: var(--f-body); font-size: 16px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px; }
+.app { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { margin: 0; font-size: 1rem; font-weight: 600; }
+h1 span { font-weight: 400; color: var(--v3-text2, #4a5673); }
+#visor { display: flex; flex-direction: column; gap: 8px; }
+.error { padding: 16px; border-radius: 14px; background: var(--v3-surface, #fff); }
+@media (min-width: 1024px) and (orientation: landscape) {
+  .app:has(.v3-marco.v3-ancho), .app:has([data-panel]) { max-width: 1600px; }
+  #visor[data-panel]:not(:has(.v3-marco)) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>kinatomia <span>· rodilla derecha</span></h1>
+  <div id="visor" data-panel><div class="visor-3d"><p class="visor-cargando" role="status">Cargando el modelo…</p></div></div>
+</main>
+<script type="module">
+import { montarVisor, soporta3d } from './entrena-3d.js';
+import { MOVIMIENTOS_3D } from './data/movimientos3d.js';
+
+const raiz = document.getElementById('visor');
+if (!soporta3d()) {
+  raiz.innerHTML = '<p class="error">Este navegador no puede mostrar gráficos 3D (WebGL).</p>';
+} else {
+  try {
+    // Lo mismo que «Explorar en 3D» de Entrena, sin lo que es de Entrena: ni «Relacionado» ni enlaces a Kenhub
+    // (enlacesPieza vacío), y la línea de gestos solo se recuerda mientras dura la página.
+    let ayuda = true;
+    window.visor = await montarVisor(raiz, 'rodilla', {
+      enlacesPieza: () => [], ayuda, alCambiarAyuda: v => { ayuda = v; },
+      movimientos: MOVIMIENTOS_3D.rodilla || [], panel: true, textoMas: '',
+    });
+  } catch (err) {
+    console.error(err);
+    raiz.innerHTML = `<p class="error"><b>No se ha podido cargar el modelo 3D.</b><br>${String(err && err.message || err).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</p>`;
+  }
+}
+</script>
+</body>
+</html>
