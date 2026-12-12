@@ -1,0 +1,779 @@
+# Hombro: inventario de piezas (paso 1)
+
+Estado: **propuesta, pendiente de revisión del usuario** · 2026-12-12 · rama `hombro-inventario`
+
+Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
+nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
+
+**Qué se leyó y cómo se comprobó**
+
+- `CLAUDE.md` y `docs/modelo-y-visor.md` de este repositorio («Paso a paso por región», «Capas», «Inventario de
+  Z-Anatomy», «Lecciones para las siguientes articulaciones», y la lista `PIEZAS` de `tools/modelo-3d/exportar.py`).
+- `data/hombro.js` de `physiodevapp/physiq-assessment` (clon en solo lectura, 4209bcc): las 11 hipótesis, sus 49 tests
+  de la 4b, las preguntas de cribado propias del hombro y sus `anatomia`. Los datos de los cruces de la sección 4 se
+  sacaron importando el módulo, no a mano.
+- **Z-Anatomy, alcanzable**: `Z-Anatomy/Models-of-human-anatomy` (clon en solo lectura, commit bed2eb0). Se abrió su
+  `Startup.blend` (el del 2023-05-02, el mismo que usa la rodilla) con `bpy` 5.2.5 y se volcó cada objeto: 7 184
+  (4 569 mallas, 951 curvas, 1 660 rótulos). **Cada nombre de malla de las tablas de la sección 2 se comprobó contra
+  ese volcado: los 173 existen, tal cual escritos.** Las cifras de la sección 1.2 se midieron sobre las mallas del
+  `.blend` (con sus modificadores aplicados).
+- Lo que **no** se hizo: leer fuentes de la literatura. Ninguna cifra clínica o cinemática de este documento sale de una
+  fuente; las medidas son del modelo de Z-Anatomy (un solo sujeto, de BodyParts3D) y están rotuladas así. Los nombres de
+  autores que aparecen en la sección 5 son candidatos «de memoria, sin leer».
+
+**En una frase:** el hombro cabe en Z-Anatomy casi entero (145 piezas en el recorte recomendado: 144 mallas de
+Z-Anatomy y el tendón del bíceps, que sale de cortar una de ellas; más 6 que habría que dibujar), pero faltan el cartílago articular, la piel, el nervio frénico y los cordones
+lateral y medial del plexo, y, sobre todo, el motor actual (un eje por hueso) no sirve: el hombro pide una cadena
+tórax–clavícula–escápula–húmero con rotaciones de tres ejes y un ritmo escapulohumeral.
+
+## 1. Recorte propuesto
+
+### 1.1 Qué abarca y por qué
+
+Coordenadas en el sistema de Z-Anatomy (metros, Z arriba), lado **derecho** (como la rodilla). Centro de la cabeza
+humeral medido sobre la malla: (−0,176; 0,024; 1,394).
+
+| Límite | Propuesta | Por qué |
+|---|---|---|
+| Distal (húmero) | plano horizontal en **z = 1,22 m**: 18,5 cm bajo lo más alto de la cabeza humeral (1,405) y 17 cm bajo su centro; el 58 % proximal del húmero (largo 31,8 cm) | Deja entera la inserción del deltoides (huella entre 1,27 y 1,31; tuberosidad deltoidea en 1,287) con 5 cm de margen, y el surco del radial (1,256). Es el mismo orden que la rodilla (15 cm a cada lado de la articulación). Corta por el vientre del bíceps, el tríceps y el braquial: el exportador ya sabe cortar músculos y poner tapas (paso 5b) |
+| Proximal (cuello) | plano horizontal en **z = 1,53 m** | Incluye C3–C7 enteras (C3 va de 1,493 a 1,520) y las raíces del plexo (entre 1,43 y 1,50); la cintilla superior del trapecio, el esternocleidomastoideo y los escalenos quedan cortados con tapa. C2 (1,509–1,551) cae a caballo del plano y se deja fuera |
+| Inferior (tórax) | plano horizontal en **z = 1,13 m** | Deja las costillas 1–8 enteras (la 8.ª va de 1,14 a 1,29) y el serrato anterior entero (llega a 1,15). El ángulo inferior de la escápula está en 1,234, a la altura de T7–T8 |
+| Medial | plano vertical en **x = +0,035 m** | Deja entero lo que está en la línea media (manubrio y cuerpo del esternón, x de −0,029 a +0,028; columna, ±0,04) sin entrar en el lado izquierdo. Corta el pulmón, el diafragma y el corazón si se aceptan las vísceras (decisión 4) |
+| Lateral | sin plano | La parte más lateral del húmero (x = −0,26) y del deltoides (−0,23) ya cae dentro |
+
+Qué huesos van **enteros** (nada a medias): escápula, clavícula, manubrio, cuerpo del esternón, costillas 1–8 (con los
+cartílagos costales 1–7), vértebras C3–C7 y T1–T8. Solo el húmero se corta, y los músculos que lo cruzan (con tapas,
+como en la rodilla).
+
+**Por qué este recorte** (de las preguntas que el modelo tiene que poder responder):
+
+- **Glenohumeral, acromioclavicular y esternoclavicular** (hipótesis h1, h2, h4, h5, h7, h10, h11): las tres
+  articulaciones con sus cápsulas y ligamentos, y el acromion con la bursa y el arco coracoacromial.
+- **Escapulotorácica** (h8, serrato, trapecio, discinesia): la escápula necesita el tórax debajo. Con las costillas 1–8 se
+  ve por dónde se desliza y por qué el serrato la mantiene pegada. En el modelo, la escápula queda a 21,5 mm de la
+  2.ª costilla, 9,1 de la 3.ª, 4,4 de la 5.ª y 5,8 de la 7.ª: no hay contacto, así que el plano de deslizamiento es un
+  hueco que el motor tendrá que respetar sin que el modelo lo ponga.
+- **Primera costilla y escalenos** (h9): la 1.ª costilla (a 3,2 mm de la clavícula en el modelo), su cartílago, T1,
+  C7 y los tres escalenos.
+- **Cervical** (h6, Spurling, y banderas del plexo): C3–C7 con sus discos y las raíces del plexo braquial, pero **rígida**
+  (el paso 8 no la mueve; ver 5.2).
+- **Plexo braquial distal, axilar, supraescapular, torácico largo, accesorio y arteria axilar** (banderas rojas y 4b):
+  todo está en Z-Anatomy menos los cordones lateral y medial (sección 3).
+
+**Variantes** (decisión 2). Las cifras son de la sección 2: «núcleo» (N) es solo el hombro; «contexto» (C) es el cuello y
+el tórax que lo rodean:
+
+| Variante | Piezas de Z-Anatomy | Triángulos estimados* |
+|---|---|---|
+| **Núcleo**: sin C3–T8, discos, costillas 2–8 ni cartílagos costales | 96 | ≈ 217 000 |
+| **Recomendada**: núcleo + contexto (C) | 145 | ≈ 380 000 |
+| Con las 19 piezas opcionales (O) | 164 | ≈ 416 000 |
+| Con las 9 vísceras (V) | 173 | ≈ 469 000 |
+
+\* Triángulos de cada pieza con sus modificadores aplicados, limitados a los topes del exportador (6 000 por pieza;
+9 000 en huesos y fascias). Es antes de recortar y de comprimir, así que es una cota, no la cifra final. Para
+compararla: la rodilla, con 87 piezas, tiene 156 767 triángulos y 0,83 MB comprimidos. **La recomendada es ≈ 2,4 veces
+la rodilla**, y la carga en móviles modestos hay que medirla (medida 0.6 del plan): ver decisión 10.
+
+### 1.2 Lo que mide el modelo de origen (lección 3 de la rodilla)
+
+Medidas sobre las mallas de Z-Anatomy, sin cifras de la literatura. Se hicieron ahora, antes de diseñar, porque en la
+rodilla el cartílago no cabía «encima» del hueso.
+
+| Medida | Valor | Qué implica |
+|---|---|---|
+| Húmero ↔ escápula (distancia mínima) | 0,8 mm | Los huesos **ya se tocan**: no hay hueco de cartílago, igual que en la rodilla. El cartílago hay que dibujarlo hacia dentro del hueso (`cartilago.mjs`) |
+| Clavícula ↔ escápula | 0,1 mm · Clavícula ↔ manubrio: 0,0 mm | Igual en la acromioclavicular y la esternoclavicular; sus discos de Z-Anatomy ocupan el hueco |
+| Rodete glenoideo ↔ húmero / ↔ escápula | 0,0 mm / 0,0 mm | El rodete está pegado a los dos huesos |
+| Acromion ↔ cabeza humeral | 5,1 mm | El espacio subacromial del modelo (el de un sujeto, en reposo). No es una cifra clínica |
+| Bursa subacromial | 24 × 23 × 9 mm; a 0,4 mm del húmero, tocando al supraespinoso y al deltoides | Cierra el espacio, pero a 15,9 mm de la subdeltoidea: son **dos piezas separadas**, no un solo saco continuo |
+| Tendón de la porción larga del bíceps | no es pieza: va dentro de la malla de la cabeza larga. El vientre llega a 41 mm de ancho y el tramo entre z = 1,319 y 1,363 m mide solo 10 × 7 mm: **ahí está el tendón** | Se puede separar con un corte plano (como el tendón del cuádriceps en la rodilla) |
+| Cápsula glenohumeral | una pieza: 47 × 47 × 58 mm, 219 vértices | No separa banda anterior, posterior ni receso axilar. El ligamento glenohumeral inferior es otra pieza de solo 25 vértices |
+| Ligamentos | 4 a 25 vértices, con «subdivisión» y «grosor» de 0,5 mm | Como los de la rodilla: el exportador aplica los modificadores |
+| Huellas de origen e inserción | Z-Anatomy trae mallas `.or` (origen) y `.er` (inserción) del supraespinoso, el infraespinoso, el redondo menor, el subescapular, el deltoides, el serrato, los romboides, el pectoral menor y otros | Son la base de los **puntos de inserción** del paso 7 |
+| Rótulos de accidentes óseos (`.j`) | 29 existen en la zona y sirven de zonas (sección 2.11) | Como las 15 zonas de la rodilla |
+
+### 1.3 Lo que se deja fuera, y por qué
+
+Cabeza (C1, C2, cráneo y músculos de la cara y del cuello alto), el lado izquierdo, la columna por debajo de T8 y las
+costillas 9–12, el antebrazo y el codo (el húmero se corta antes), la mano, los músculos profundos de la espalda
+(erectores, multífidos, esplenios), los intercostales, los músculos del abdomen, las demás vísceras y los ligamentos de
+la columna. Ninguno interviene en una hipótesis, un test ni una pregunta del hombro. **Cuestión abierta**: el
+olécranon queda fuera, y con él el «signo de percusión olécranon–manubrio» de h11 (sección 4.3).
+
+## 2. Piezas candidatas de Z-Anatomy
+
+Las 173 piezas de las tablas de abajo, con el nombre **exacto** de su malla en `Startup.blend` (todas existen).
+Columnas:
+
+- **`id` propuesto**: el que tendría la pieza en `data/modelo3d.js` (el contrato de ids, ahora versión 1.0.0 para la
+  rodilla; el hombro tendría el suyo, aparte).
+- **Tipo**: uno de `TIPOS_PIEZA` (`hueso`, `cartilago`, `ligamento`, `menisco`, `capsula`, `sinovial`, `bursa`, `fascia`,
+  `musculo`, `tendon`, `nervio`, `arteria`, `vena`). El rodete y los discos no tienen tipo propio: se proponen como
+  `menisco` y `cartilago` (decisión 6). `visceral` solo existiría si se aceptan las vísceras (decisión 4).
+- **Capa** (1–9) y **sistema** (`hueso`, `articular`, `musculo`, `neurovascular`, `piel`; `visceral` solo con la decisión 4).
+- **Alcance**: N = núcleo del hombro · C = contexto cervicotorácico · O = opcional · V = visceral (decisión 4).
+- Las mallas de Z-Anatomy llevan el sufijo `.r` en el lado derecho y ninguno en la línea media.
+
+### 2.0 Las nueve capas del hombro (propuesta, decisión 5)
+
+La rodilla tiene nueve capas, de fuera a dentro. El hombro necesita separar dos cosas que la rodilla no separaba: los
+músculos que tapan al manguito (deltoides, trapecio, pectoral mayor, dorsal ancho) y el manguito mismo, con la bursa
+subacromial entre los dos. Para no pasar de nueve:
+
+| Capa | Contenido (recomendación) | Piezas de Z-Anatomy (N+C+O) | Dibujadas |
+|---|---|---|---|
+| 1 | Piel (esquemática) | 0 | `piel` |
+| 2 | Tejido subcutáneo (esquemático) | 0 | `grasa_subcutanea` |
+| 3 | Fascias (deltoidea, pectoral, braquial, cervical), bursa subcutánea acromial, venas superficiales (cefálica, basílica, yugular externa) | 8 | |
+| 4 | Músculos superficiales: deltoides (3), trapecio (3), pectoral mayor (3), dorsal ancho, esternocleidomastoideo, bíceps (2), tríceps (3), braquial | 17 | |
+| 5 | Bursas bajo el deltoides y el trapecio: subacromial, subdeltoidea y la del trapecio | 3 | |
+| 6 | Músculos profundos y manguito (supraespinoso, infraespinoso, redondo menor, subescapular, redondo mayor, coracobraquial, pectoral menor, subclavio, serrato anterior, romboides, elevador, omohioideo, escalenos), fascia clavipectoral y tendón de la porción larga | 18 | |
+| 7 | Nervios y vasos | 48 | cordones lateral y medial |
+| 8 | Cápsulas, ligamentos, rodete, bursas profundas y discos intervertebrales | 37 | |
+| 9 | Huesos, cartílagos costales y cartílago articular | 33 | cartílago glenoideo y de la cabeza humeral |
+
+**Alternativa B**: las capas de la rodilla tal cual (músculos todos en la 4, bursas y manguito en la 5, cápsula en la 7,
+interior en la 8). Ventaja: es el mismo esquema y no hay que pensar un segundo. Inconveniente: con «Quitar capa» no se
+puede quitar el deltoides sin quitar el manguito, que es lo que se hace en la exploración del hombro. Recomendación: A.
+El resultado de A es una simplificación (los nervios y vasos de la axila van bajo los músculos profundos aunque en la
+realidad van entre ellos), igual que en la rodilla.
+
+
+#### 2.1 Huesos y cartílagos costales (capa 9)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `escapula` | Escápula | `Scapula.r` | hueso | 9 | hueso | N | 12690 vértices en origen |
+| `clavicula` | Clavícula | `Clavicle.r` | hueso | 9 | hueso | N | 789 vértices en origen |
+| `humero` | Húmero (proximal) | `Humerus.r` | hueso | 9 | hueso | N | 2143 vértices en origen |
+| `manubrio` | Manubrio del esternón | `Manubrium of sternum` | hueso | 9 | hueso | N | 1336 vértices en origen |
+| `esternon_cuerpo` | Cuerpo del esternón | `Body of sternum` | hueso | 9 | hueso | C | 2240 vértices en origen |
+| `costilla_1` | 1.ª costilla | `First rib.r` | hueso | 9 | hueso | N | 1607 vértices en origen |
+| `costilla_2` | 2.ª costilla | `Second rib.r` | hueso | 9 | hueso | C | 2684 vértices en origen |
+| `costilla_3` | 3.ª costilla | `Third rib.r` | hueso | 9 | hueso | C | 3492 vértices en origen |
+| `costilla_4` | 4.ª costilla | `Fourth rib.r` | hueso | 9 | hueso | C | 4325 vértices en origen |
+| `costilla_5` | 5.ª costilla | `Fifth rib.r` | hueso | 9 | hueso | C | 4690 vértices en origen |
+| `costilla_6` | 6.ª costilla | `Sixth rib.r` | hueso | 9 | hueso | C | 5078 vértices en origen |
+| `costilla_7` | 7.ª costilla | `Seventh rib.r` | hueso | 9 | hueso | C | 4890 vértices en origen |
+| `costilla_8` | 8.ª costilla | `Eighth rib.r` | hueso | 9 | hueso | C | 4137 vértices en origen |
+| `cartilago_costal_1` | Cartílago costal de la 1.ª costilla | `Costal cartilage of first rib.r` | cartilago | 9 | hueso | C | 233 vértices en origen |
+| `cartilago_costal_2` | Cartílago costal de la 2.ª costilla | `Costal cartilage of second rib.r` | cartilago | 9 | hueso | C | 286 vértices en origen |
+| `cartilago_costal_3` | Cartílago costal de la 3.ª costilla | `Costal cartilage of third rib.r` | cartilago | 9 | hueso | C | 302 vértices en origen |
+| `cartilago_costal_4` | Cartílago costal de la 4.ª costilla | `Costal cartilage of fourth rib.r` | cartilago | 9 | hueso | C | 375 vértices en origen |
+| `cartilago_costal_5` | Cartílago costal de la 5.ª costilla | `Costal cartilage of fifth rib.r` | cartilago | 9 | hueso | C | 543 vértices en origen |
+| `cartilago_costal_6` | Cartílago costal de la 6.ª costilla | `Costal cartilage of sixth rib.r` | cartilago | 9 | hueso | C | 679 vértices en origen |
+| `cartilago_costal_7` | Cartílago costal de la 7.ª costilla | `Costal cartilage of seventh rib.r` | cartilago | 9 | hueso | C | 1149 vértices en origen |
+| `vertebra_c3` | Vértebra C3 | `Vertebra C3` | hueso | 9 | hueso | C | 1216 vértices en origen |
+| `vertebra_c4` | Vértebra C4 | `Vertebra C4` | hueso | 9 | hueso | C | 972 vértices en origen |
+| `vertebra_c5` | Vértebra C5 | `Vertebra C5` | hueso | 9 | hueso | C | 1164 vértices en origen |
+| `vertebra_c6` | Vértebra C6 | `Vertebra C6` | hueso | 9 | hueso | C | 1148 vértices en origen |
+| `vertebra_c7` | Vértebra C7 | `Vertebra C7` | hueso | 9 | hueso | C | 1078 vértices en origen |
+| `vertebra_t1` | Vértebra T1 | `Vertebra T1` | hueso | 9 | hueso | C | 973 vértices en origen |
+| `vertebra_t2` | Vértebra T2 | `Vertebra T2` | hueso | 9 | hueso | C | 1071 vértices en origen |
+| `vertebra_t3` | Vértebra T3 | `Vertebra T3` | hueso | 9 | hueso | C | 1172 vértices en origen |
+| `vertebra_t4` | Vértebra T4 | `Vertebra T4` | hueso | 9 | hueso | C | 1108 vértices en origen |
+| `vertebra_t5` | Vértebra T5 | `Vertebra T5` | hueso | 9 | hueso | C | 1076 vértices en origen |
+| `vertebra_t6` | Vértebra T6 | `Vertebra T6` | hueso | 9 | hueso | C | 890 vértices en origen |
+| `vertebra_t7` | Vértebra T7 | `Vertebra T7` | hueso | 9 | hueso | C | 1397 vértices en origen |
+| `vertebra_t8` | Vértebra T8 | `Vertebra T8` | hueso | 9 | hueso | C | 868 vértices en origen |
+
+#### 2.2 Discos intervertebrales (capa 8)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `disco_c3_c4` | Disco intervertebral C3-C4 | `Intervertebral disc C3-C4` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 346 vértices en origen |
+| `disco_c4_c5` | Disco intervertebral C4-C5 | `Intervertebral disc C4-C5` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 430 vértices en origen |
+| `disco_c5_c6` | Disco intervertebral C5-C6 | `Intervertebral disc C5-C6` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 486 vértices en origen |
+| `disco_c6_c7` | Disco intervertebral C6-C7 | `Intervertebral disc C6-C7` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 415 vértices en origen |
+| `disco_c7_t1` | Disco intervertebral C7-T1 | `Intervertebral disc C7-T1` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 586 vértices en origen |
+| `disco_t1_t2` | Disco intervertebral T1-T2 | `Intervertebral disc T1-T2` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 628 vértices en origen |
+| `disco_t2_t3` | Disco intervertebral T2-T3 | `Intervertebral disc T2-T3` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 664 vértices en origen |
+| `disco_t3_t4` | Disco intervertebral T3-T4 | `Intervertebral disc T3-T4` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 682 vértices en origen |
+| `disco_t4_t5` | Disco intervertebral T4-T5 | `Intervertebral disc T4-T5` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 817 vértices en origen |
+| `disco_t5_t6` | Disco intervertebral T5-T6 | `Intervertebral disc T5-T6` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 871 vértices en origen |
+| `disco_t6_t7` | Disco intervertebral T6-T7 | `Intervertebral disc T6-T7` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 1196 vértices en origen |
+| `disco_t7_t8` | Disco intervertebral T7-T8 | `Intervertebral disc T7-T8` | cartilago | 8 | articular | C | fibrocartílago: tipo «cartilago» (ver decisión 6); 1331 vértices en origen |
+
+#### 2.3 Cápsulas, ligamentos, rodete y vaina (capa 8)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `capsula_glenohumeral` | Cápsula de la articulación glenohumeral | `Articular capsule of glenohumeral joint.r` | capsula | 8 | articular | N | 219 vértices en origen |
+| `glenohumeral_superior` | Ligamento glenohumeral superior | `Superior glenohumeral ligament.r` | ligamento | 8 | articular | N | 17 vértices en origen |
+| `glenohumeral_medio` | Ligamento glenohumeral medio | `Middle glenohumeral ligament.r` | ligamento | 8 | articular | N | 24 vértices en origen |
+| `glenohumeral_inferior` | Ligamento glenohumeral inferior | `Inferior glenohumeral ligament.r` | ligamento | 8 | articular | N | una sola pieza: no separa banda anterior, posterior ni receso axilar; 25 vértices en origen |
+| `coracohumeral` | Ligamento coracohumeral | `Coracohumeral ligament.r` | ligamento | 8 | articular | N | 18 vértices en origen |
+| `lig_humeral_transverso` | Ligamento humeral transverso | `Transverse humeral ligament.r` | ligamento | 8 | articular | N | 12 vértices en origen |
+| `rodete_glenoideo` | Rodete (labrum) glenoideo | `Glenoid labrum.r` | menisco | 8 | articular | N | fibrocartílago: tipo «menisco» (ver decisión 6); 107 vértices en origen |
+| `vaina_intertubercular` | Vaina sinovial intertubercular (porción larga del bíceps) | `Intertubercular tendon sheath.r` | sinovial | 8 | articular | N | 6 vértices en origen |
+| `coracoacromial` | Ligamento coracoacromial | `Coraco-acromial ligament.r` | ligamento | 8 | articular | N | 4 vértices en origen |
+| `capsula_ac` | Cápsula de la articulación acromioclavicular | `Articular capsule of acromioclavicular joint.r` | capsula | 8 | articular | N | 24 vértices en origen |
+| `lig_acromioclavicular` | Ligamento acromioclavicular | `Acromioclavicular ligament.r` | ligamento | 8 | articular | N | 9 vértices en origen |
+| `disco_ac` | Disco de la articulación acromioclavicular | `Articular disc of acromioclavicular joint.r` | menisco | 8 | articular | N | 6 vértices en origen |
+| `conoide` | Ligamento conoide | `Conoid ligament.r` | ligamento | 8 | articular | N | 6 vértices en origen |
+| `trapezoide` | Ligamento trapezoide | `Trapezoid ligament.r` | ligamento | 8 | articular | N | 6 vértices en origen |
+| `escapular_transverso_sup` | Ligamento transverso superior de la escápula | `Superior transverse scapular ligament.r` | ligamento | 8 | articular | N | 4 vértices en origen |
+| `escapular_transverso_inf` | Ligamento transverso inferior de la escápula | `Inferior transverse scapular ligament.r` | ligamento | 8 | articular | O | 4 vértices en origen |
+| `capsula_ec` | Cápsula de la articulación esternoclavicular | `Articular capsule of sternoclavicular joint.r` | capsula | 8 | articular | N | 21 vértices en origen |
+| `esternoclavicular_ant` | Ligamento esternoclavicular anterior | `Anterior sternoclavicular ligament.r` | ligamento | 8 | articular | N | 9 vértices en origen |
+| `esternoclavicular_post` | Ligamento esternoclavicular posterior | `Posterior sternoclavicular ligament.r` | ligamento | 8 | articular | N | 12 vértices en origen |
+| `interclavicular` | Ligamento interclavicular | `Interclavicular ligament.r` | ligamento | 8 | articular | N | 8 vértices en origen |
+| `costoclavicular` | Ligamento costoclavicular | `Costoclavicular ligament.r` | ligamento | 8 | articular | N | 4 vértices en origen |
+| `disco_ec` | Disco de la articulación esternoclavicular | `Articular disc of sternoclavicular joint.r` | menisco | 8 | articular | N | 6 vértices en origen |
+
+#### 2.4 Bursas (capas 3, 5 y 8)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `bursa_acromial_subcutanea` | Bursa subcutánea acromial | `Subcutaneous acromial bursa.r` | bursa | 3 | articular | N | 178 vértices en origen |
+| `bursa_subacromial` | Bursa subacromial | `Subacromial bursa.r` | bursa | 5 | articular | N | en Z-Anatomy, subacromial y subdeltoidea son dos piezas (a 16 mm una de otra); 178 vértices en origen |
+| `bursa_subdeltoidea` | Bursa subdeltoidea | `Subdeltoid bursa.r` | bursa | 5 | articular | N | 178 vértices en origen |
+| `bursa_trapecio` | Bursa subtendinosa del trapecio | `Subtendinous bursa of trapezius muscle.r` | bursa | 5 | articular | O | 178 vértices en origen |
+| `bursa_coracobraquial` | Bursa coracobraquial | `Coracobrachial bursa.r` | bursa | 8 | articular | N | 178 vértices en origen |
+| `bursa_infraespinoso` | Bursa subtendinosa del infraespinoso | `Subtendinous bursa of infraspinatus muscle.r` | bursa | 8 | articular | O | 178 vértices en origen |
+| `bursa_redondo_mayor` | Bursa subtendinosa del redondo mayor | `Subtendinous bursa of teres major muscle.r` | bursa | 8 | articular | O | 178 vértices en origen |
+
+#### 2.5 Fascias (capas 3 y 6)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `fascia_deltoidea` | Fascia deltoidea | `Deltoid fascia.r` | fascia | 3 | musculo | N | 1848 vértices en origen |
+| `fascia_pectoral` | Fascia pectoral | `Pectoral fascia.r` | fascia | 3 | musculo | N | 1424 vértices en origen |
+| `fascia_braquial` | Fascia braquial | `Brachial fascia.r` | fascia | 3 | musculo | N | 1575 vértices en origen |
+| `fascia_cervical_superficial` | Fascia cervical superficial (de revestimiento) | `Superficial investing cervical fascia.r` | fascia | 3 | musculo | C | 1770 vértices en origen |
+| `fascia_clavipectoral` | Fascia clavipectoral | `Clavipectoral fascia.r` | fascia | 6 | musculo | N | 677 vértices en origen |
+
+#### 2.6 Músculos superficiales (capa 4)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `deltoides_clavicular` | Deltoides, parte clavicular | `Clavicular part of deltoid muscle.r` | musculo | 4 | musculo | N | 1453 vértices en origen |
+| `deltoides_acromial` | Deltoides, parte acromial | `Acromial part of deltoid muscle.r` | musculo | 4 | musculo | N | 1482 vértices en origen |
+| `deltoides_espinal` | Deltoides, parte espinal (escapular) | `Scapular spinal part of deltoid muscle.r` | musculo | 4 | musculo | N | 2189 vértices en origen |
+| `trapecio_descendente` | Trapecio, parte descendente | `Descending part of trapezius muscle.r` | musculo | 4 | musculo | N | 3376 vértices en origen |
+| `trapecio_transverso` | Trapecio, parte transversa | `Transverse part of trapezius muscle.r` | musculo | 4 | musculo | N | 1494 vértices en origen |
+| `trapecio_ascendente` | Trapecio, parte ascendente | `Ascending part of trapezius muscle.r` | musculo | 4 | musculo | N | 2298 vértices en origen |
+| `pectoral_mayor_clavicular` | Pectoral mayor, cabeza clavicular | `Clavicular head of pectoralis major muscle.r` | musculo | 4 | musculo | N | 425 vértices en origen |
+| `pectoral_mayor_esternocostal` | Pectoral mayor, cabeza esternocostal | `Sternocostal head of pectoralis major muscle.r` | musculo | 4 | musculo | N | 1611 vértices en origen |
+| `pectoral_mayor_abdominal` | Pectoral mayor, parte abdominal | `(Abdominal part of pectoralis major muscle).r` | musculo | 4 | musculo | N | 756 vértices en origen |
+| `dorsal_ancho` | Dorsal ancho | `Latissimus dorsi muscle.r` | musculo | 4 | musculo | C | 10796 vértices en origen |
+| `esternocleidomastoideo` | Esternocleidomastoideo | `Sternocleidomastoid muscle.r` | musculo | 4 | musculo | C | 2472 vértices en origen |
+| `triceps_largo` | Tríceps braquial, cabeza larga | `Long head of triceps brachii.r` | musculo | 4 | musculo | N | 1977 vértices en origen |
+| `triceps_lateral` | Tríceps braquial, cabeza lateral | `Lateral head of triceps brachii.r` | musculo | 4 | musculo | N | 1816 vértices en origen |
+| `triceps_medial` | Tríceps braquial, cabeza medial | `Medial head of triceps brachii.r` | musculo | 4 | musculo | N | 1345 vértices en origen |
+| `biceps_largo` | Bíceps braquial, cabeza larga (con su tendón) | `Long head of biceps brachii.r` | musculo | 4 | musculo | N | 1611 vértices en origen |
+| `biceps_corto` | Bíceps braquial, cabeza corta | `Short head of biceps brachii.r` | musculo | 4 | musculo | N | 1344 vértices en origen |
+| `braquial` | Braquial | `Brachialis muscle.r` | musculo | 4 | musculo | N | 1741 vértices en origen |
+
+#### 2.7 Músculos profundos y tendón de la porción larga (capa 6)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `supraespinoso` | Supraespinoso | `Supraspinatus muscle.r` | musculo | 6 | musculo | N | 717 vértices en origen |
+| `infraespinoso` | Infraespinoso | `Infraspinatus muscle.r` | musculo | 6 | musculo | N | 1585 vértices en origen |
+| `redondo_menor` | Redondo menor | `Teres minor muscle.r` | musculo | 6 | musculo | N | 763 vértices en origen |
+| `subescapular` | Subescapular | `Subscapularis muscle.r` | musculo | 6 | musculo | N | 1471 vértices en origen |
+| `redondo_mayor` | Redondo mayor | `Teres major muscle.r` | musculo | 6 | musculo | N | 577 vértices en origen |
+| `coracobraquial` | Coracobraquial | `Coracobrachialis muscle.r` | musculo | 6 | musculo | N | 582 vértices en origen |
+| `pectoral_menor` | Pectoral menor | `Pectoralis minor muscle.r` | musculo | 6 | musculo | N | 2067 vértices en origen |
+| `subclavio` | Subclavio | `Subclavius muscle.r` | musculo | 6 | musculo | N | 397 vértices en origen |
+| `serrato_anterior` | Serrato anterior | `Serratus anterior muscle.r` | musculo | 6 | musculo | N | 12618 vértices en origen |
+| `romboides_mayor` | Romboides mayor | `Rhomboid major muscle.r` | musculo | 6 | musculo | N | 2402 vértices en origen |
+| `romboides_menor` | Romboides menor | `Rhomboid minor muscle.r` | musculo | 6 | musculo | N | 747 vértices en origen |
+| `elevador_escapula` | Elevador de la escápula | `Levator scapulae.r` | musculo | 6 | musculo | N | 1543 vértices en origen |
+| `omohioideo` | Omohioideo | `Omohyoid muscle.r` | musculo | 6 | musculo | O | 1355 vértices en origen |
+| `escaleno_anterior` | Escaleno anterior | `Scalenus anterior muscle.r` | musculo | 6 | musculo | C | 700 vértices en origen |
+| `escaleno_medio` | Escaleno medio | `Scalenus medius muscle.r` | musculo | 6 | musculo | C | 1037 vértices en origen |
+| `escaleno_posterior` | Escaleno posterior | `Scalenus posterior muscle.r` | musculo | 6 | musculo | C | 665 vértices en origen |
+| `tendon_biceps_largo` | Tendón de la porción larga del bíceps (separado del vientre) | `Long head of biceps brachii.r` | tendon | 6 | musculo | N | DERIVADA: se corta de la malla del bíceps por un plano (el vientre acaba hacia z 1,32 m; ver §3); 1611 vértices en origen |
+
+#### 2.8 Nervios (capa 7)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `plexo_raices` | Raíces del plexo braquial (C5–T1) | `Roots of brachial plexus.r` | nervio | 7 | neurovascular | N | 26 vértices en origen |
+| `plexo_tronco_sup` | Plexo braquial, tronco superior | `Superior trunk of brachial plexus.r` | nervio | 7 | neurovascular | N | 2 vértices en origen |
+| `plexo_tronco_medio` | Plexo braquial, tronco medio | `Middle trunk of brachial plexus.r` | nervio | 7 | neurovascular | N | 2 vértices en origen |
+| `plexo_tronco_inf` | Plexo braquial, tronco inferior | `Inferior trunk of brachial plexus.r` | nervio | 7 | neurovascular | N | 3 vértices en origen |
+| `plexo_cordon_post` | Plexo braquial, cordón posterior | `Posterior cord of brachial plexus.r` | nervio | 7 | neurovascular | N | 3 vértices en origen |
+| `divis_ant_sup` | Plexo braquial, división anterior del tronco superior | `Anterior division of superior trunk of brachial plexus.r` | nervio | 7 | neurovascular | O | 2 vértices en origen |
+| `divis_ant_medio` | Plexo braquial, división anterior del tronco medio | `Anterior division of middle trunk of brachial plexus.r` | nervio | 7 | neurovascular | O | 2 vértices en origen |
+| `divis_ant_inf` | Plexo braquial, división anterior del tronco inferior | `Anterior division of inferior trunk of brachial plexus.r` | nervio | 7 | neurovascular | O | 3 vértices en origen |
+| `divis_post_sup` | Plexo braquial, división posterior del tronco superior | `Posterior division of superior trunk of brachial plexus.r` | nervio | 7 | neurovascular | O | 2 vértices en origen |
+| `divis_post_medio` | Plexo braquial, división posterior del tronco medio | `Posterior division of middle trunk of brachial plexus.r` | nervio | 7 | neurovascular | O | 2 vértices en origen |
+| `divis_post_inf` | Plexo braquial, división posterior del tronco inferior | `Posterior division of inferior trunk of brachial plexus.r` | nervio | 7 | neurovascular | O | 2 vértices en origen |
+| `nervio_axilar` | Nervio axilar | `Axillary nerve.r` | nervio | 7 | neurovascular | N | 5 vértices en origen |
+| `nervio_radial` | Nervio radial | `Radial nerve.r` | nervio | 7 | neurovascular | N | 9 vértices en origen |
+| `nervio_musculocutaneo` | Nervio musculocutáneo | `Musculocutaneous nerve.r` | nervio | 7 | neurovascular | N | 6 vértices en origen |
+| `nervio_mediano` | Nervio mediano | `Median nerve.r` | nervio | 7 | neurovascular | N | 20 vértices en origen |
+| `nervio_cubital` | Nervio cubital | `Ulnar nerve.r` | nervio | 7 | neurovascular | N | 13 vértices en origen |
+| `nervio_supraescapular` | Nervio supraescapular | `Suprascapular nerve.r` | nervio | 7 | neurovascular | N | 22 vértices en origen |
+| `nervio_toracico_largo` | Nervio torácico largo | `Long thoracic nerve.r` | nervio | 7 | neurovascular | N | 16 vértices en origen |
+| `nervio_escapular_dorsal` | Nervio escapular dorsal | `Dorsal scapular nerve.r` | nervio | 7 | neurovascular | N | 10 vértices en origen |
+| `nervio_accesorio` | Nervio accesorio (XI) | `Accessory nerve (XI).r` | nervio | 7 | neurovascular | N | 59 vértices en origen |
+| `nervio_toracodorsal` | Nervio toracodorsal | `Thoracodorsal nerve.r` | nervio | 7 | neurovascular | N | 19 vértices en origen |
+| `nervio_subescapular_sup` | Nervio subescapular superior | `Superior subscapular nerve.r` | nervio | 7 | neurovascular | N | 5 vértices en origen |
+| `nervio_subescapular_inf` | Nervio subescapular inferior | `Inferior subscapular nerve.r` | nervio | 7 | neurovascular | N | 9 vértices en origen |
+| `nervio_pectoral_lateral` | Nervio pectoral lateral | `Lateral pectoral nerve.r` | nervio | 7 | neurovascular | N | 30 vértices en origen |
+| `nervio_pectoral_medial` | Nervio pectoral medial | `Medial pectoral nerve.r` | nervio | 7 | neurovascular | N | 9 vértices en origen |
+
+#### 2.9 Arterias y venas (capas 7 y 3)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `arteria_subclavia` | Arteria subclavia | `Right subclavian artery` | arteria | 7 | neurovascular | N | 4 vértices en origen |
+| `arteria_axilar` | Arteria axilar | `Axillary artery.r` | arteria | 7 | neurovascular | N | 5 vértices en origen |
+| `arteria_braquial` | Arteria braquial | `Brachial artery.r` | arteria | 7 | neurovascular | N | 11 vértices en origen |
+| `arteria_supraescapular` | Arteria supraescapular | `Suprascapular artery.r` | arteria | 7 | neurovascular | N | 13 vértices en origen |
+| `arteria_subescapular` | Arteria subescapular | `Subscapular artery.r` | arteria | 7 | neurovascular | N | 2 vértices en origen |
+| `arteria_circunfleja_escapular` | Arteria circunfleja escapular | `Circumflex scapular artery.r` | arteria | 7 | neurovascular | N | 5 vértices en origen |
+| `arteria_circunfleja_humeral_ant` | Arteria circunfleja humeral anterior | `Anterior circumflex humeral artery.r` | arteria | 7 | neurovascular | N | 11 vértices en origen |
+| `arteria_circunfleja_humeral_post` | Arteria circunfleja humeral posterior | `Posterior circumflex humeral artery.r` | arteria | 7 | neurovascular | N | 5 vértices en origen |
+| `arteria_toracica_lateral` | Arteria torácica lateral | `Lateral thoracic artery.r` | arteria | 7 | neurovascular | N | 13 vértices en origen |
+| `arteria_cervical_transversa` | Arteria cervical transversa | `Transverse cervical artery.r` | arteria | 7 | neurovascular | C | 14 vértices en origen |
+| `arteria_vertebral` | Arteria vertebral | `Vertebral artery.r` | arteria | 7 | neurovascular | O | 18 vértices en origen |
+| `arteria_toracica_interna` | Arteria torácica interna | `Internal thoracic artery.r` | arteria | 7 | neurovascular | O | 10 vértices en origen |
+| `vena_subclavia` | Vena subclavia | `Right subclavian vein` | vena | 7 | neurovascular | N | 4 vértices en origen |
+| `vena_axilar` | Vena axilar | `Axillary vein.r` | vena | 7 | neurovascular | N | 7 vértices en origen |
+| `venas_braquiales` | Venas braquiales | `Brachial veins.r` | vena | 7 | neurovascular | N | 9 vértices en origen |
+| `vena_subescapular` | Vena subescapular | `Subscapular vein.r` | vena | 7 | neurovascular | N | 8 vértices en origen |
+| `vena_circunfleja_escapular` | Vena circunfleja escapular | `Circumflex scapular vein.r` | vena | 7 | neurovascular | O | 6 vértices en origen |
+| `vena_circunfleja_humeral_ant` | Vena circunfleja humeral anterior | `Anterior circumflex humeral vein.r` | vena | 7 | neurovascular | O | 15 vértices en origen |
+| `vena_circunfleja_humeral_post` | Vena circunfleja humeral posterior | `Posterior circumflex humeral vein.r` | vena | 7 | neurovascular | O | 8 vértices en origen |
+| `vena_supraescapular` | Vena supraescapular | `Suprascapular vein.r` | vena | 7 | neurovascular | O | 10 vértices en origen |
+| `vena_toracica_lateral` | Vena torácica lateral | `Lateral thoracic vein.r` | vena | 7 | neurovascular | O | 40 vértices en origen |
+| `vena_braquiocefalica` | Vena braquiocefálica derecha | `Right brachiocephalic vein` | vena | 7 | neurovascular | C | 3 vértices en origen |
+| `vena_yugular_interna` | Vena yugular interna | `Internal jugular vein.r` | vena | 7 | neurovascular | O | 13 vértices en origen |
+| `vena_cefalica` | Vena cefálica | `Cephalic vein.r` | vena | 3 | neurovascular | N | 25 vértices en origen |
+| `vena_basilica` | Vena basílica | `Basilic vein.r` | vena | 3 | neurovascular | N | 16 vértices en origen |
+| `vena_yugular_externa` | Vena yugular externa | `External jugular vein.r` | vena | 3 | neurovascular | C | 8 vértices en origen |
+
+#### 2.10 Vísceras torácicas (opcional, decisión 4; capa 8, sistema «visceral» nuevo)
+
+| `id` propuesto | Nombre en español | Malla en Z-Anatomy (nombre exacto) | Tipo | Capa | Sistema | Alcance | Notas |
+|---|---|---|---|---|---|---|---|
+| `pleura` | Pleura | `Pleura` | visceral | 8 | visceral | V | sistema «visceral» nuevo (decisión 4); 3442 vértices en origen |
+| `pulmon_lobulo_sup` | Pulmón derecho, lóbulo superior | `Superior lobe of right lung` | visceral | 8 | visceral | V | tipo/sistema «visceral» nuevos si se aceptan (decisión 4); 968 vértices en origen |
+| `pulmon_lobulo_medio` | Pulmón derecho, lóbulo medio | `Middle lobe of right lung` | visceral | 8 | visceral | V | tipo/sistema «visceral» nuevos si se aceptan (decisión 4); 914 vértices en origen |
+| `pulmon_lobulo_inf` | Pulmón derecho, lóbulo inferior | `Inferior lobe of right lung` | visceral | 8 | visceral | V | tipo/sistema «visceral» nuevos si se aceptan (decisión 4); 1040 vértices en origen |
+| `diafragma` | Diafragma | `Diaphragm` | musculo | 8 | visceral | V | sistema «visceral» nuevo (decisión 4); 4796 vértices en origen |
+| `corazon_auricula_dcha` | Corazón, aurícula derecha | `Right atrium` | visceral | 8 | visceral | V | tipo/sistema «visceral» nuevos si se aceptan (decisión 4); 2878 vértices en origen |
+| `corazon_ventriculo_dcho` | Corazón, ventrículo derecho | `Right ventricle` | visceral | 8 | visceral | V | tipo/sistema «visceral» nuevos si se aceptan (decisión 4); 2850 vértices en origen |
+| `corazon_auricula_izda` | Corazón, aurícula izquierda | `Left atrium` | visceral | 8 | visceral | V | tipo/sistema «visceral» nuevos si se aceptan (decisión 4); 2609 vértices en origen |
+| `corazon_ventriculo_izdo` | Corazón, ventrículo izquierdo | `Left ventricle` | visceral | 8 | visceral | V | tipo/sistema «visceral» nuevos si se aceptan (decisión 4); 2856 vértices en origen |
+
+#### 2.11 Zonas (rótulos `.j` de Z-Anatomy)
+
+Como en la rodilla, **las zonas salen del modelo** (la posición de cada rótulo `.j`, que el exportador guarda en
+`modelos/hombro-puntos.json`), no se marcan a mano. Los 29 rótulos de la zona del hombro existen; se proponen 21 con
+uso clínico en `hombro.js` (los demás, como la cresta del tubérculo mayor o el cuello de la escápula, no se usan):
+
+| `id` propuesto | Rótulo en Z-Anatomy (nombre exacto) | Para qué (hipótesis o test de `hombro.js`) |
+|---|---|---|
+| `acromion` | `Acromion.j` | h2 (arco subacromial), h7 |
+| `apofisis_coracoides` | `Coracoid process.j` | h1 (test del dolor en la coracoides), h2 |
+| `fosa_glenoidea` | `Glenoid fossa.j` | h4, h5, h10 |
+| `tuberculo_mayor` | `Greater tubercle.j` | h3 (inserción del manguito), h11 (fractura del troquíter) |
+| `tuberculo_menor` | `Lesser tubercle.j` | h3 (subescapular) |
+| `surco_intertubercular` | `Intertubercular sulcus.j` | h5 (porción larga del bíceps) |
+| `cuello_anatomico` | `Anatomical neck of humerus.j` | h11 |
+| `cuello_quirurgico` | `Surgical neck of humerus.j` | h11 |
+| `cabeza_humeral` | `Head of humerus.j` | h4, h10 |
+| `tuberosidad_deltoidea` | `Deltoid tuberosity.j` | zona `hombro_lat` (deltoides) |
+| `espina_escapular` | `Spine of scapula.j` | h8 |
+| `angulo_superior_escapula` | `Superior angle of scapula.j` | h8 |
+| `angulo_inferior_escapula` | `Inferior angle of scapula.j` | h8 (winging, test de asistencia) |
+| `borde_medial_escapula` | `Medial border of scapula.j` | h8 (winging) |
+| `tuberculo_supraglenoideo` | `Supraglenoid tubercle.j` | h5 (SLAP: origen del tendón del bíceps y del rodete superior) |
+| `tuberculo_infraglenoideo` | `Infraglenoid tubercle.j` | origen de la cabeza larga del tríceps |
+| `escotadura_espinoglenoidea` | `Spinoglenoid notch.j` | nervio supraescapular y su paso al infraespinoso |
+| `extremo_acromial_clavicula` | `Acromial end.j` | h7 |
+| `faceta_clavicular_acromion` | `Clavicular facet.j` | h7 (cara articular acromioclavicular) |
+| `faceta_acromial_clavicula` | `Acromial facet.j` | h7 |
+| `abertura_toracica_superior` | `Superior thoracic aperture.j` | h9 (1.ª costilla, escalenos) |
+
+**Zonas sin rótulo en Z-Anatomy**, que haría falta marcar con la herramienta de marcar puntos de Blender (como la
+plica de la rodilla): `espacio_subacromial` (entre acromion y cabeza humeral; h2), `intervalo_de_los_rotadores`
+(entre supraespinoso y subescapular, donde van el ligamento coracohumeral y el glenohumeral superior; h1),
+`receso_axilar` (el pliegue inferior de la cápsula; h1, h4), `espacio_escapulotoracico` (el hueco entre escápula y
+costillas; h8). Z-Anatomy trae además regiones de superficie (`Deltoid region.r`, `Scapular region.r`,
+`Deltopectoral triangle.r`, `Greater supraclavicular fossa.r`) que podrían servir para unir las seis zonas del mapa
+corporal de PhysiQ (`hombro_ant`, `hombro_lat`, `hombro_post`, `brazo`, `bajo_codo`, `cuello`) con el modelo, pero no
+hay nada que lo pida hoy.
+
+#### 2.12 Mallas de origen e inserción (para el paso 7)
+
+Z-Anatomy trae, para los músculos del hombro, mallas de la **huella** de cada origen (`.or`) e inserción (`.er`; en la
+rodilla, `Patellar ligament.or` y `.er` dieron las inserciones del ligamento rotuliano). Para el manguito: 
+`Supraspinatus muscle.or` (351 vértices) y `.er` (63), `Infraspinatus muscle.or` (585) y `.er` (59),
+`Teres minor muscle.or` (252) y `.er` (83), `Subscapularis muscle.or` (735) y `.er` (25), además de
+`Long head of biceps brachii.or` (57), `Long head of triceps brachii.or`, `Pectoralis minor muscle.e1r/.e2r/.er` y
+`.or`, `Serratus anterior muscle.or/.er/.e2r`, `Rhomboid major muscle.er`, `Rhomboid minor muscle.er` y
+`Levator scapulae.er`, entre otras. Son la base natural de los puntos de inserción del paso 7, y del dibujo de la
+huella del manguito en el húmero (el «footprint») sin inventar su forma. Solo son geometría de Z-Anatomy: ninguna lleva
+cifra de fuente.
+
+### 2.13 Cuentas
+
+| | Piezas |
+|---|---|
+| Núcleo del hombro (N) | 96 |
+| Contexto cervicotorácico (C) | 49 |
+| **Recomendada (N + C)** | **145** (144 mallas de Z-Anatomy y el tendón del bíceps derivado) |
+| Opcionales (O): omohioideo, ligamento transverso inferior de la escápula, tres bursas (trapecio, infraespinoso, redondo mayor), seis divisiones del plexo, arterias vertebral y torácica interna y seis venas pequeñas | 19 |
+| Vísceras (V) | 9 |
+| Todas | 173 |
+| Dibujadas (sección 3), recomendadas | 6 (piel, subcutáneo, 2 cartílagos articulares, 2 cordones) → **151 en total** |
+
+
+## 3. Lo que falta en Z-Anatomy y habría que dibujar, derivar o marcar
+
+Medido en el `.blend`: no existe ninguna malla con estos nombres (se buscó por nombre y por palabras clave).
+
+| Pieza | Para qué hace falta | Cómo | Fuente propuesta |
+|---|---|---|---|
+| `piel` (esquemática) | Capa 1, como en la rodilla | Tubo que envuelve todo lo exportado (exportador, paso 5e) | **Sin fuente** de forma: se rotula «esquemática, dibujada por PhysiQ» |
+| `grasa_subcutanea` (esquemática) | Capa 2 | Como la rodilla | **Sin fuente leída para el hombro.** Las de la rodilla (Kızılgöz 2023, Rust 2026) no valen para esta región. Se busca y se lee; si no hay, «sin cifra propia», como la grasa poplítea |
+| `cartilago_humero`, `cartilago_glenoides` | h10 (artrosis), h4 y h1 (la cápsula se inserta en el borde), y el contacto cartílago con cartílago como primera prueba (lección 5). Z-Anatomy solo trae rótulos de las superficies | Hacia dentro del hueso, rígido con él (`cartilago.mjs`, como en la rodilla; los huesos ya se tocan a 0,8 mm, sección 1.2) | **Por buscar y leer** (grosor por RM en hombros sanos). Hasta leerla, sin cifra: la pieza no se publica sin su fuente |
+| Cartílago de la acromioclavicular y la esternoclavicular | Cierra las dos articulaciones | Z-Anatomy trae sus discos; el cartílago de las caras, no | **Sin fuente.** No se propone para v1 (decisión 3) |
+| `plexo_cordon_lateral`, `plexo_cordon_medial` | Z-Anatomy trae el tronco, las seis divisiones y el cordón posterior, pero no los otros dos cordones: las divisiones anteriores no llevan a ningún sitio, y el musculocutáneo, el mediano, el cubital y los pectorales nacen de la nada | Dibujados por su recorrido (de las divisiones anteriores al origen de esos nervios), esquemáticos | **Sin fuente** (anatomía de atlas). Rotulados «esquemáticos» |
+| `nervio_frenico` | `nervio_frenico` es una clave de 3 preguntas de cribado (h5, h_g1, h_gi1) | Solo con las vísceras: C3–C5, por delante del escaleno anterior, hacia el diafragma | **Sin fuente.** Z-Anatomy no lo trae (ni malla ni curva) |
+| Pericardio | Contexto del corazón (h1, h2, h_c3, h_c4, h_p2) | Solo con las vísceras; dibujado | Sin fuente. No es una clave de PhysiQ: no es imprescindible |
+| `tendon_biceps_largo` | h5, test de O'Brien, `biceps_braquial` | **Derivada**: corte plano de la malla de la cabeza larga hacia z = 1,32 m (sección 1.2). No se dibuja nada | No necesita fuente: es geometría de Z-Anatomy. Hay que comprobar el corte con la herramienta de medir |
+| Tendones del manguito como piezas aparte | `supraespinoso` etc. son músculos en `hombro.js` | **No se propone.** Z-Anatomy los trae dentro de cada vientre, sin límite. Las huellas `.er` (sección 2.12) sirven para marcar la inserción | — |
+| Bandas del ligamento glenohumeral inferior, receso axilar | h1 (el receso axilar es el pliegue que se retrae en la capsulitis), h4 | Z-Anatomy tiene una cápsula y un ligamento sin bandas. Se marca como zona (`receso_axilar`) | Sin fuente |
+| Bursa subescapular | Cierra el espacio bajo el tendón del subescapular | **No se propone** (ninguna hipótesis la nombra) | — |
+| Arteria toracoacromial | Rama de la axilar | **No se propone** (ninguna clave la nombra) | — |
+| Zonas sin rótulo | `espacio_subacromial`, `intervalo_de_los_rotadores`, `receso_axilar`, `espacio_escapulotoracico` (sección 2.11) | Marcar con la herramienta de Blender (como la plica) | Sin fuente de posición |
+| Olécranon y antebrazo | h11: «signo de percusión olécranon–manubrio» | Fuera del recorte (el cúbito va de z 0,86 a 1,11) | Se queda sin pieza (decisión 2) |
+| Ganglios axilares | La bandera roja de `h_cancer` dice «ganglios linfáticos duros, fijos e indoloros en axila o cuello»; no tiene clave `anatomia` | Z-Anatomy trae `Anterior axillary nodes.r`, `Apical axillary nodes.r`, `Central axillary nodes.r`, `Lateral axillary nodes.r`, `Interpectoral nodes.r`, `Brachial nodes.r` e `Infraclavicular nodes.r`, que no están en la lista (sistema nuevo) | Decisión 4 |
+
+## 4. Cruce con PhysiQ
+
+Todo sale de `data/hombro.js` (physiq-assessment@4209bcc), importado como módulo. El hombro **no tiene `lugar`
+todavía** (el paso 4 es posterior), así que la sección 4.2 es la propuesta de ese `lugar`, con `piezas` y `zonas` como
+en `data/rodilla.js` (`lugar: { piezas: [...], zonas: [...] }`). En `data/anatomia3d.js` (lado Entrena) cada clave de
+`anatomia` tendría o una pieza (`piezas`) o un motivo (`claves`), y un test unitario lo exige: la sección 4.1 es ese
+mapa propuesto.
+
+### 4.1 Claves `anatomia` → piezas
+
+Las 30 claves distintas que usan los tests de la 4b y las preguntas de cribado propias del hombro. Con el recorte
+recomendado, **21 tienen pieza**, **4 la tienen solo si se aceptan las vísceras** (`corazon`, `diafragma`, `pleura`,
+`pulmones`; decisión 4) y **5 se quedan sin ella**: `higado`, `vesicula_biliar`, `estomago` y `rinon` (fuera del recorte;
+Z-Anatomy los trae) y `nervio_frenico` (Z-Anatomy no lo trae).
+
+| Clave `anatomia` (PhysiQ) | Piezas del modelo (`id` propuesto) | Qué falta |
+|---|---|---|
+| `art_acromioclavicular` | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide` | — |
+| `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| `biceps_braquial` | `biceps_largo`, `biceps_corto`, `tendon_biceps_largo` | — |
+| `bursa_subacromial` | `bursa_subacromial`, `bursa_subdeltoidea` | — |
+| `clavicula` | `clavicula` | — |
+| `columna_cervical` | `vertebra_c3`, `vertebra_c4`, `vertebra_c5`, `vertebra_c6`, `vertebra_c7`, `disco_c3_c4`, `disco_c4_c5`, `disco_c5_c6`, `disco_c6_c7`, `disco_c7_t1` | Contexto cervicotorácico |
+| `corazon` | `corazon_auricula_dcha`, `corazon_ventriculo_dcho`, `corazon_auricula_izda`, `corazon_ventriculo_izdo` | Solo con las vísceras (decisión 4) |
+| `costillas` | `costilla_1`, `cartilago_costal_1` | — |
+| `diafragma` | `diafragma` | Solo con las vísceras (decisión 4) |
+| `escalenos` | `escaleno_anterior`, `escaleno_medio`, `escaleno_posterior` | — |
+| `escapula` | `escapula` | — |
+| `estomago` | — | **Sin pieza.** Fuera del recorte. Z-Anatomy trae `Stomach`. |
+| `higado` | — | **Sin pieza.** Fuera del recorte. Z-Anatomy trae `Liver` y sus segmentos. |
+| `humero` | `humero` | — |
+| `infraespinoso` | `infraespinoso` | — |
+| `labrum_glenoideo` | `rodete_glenoideo` | — |
+| `ligamento_coracoacromial` | `coracoacromial` | — |
+| `ligamento_coracohumeral` | `coracohumeral` | — |
+| `manguito_rotador` | `supraespinoso`, `infraespinoso`, `redondo_menor`, `subescapular` | — |
+| `nervio_frenico` | — | **Sin pieza.** No está en Z-Anatomy (ni como malla ni como curva): habría que dibujarlo, sin fuente. |
+| `pleura` | `pleura` | Solo con las vísceras (decisión 4) |
+| `plexo_braquial` | `plexo_raices`, `plexo_tronco_sup`, `plexo_tronco_medio`, `plexo_tronco_inf`, `plexo_cordon_post` | cordones lateral y medial (no están en Z-Anatomy; dibujar) |
+| `pulmones` | `pulmon_lobulo_sup`, `pulmon_lobulo_medio`, `pulmon_lobulo_inf` | Solo con las vísceras (decisión 4) |
+| `redondo_menor` | `redondo_menor` | — |
+| `rinon` | — | **Sin pieza.** Fuera del recorte. Z-Anatomy trae `Kidney.r`. |
+| `serrato_anterior` | `serrato_anterior` | — |
+| `subescapular` | `subescapular` | — |
+| `supraespinoso` | `supraespinoso` | — |
+| `trapecio` | `trapecio_descendente`, `trapecio_transverso`, `trapecio_ascendente` | — |
+| `vesicula_biliar` | — | **Sin pieza.** Fuera del recorte. Z-Anatomy trae `Gallbladder`. |
+
+Sin las vísceras, esas cuatro claves se quedan con un motivo («fuera del recorte») en `claves`, como `art_cadera` o
+`nervio_obturador` en la rodilla.
+
+### 4.2 Hipótesis → `lugar` propuesto
+
+`*` = zona sin rótulo en Z-Anatomy (sección 2.11), hay que marcarla. «Falta» = lo que el `lugar` necesitaría y no existe.
+
+| Hip. | Nombre | `piezas` | `zonas` | Falta |
+|---|---|---|---|---|
+| h1 | Capsulitis adhesiva | `capsula_glenohumeral`, `coracohumeral`, `glenohumeral_superior`, `glenohumeral_inferior` | `apofisis_coracoides`, `intervalo_de_los_rotadores`*, `receso_axilar`* | Dos zonas por marcar |
+| h2 | Síndrome de pinzamiento subacromial | `bursa_subacromial`, `bursa_subdeltoidea`, `coracoacromial`, `supraespinoso`, `escapula` | `acromion`, `espacio_subacromial`* | Una zona por marcar |
+| h3 | Rotura del manguito rotador | `supraespinoso`, `infraespinoso`, `redondo_menor`, `subescapular` | `tuberculo_mayor`, `tuberculo_menor` | — |
+| h4 | Inestabilidad glenohumeral | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | `fosa_glenoidea`, `cabeza_humeral`, `receso_axilar`* | Una zona por marcar |
+| h5 | Lesión labral superior (SLAP) | `rodete_glenoideo`, `tendon_biceps_largo`, `biceps_largo` | `tuberculo_supraglenoideo`, `surco_intertubercular` | El tendón es una pieza derivada (sección 3) |
+| h6 | Disfunción cervical con dolor referido | `vertebra_c3`…`vertebra_c7`, `disco_c3_c4`…`disco_c7_t1`, `plexo_raices` | — | Sin zona; la columna es rígida (5.2) |
+| h7 | Artropatía acromioclavicular | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide`, `clavicula` | `extremo_acromial_clavicula`, `faceta_clavicular_acromion`, `faceta_acromial_clavicula`, `acromion` | — |
+| h8 | Discinesia escapular | `escapula`, `serrato_anterior`, `trapecio_descendente`, `trapecio_transverso`, `trapecio_ascendente`, `romboides_mayor`, `romboides_menor`, `elevador_escapula`, `pectoral_menor`, `nervio_toracico_largo`, `nervio_accesorio`, `nervio_escapular_dorsal` | `angulo_inferior_escapula`, `borde_medial_escapula`, `espina_escapular`, `espacio_escapulotoracico`* | Una zona por marcar |
+| h9 | Disfunción de la primera costilla | `costilla_1`, `cartilago_costal_1`, `escaleno_anterior`, `escaleno_medio`, `escaleno_posterior`, `vertebra_t1`, `vertebra_c7` | `abertura_toracica_superior` | — |
+| h10 | Artrosis glenohumeral | `humero`, `escapula`, `capsula_glenohumeral`, `rodete_glenoideo`, `cartilago_humero`, `cartilago_glenoides` | `cabeza_humeral`, `fosa_glenoidea` | **Sin los dos cartílagos (dibujados) no tiene su lugar principal** (sección 3) |
+| h11 | Luxación bloqueada o fractura (→ Rx) | `humero`, `clavicula`, `escapula`, `capsula_glenohumeral`, `manubrio` | `cuello_anatomico`, `cuello_quirurgico`, `tuberculo_mayor` | El olécranon del signo de percusión no está (fuera del recorte) |
+
+Resumen de las 11 hipótesis: **5 quedan completas** con piezas y rótulos de Z-Anatomy (h3, h5, h6, h7, h9); **4 quedan
+completas salvo por zonas sin rótulo** que se marcan a mano (h1, h2, h4, h8; son 4 zonas distintas: `espacio_subacromial`,
+`intervalo_de_los_rotadores`, `receso_axilar` y `espacio_escapulotoracico`); y **2 quedan incompletas**: h10 (faltan los
+cartílagos, que se dibujan) y h11 (falta el olécranon, que está fuera del recorte).
+
+### 4.3 Tests de la 4b con `anatomia` → piezas
+
+49 tests en total: **42 llevan `anatomia` y todos tienen pieza con el recorte recomendado**; 7 no llevan (los «Gesto
+testigo y medida objetiva» de h1, h2, h3, h4, h5 y h7, y «Identificadores clínicos de fase precoz» de h1), que son
+medidas clínicas sin estructura.
+
+| Hip. | Test (4b) | Claves `anatomia` | Piezas | Sin pieza / falta |
+|---|---|---|---|---|
+| h1 | Abducción pasiva glenohumeral <80° | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h1 | Test de Rotación Externa (brazo neutro al lado, codo 90°) | `art_glenohumeral`, `ligamento_coracohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo`, `coracohumeral` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h1 | Restricción equivalente activa y pasiva (criterio de Bunker) | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h1 | Test del dolor en la coracoides | `escapula`, `ligamento_coracohumeral` | `escapula`, `coracohumeral` | — |
+| h2 | Arco doloroso | `manguito_rotador`, `bursa_subacromial` | `supraespinoso`, `infraespinoso`, `redondo_menor`, `subescapular`, `bursa_subacromial`, `bursa_subdeltoidea` | — |
+| h2 | Test de Hawkins-Kennedy | `supraespinoso`, `bursa_subacromial`, `ligamento_coracoacromial` | `supraespinoso`, `bursa_subacromial`, `bursa_subdeltoidea`, `coracoacromial` | — |
+| h2 | Test de Neer | `supraespinoso`, `bursa_subacromial`, `escapula` | `supraespinoso`, `bursa_subacromial`, `bursa_subdeltoidea`, `escapula` | — |
+| h2 | Test de Resistencia a Rotación Externa | `infraespinoso`, `redondo_menor` | `infraespinoso`, `redondo_menor` | — |
+| h2 | Regla clínica de SAPS | `manguito_rotador`, `bursa_subacromial` | `supraespinoso`, `infraespinoso`, `redondo_menor`, `subescapular`, `bursa_subacromial`, `bursa_subdeltoidea` | — |
+| h3 | Test de Lata Vacía (Empty Can) | `supraespinoso` | `supraespinoso` | — |
+| h3 | Test de Lata Llena (Full Can) | `supraespinoso` | `supraespinoso` | — |
+| h3 | External Rotation Lag Sign | `infraespinoso`, `redondo_menor` | `infraespinoso`, `redondo_menor` | — |
+| h3 | Internal Rotation Lag Sign | `subescapular` | `subescapular` | — |
+| h3 | Drop Arm Test | `supraespinoso` | `supraespinoso` | — |
+| h3 | Inspección | `manguito_rotador` | `supraespinoso`, `infraespinoso`, `redondo_menor`, `subescapular` | — |
+| h3 | Cluster A, confirmar: arco doloroso + drop arm + debilidad en RE,  | `manguito_rotador` | `supraespinoso`, `infraespinoso`, `redondo_menor`, `subescapular` | — |
+| h3 | Cluster A, descartar: arco doloroso, drop arm y debilidad en RE, l | `manguito_rotador` | `supraespinoso`, `infraespinoso`, `redondo_menor`, `subescapular` | — |
+| h3 | Cluster B: debilidad en RE + edad ≥65 (puntuación de Litaker ≥4) | `infraespinoso` | `infraespinoso` | — |
+| h3 | Signo de Hornblower | `redondo_menor` | `redondo_menor` | — |
+| h4 | Test de Aprehensión | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h4 | Test de Recolocación (Jobe) | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h4 | Test de Liberación/Release/Surprise | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h4 | Anterior: aprensión, recolocación y sorpresa en conjunto | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h4 | Posterior: Jerk, Kim y signo de pinzamiento posterior agrupados | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h4 | Inestabilidad multidireccional: surco + tests en una dirección | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h5 | Test de O'Brien (Active Compression) | `labrum_glenoideo`, `biceps_braquial` | `rodete_glenoideo`, `biceps_largo`, `biceps_corto`, `tendon_biceps_largo` | — |
+| h5 | Biceps Load Test II | `labrum_glenoideo`, `biceps_braquial` | `rodete_glenoideo`, `biceps_largo`, `biceps_corto`, `tendon_biceps_largo` | — |
+| h5 | Test de Resistencia a Rotación Interna | `labrum_glenoideo` | `rodete_glenoideo` | — |
+| h6 | Test de Spurling (Compresión Foraminal) | `columna_cervical` | `vertebra_c3`, `vertebra_c4`, `vertebra_c5`, `vertebra_c6`, `vertebra_c7`, `disco_c3_c4`, `disco_c4_c5`, `disco_c5_c6`, `disco_c6_c7`, `disco_c7_t1` | — |
+| h6 | Movilidad Glenohumeral Pasiva (PROM) | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h7 | Test de Aducción Cruzada (Cross-body Adduction) | `art_acromioclavicular` | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide` | — |
+| h7 | Palpación directa de la articulación AC | `art_acromioclavicular` | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide` | — |
+| h7 | Paxinos + gammagrafía ósea combinados | `art_acromioclavicular` | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide` | — |
+| h7 | Movilidad pasiva sin restricción; posible escalón | `art_acromioclavicular` | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide` | — |
+| h7 | Compresión activa (O’Brien) para la AC | `art_acromioclavicular` | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide` | — |
+| h7 | Test de Paxinos | `art_acromioclavicular` | `capsula_ac`, `lig_acromioclavicular`, `disco_ac`, `conoide`, `trapezoide` | — |
+| h8 | Observación visual de asimetría escapular (winging, tilting) | `escapula`, `serrato_anterior`, `trapecio` | `escapula`, `serrato_anterior`, `trapecio_descendente`, `trapecio_transverso`, `trapecio_ascendente` | — |
+| h8 | Test de Asistencia Escapular | `escapula`, `serrato_anterior`, `trapecio` | `escapula`, `serrato_anterior`, `trapecio_descendente`, `trapecio_transverso`, `trapecio_ascendente` | — |
+| h9 | Palpación posteroanterior de 1ª costilla | `costillas`, `escalenos` | `costilla_1`, `cartilago_costal_1`, `escaleno_anterior`, `escaleno_medio`, `escaleno_posterior` | — |
+| h9 | Test de elevación del brazo post-movilización | `costillas` | `costilla_1`, `cartilago_costal_1` | — |
+| h10 | Mayor edad + crepitación con rigidez activa = pasiva | `art_glenohumeral` | `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h11 | Test de aprensión ósea y percusión olécranon-manubrio | `humero`, `art_glenohumeral` | `humero`, `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+
+### 4.4 Preguntas de cribado de las banderas rojas del hombro
+
+Las 17 preguntas `h_*` con `anatomia` (los sistemas transversales de `comun.js`, como el posquirúrgico o el lupus, no
+llevan `anatomia`: 0 de ellas). Cuatro llevan `urgencia` (h_c4, h_g1, h_gi4, h_t1). Ninguna pregunta `h_*` lleva `derivacion`:
+la derivación está en cada hipótesis (`pronostico.derivacion`): h1 (derivar a psicología si no se ve con competencia: sin
+estructura), h2 (sin mejora a las 12 semanas: `supraespinoso`, `bursa_subacromial`) y h11 (radiografía antes de seguir:
+`humero`, `clavicula`, `art_glenohumeral`).
+
+| Id | Pregunta (inicio) | `urgencia` / `derivacion` | Claves | Piezas | Sin pieza / falta |
+|---|---|---|---|---|---|
+| h3 (cancer) | ¿Tiene antecedentes de cáncer de cualquier tipo, o ha reci… | alerta (sin urgencia ni derivacion) | `humero`, `plexo_braquial` | `humero`, `plexo_raices`, `plexo_tronco_sup`, `plexo_tronco_medio`, `plexo_tronco_inf`, `plexo_cordon_post` | cordones lateral y medial (no están en Z-Anatomy; dibujar) |
+| h1 (cardio) | ¿El dolor de hombro aumenta con el esfuerzo físico general… | alerta (sin urgencia ni derivacion) | `corazon` | `corazon_auricula_dcha`, `corazon_ventriculo_dcho`, `corazon_auricula_izda`, `corazon_ventriculo_izdo` | — |
+| h2 (cardio) | ¿El dolor se acompaña de sudores repentinos, náuseas o sen… | alerta (sin urgencia ni derivacion) | `corazon` | `corazon_auricula_dcha`, `corazon_ventriculo_dcho`, `corazon_auricula_izda`, `corazon_ventriculo_izdo` | — |
+| h_c3 (cardio) | ¿El dolor cambia o empeora al acostarse, o siente falta de… | alerta (sin urgencia ni derivacion) | `corazon`, `diafragma` | `corazon_auricula_dcha`, `corazon_ventriculo_dcho`, `corazon_auricula_izda`, `corazon_ventriculo_izdo`, `diafragma` | — |
+| h_c4 (cardio) | ¿Tiene ahora mismo dolor u opresión en el pecho, el hombro… | **urgencia**: Posible infarto o angina que no cede: llamar al 112.… | `corazon` | `corazon_auricula_dcha`, `corazon_ventriculo_dcho`, `corazon_auricula_izda`, `corazon_ventriculo_izdo` | — |
+| h5 (pulmonar) | ¿El dolor de hombro o espalda empeora al toser, reír, esto… | alerta (sin urgencia ni derivacion) | `pleura`, `diafragma`, `nervio_frenico` | `pleura`, `diafragma` | sin pieza (nervio_frenico) |
+| h_p2 (pulmonar) | ¿Siente falta de aire en reposo, al acostarse, o con mínim… | alerta (sin urgencia ni derivacion) | `pulmones`, `corazon` | `pulmon_lobulo_sup`, `pulmon_lobulo_medio`, `pulmon_lobulo_inf`, `corazon_auricula_dcha`, `corazon_ventriculo_dcho`, `corazon_auricula_izda`, `corazon_ventriculo_izdo` | — |
+| h_p3 (pulmonar) | ¿Ha notado sangre o mucosidad de color inusual (verde/oxid… | alerta (sin urgencia ni derivacion) | `pulmones`, `pleura` | `pulmon_lobulo_sup`, `pulmon_lobulo_medio`, `pulmon_lobulo_inf`, `pleura` | — |
+| h_r1 (renal) | ¿Ha notado cambios en la orina (color rojo, marrón, turbio… | alerta (sin urgencia ni derivacion) | `rinon`, `diafragma` | `diafragma` | sin pieza (rinon) |
+| h_g1 (gine) | ¿El dolor de hombro apareció de forma súbita y se acompaña… | **urgencia**: Sospecha de embarazo ectópico roto: derivación a urgencias h… | `diafragma`, `nervio_frenico` | `diafragma` | sin pieza (nervio_frenico) |
+| h_g2 (gine) | ¿El dolor de hombro tiene alguna relación con su ciclo men… | alerta (sin urgencia ni derivacion) | `diafragma`, `higado` | `diafragma` | sin pieza (higado) |
+| h_gi1 (gi) | ¿El dolor de hombro aumenta o aparece 1-2 horas después de… | alerta (sin urgencia ni derivacion) | `vesicula_biliar`, `nervio_frenico` | — | sin pieza (vesicula_biliar); sin pieza (nervio_frenico) |
+| h_gi2 (gi) | ¿Ha notado cambios en el color de la orina (más oscura, co… | alerta (sin urgencia ni derivacion) | `higado`, `vesicula_biliar` | — | sin pieza (higado); sin pieza (vesicula_biliar) |
+| h_gi3 (gi) | Si toma antiinflamatorios (AINEs), ¿el dolor de hombro aum… | alerta (sin urgencia ni derivacion) | `estomago` | — | sin pieza (estomago) |
+| h_gi4 (gi) | ¿Ha empezado el dolor de hombro izquierdo después de un go… | **urgencia**: Posible rotura de bazo o sangrado dentro del abdomen: a urge… | `diafragma` | `diafragma` | — |
+| h_t1 (trauma) | ¿Tras una caída sobre el hombro o el codo, perdió de golpe… | **urgencia**: Sospecha de fractura o luxación sin reducir tras una caída: … | `humero`, `clavicula`, `art_glenohumeral` | `humero`, `clavicula`, `capsula_glenohumeral`, `glenohumeral_superior`, `glenohumeral_medio`, `glenohumeral_inferior`, `rodete_glenoideo` | cartílago glenoideo y de la cabeza humeral (dibujar) |
+| h_n1 (neuro) | ¿Ha perdido fuerza o sensibilidad de forma importante en e… | alerta (sin urgencia ni derivacion) | `plexo_braquial`, `columna_cervical` | `plexo_raices`, `plexo_tronco_sup`, `plexo_tronco_medio`, `plexo_tronco_inf`, `plexo_cordon_post`, `vertebra_c3`, `vertebra_c4`, `vertebra_c5`, `vertebra_c6`, `vertebra_c7`, `disco_c3_c4`, `disco_c4_c5`, `disco_c5_c6`, `disco_c6_c7`, `disco_c7_t1` | cordones lateral y medial (no están en Z-Anatomy; dibujar) |
+
+Cómo queda, según lo que se decida en la 4 (vísceras):
+
+- **Sin vísceras** (recorte recomendado): solo h3, h_t1 y h_n1 tienen pieza. **Las otras 14 se quedan sin pieza**; en la
+  rodilla esas preguntas (`art_cadera`, `nervio_obturador`) llevan un motivo en `claves`. Aquí serían 14 de 17.
+- **Con las 9 vísceras**: 14 de 17 tienen alguna pieza. Tres siguen sin ninguna (h_gi1, h_gi2, h_gi3: vesícula, hígado,
+  estómago) y cuatro quedan a medias (h5 y h_g1, por el nervio frénico; h_r1, por el riñón; h_g2, por el hígado).
+- Las **cuatro con `urgencia`** quedan así: h_t1 completa; h_c4 (corazón) solo con vísceras; h_g1 (diafragma + nervio frénico)
+  y h_gi4 (diafragma) solo con vísceras. h_gi4 habla de un hombro **izquierdo** (bazo), y el modelo es el derecho: la
+  pieza que se resalta (el diafragma) está en los dos lados, pero el bazo no, y no se propone dibujarlo.
+
+## 5. Movimientos y tests que el hombro necesitará
+
+Solo la lista y lo que falta en el motor. Las cifras (rangos, ritmo escapulohumeral, ejes) irán después, **con fuente
+leída** y revisión del usuario; aquí no se propone ninguna.
+
+### 5.1 Movimientos
+
+La rodilla tiene dos (flexión, y los tests de traslación, apertura y rotación sobre ella). El hombro necesita, como
+mínimo, estos (plano de `MOVIMIENTOS_3D`: sagital, frontal o transversal):
+
+| Id propuesto | Movimiento | Plano | Lo piden (tests de `hombro.js`) |
+|---|---|---|---|
+| `elevacion_flexion` | Elevación en flexión | sagital | Hawkins-Kennedy (a 90°), PROM glenohumeral, elevación tras movilizar la 1.ª costilla |
+| `elevacion_abduccion` | Elevación en abducción | frontal | Abducción pasiva <80° (h1), Drop arm |
+| `elevacion_plano_escapular` | Elevación en el plano de la escápula | frontal oblicuo | Neer, arco doloroso, lata vacía y llena (a 90°), Hornblower |
+| `rotacion_0` | Rotación externa e interna con el brazo al lado, codo a 90° | transversal | RE pasiva de la capsulitis, lag sign de RE |
+| `rotacion_90` | Rotación externa e interna a 90° de abducción | transversal | Aprehensión, recolocación, Biceps Load II, resistencia a RI |
+| `aduccion_horizontal` | Aducción y abducción horizontal con el brazo a 90° de flexión | transversal | Aducción cruzada (h7), O'Brien (h5 y h7), Jerk y Kim |
+| `mano_espalda` | Extensión con rotación interna | transversal | Lag sign de RI |
+| `ritmo_escapulohumeral` | **No es un movimiento aparte**: lo que hacen la escápula y la clavícula durante los tres de elevación | los tres | Discinesia (h8): observación de winging y asistencia escapular |
+| `traslacion_cabeza` | Traslación anterior, posterior o inferior de la cabeza en la glenoides (un test, no un movimiento) | transversal | Recolocación, liberación, signo del surco, cajones |
+
+### 5.2 Tests de la 4b: cuáles se animan
+
+Criterio del paso 9 del plan: solo los que son un movimiento o una carga reconocible; los de palpación, fuerza o gesto
+testigo no se animan. Con tres clases: **A** (animable: movimiento con deslizador), **P** (posición fija con la
+estructura que carga resaltada, sin deslizador: carga isométrica o posición sostenida) y **N** (no se anima).
+De los 49 tests: **18 A, 7 P y 24 N**.
+
+| Hip. | Test | Clase | Movimiento y posición de partida | Carga / resalta |
+|---|---|---|---|---|
+| h1 | Abducción pasiva glenohumeral <80° | A | `elevacion_abduccion`, tope en 80° | cápsula, ligamentos glenohumerales |
+| h1 | Rotación externa, brazo al lado, codo a 90° | A | `rotacion_0` | coracohumeral, cápsula (intervalo) |
+| h1 | Restricción activa = pasiva (Bunker) · Gesto testigo · Dolor en la coracoides · Identificadores de Walmsley | N | Criterio clínico, medida o palpación | — |
+| h2 | Arco doloroso | A | `elevacion_plano_escapular`, marca 60–120° | espacio subacromial |
+| h2 | Hawkins-Kennedy | A | `elevacion_flexion` a 90° + rotación interna forzada | coracoacromial, bursa, supraespinoso |
+| h2 | Neer | A | `elevacion_plano_escapular` pasiva con rotación interna | supraespinoso, bursa, acromion |
+| h2 | Resistencia a la rotación externa | P | Brazo al lado, codo a 90° | infraespinoso, redondo menor |
+| h2 | Regla de SAPS · Gesto testigo | N | Regla clínica y medida | — |
+| h3 | Lata vacía · Lata llena | P | `elevacion_plano_escapular` a 90°, rotación interna / externa | supraespinoso |
+| h3 | Lag sign de rotación externa | A | `rotacion_0` hasta el máximo y soltar | infraespinoso, redondo menor |
+| h3 | Lag sign de rotación interna | A | `mano_espalda` | subescapular |
+| h3 | Drop arm | A | `elevacion_abduccion` a 90° y descenso | supraespinoso |
+| h3 | Signo de Hornblower | P | 90° en el plano escapular, codo a 90°, rotación externa | redondo menor |
+| h3 | Inspección · Clústeres A (dos) y B · Gesto testigo | N | Observación, regla compuesta y medida | — |
+| h4 | Aprehensión | A | `rotacion_90`, RE progresiva | cápsula anteroinferior, glenohumeral inferior y medio |
+| h4 | Recolocación (Jobe) · Liberación (Release/Surprise) | A | `traslacion_cabeza` posterior, sobre `rotacion_90` en RE | cabeza humeral, cápsula anterior |
+| h4 | Inestabilidad multidireccional: surco + tests en una dirección | A | `traslacion_cabeza` inferior (el surco) | glenohumeral superior, coracohumeral |
+| h4 | Posterior: Jerk, Kim y pinzamiento posterior | P | `aduccion_horizontal` a 90° con carga axial | cápsula posterior, rodete posterior |
+| h4 | Anterior: aprensión, recolocación y sorpresa · Gesto testigo | N | Agrupaciones y medida | — |
+| h5 | O'Brien (compresión activa) | A | `aduccion_horizontal` a 90° con 10° de aducción, rotación interna y externa | rodete, tendón del bíceps |
+| h5 | Biceps Load Test II | P | 120° de elevación, RE máxima, codo a 90° (el antebrazo no se dibuja) | tendón del bíceps, rodete superior |
+| h5 | Resistencia a la rotación interna | P | `rotacion_90` | rodete, subescapular |
+| h5 | Gesto testigo | N | Medida | — |
+| h6 | Movilidad glenohumeral pasiva (PROM) | A | los tres de elevación, sin límite | — (descarta lo capsular) |
+| h6 | Spurling | N | Pide mover el cuello (extensión, inclinación, compresión): **la columna es rígida en v1** | `columna_cervical` |
+| h7 | Aducción cruzada · Compresión activa (O'Brien) para la AC | A | `aduccion_horizontal` | capsula_ac, lig_acromioclavicular |
+| h7 | Palpación AC · Paxinos (test y con gammagrafía) · Movilidad pasiva y escalón · Gesto testigo | N | Palpación, empuje manual, imagen y medida | — |
+| h8 | Observación del winging y del tilting | A | `ritmo_escapulohumeral` con una parálisis del torácico largo como «lesión» (como la rotura del LCA en la rodilla; pide fuente) | serrato anterior, escápula |
+| h8 | Asistencia escapular | A | `ritmo_escapulohumeral` con la escápula guiada al ritmo normal | trapecio, serrato |
+| h9 | Palpación posteroanterior de la 1.ª costilla · Elevación tras movilizarla | N | Palpación y comparación antes/después | — |
+| h10 | Edad, crepitación, rigidez activa = pasiva | N | Hallazgo clínico | — |
+| h11 | Aprensión ósea y percusión olécranon–manubrio | N | Signo con radiografía hecha; el olécranon está fuera del recorte | — |
+
+Los que añaden más trabajo al motor: los de h4 (`traslacion_cabeza`) y los de h8 (`ritmo_escapulohumeral` con lesión). Se
+pueden dejar para el final sin que el resto dependa de ellos (decisión 8).
+
+### 5.3 Lo que le falta al motor
+
+Hoy (`lib/movimiento3d.js`, `poseHuesos()`): cada movimiento gira unos huesos alrededor de **un eje** (dos puntos del
+modelo) en un rango, con `acoplamientos` (giros extra por grado dentro de un tramo, o `acercar`: un desplazamiento
+tabulado) y tres tipos de test (`traslacion`, `apertura`, `rotacion`) que se montan sobre un movimiento base **en un solo
+ángulo**. Los ligamentos son tubos entre dos inserciones, con una tabla de alargamiento por ángulo. El esqueleto del
+visor tiene una cadena de segmentos (`seg_femur`, `seg_tibia`, intermedios, `seg_rotula`) y pesos por vértice, y los
+tendones que se doblan llevan formas intermedias (`envolventes.mjs`, piloto con el semimembranoso). Todo eso funciona
+con una bisagra. Lo que el hombro necesita y no existe (la «Lección 4» de la rodilla ya decía que hace falta un motor
+no bisagra):
+
+1. **Tres grados de libertad en la glenohumeral** (plano de elevación, elevación, rotación axial) con un orden de giros
+   definido y sin la singularidad de los 0° de elevación. Hoy un movimiento es un giro; aquí es una pose con tres números.
+2. **Una cadena de segmentos con jerarquía**: tórax (fijo) → clavícula (esternoclavicular) → escápula (acromioclavicular)
+   → húmero (glenohumeral). Hoy cada hueso recibe sus giros por separado, sin que el de un hueso arrastre al siguiente
+   (salvo la base de un test). Hace falta componer.
+3. **El ritmo escapulohumeral**: la escápula y la clavícula giran según la elevación y el plano del húmero. Hoy un
+   acoplamiento es «factor por grado dentro de un tramo» de un solo ángulo; esto depende de dos variables (elevación y
+   plano) y de tres ángulos escapulares y dos claviculares.
+4. **El deslizamiento escapulotorácico**: la escápula se mueve sobre el tórax sin que el modelo traiga un plano. El motor
+   necesita una restricción (o un contacto con hueco) escápula–costillas. La prueba unitaria «nada se mete en el hueso»
+   de la rodilla pasa a ser: cabeza humeral contra acromion, coracoides y glenoides; escápula contra costillas;
+   clavícula contra costilla y esternón.
+5. **Traslación y rotación acopladas de la cabeza humeral** (su centro no es fijo): `acercar` es hoy un desplazamiento en
+   milímetros hacia el eje, tabulado por ángulo; aquí es un vector en tres ejes. La lección 4 pide fuentes de resonancia en
+   articulaciones vivas y no modelos musculoesqueléticos.
+6. **Una cápsula, no un tubo**: la glenohumeral es una superficie con bandas; las inserciones de los ligamentos
+   glenohumerales vienen de las huellas de Z-Anatomy, pero la «tensión» por ángulo (`ESCALA_ALARGAMIENTO`) pasa de una
+   variable a tres. Se pueden dejar para los pocos tests elegidos, no para todo el espacio de poses.
+7. **Blandos con cuatro segmentos**: músculos, fascias, piel y subcutáneo con el mismo campo de pesos (lección 6), la
+   axila (un pliegue que la técnica lineal no hace) y formas por ángulo horneadas: la lección final de la rodilla ya decía
+   «elegir pocos movimientos con fuente y hornear solo esos».
+8. **Tendones envolviendo hueso**: el de la porción larga sobre la cabeza y por el surco intertubercular, y el
+   supraespinoso sobre la cabeza. `envolventes.mjs` lo hace hoy con el semimembranoso, solo.
+9. **Tests con una pose base de varios valores**: `base: { movimiento, angulo }` es un solo número; la aprehensión parte
+   de «90° de abducción en el plano escapular con la rotación neutra». Hace falta que la base sea una pose.
+10. **La herramienta de medir** (`medir-flexion.mjs`) con poses de tres grados de libertad, y el **criterio de cierre
+    escrito antes del primer arreglo** (lección 1).
+11. **Los JSON derivados** (cruzados, colateral, meniscos): sus equivalentes (cápsula, glenohumerales, coracohumeral) y su
+    huella del modelo, con el orden de regeneración escrito (lección 8).
+
+Fuentes **candidatas** de la cinemática, **de memoria y sin leer**: las definiciones de ejes de la ISB (Wu 2005), el
+modelo de OpenSim de hombro toracoescapular que `docs/modelo-y-visor.md` cita como candidato (Seth 2016) y estudios de
+la escápula in vivo (McClure 2001, Ludewig 2009). Cada uno hay que leerlo, con su licencia, antes de usar una cifra
+(decisión 9).
+
+## 6. Decisiones que necesitan al usuario
+
+Numeradas, cada una con mi recomendación. Hasta que se decidan, no se exporta nada.
+
+1. **Lado y sujeto.** ¿Hombro **derecho**, como la rodilla (todas las mallas de Z-Anatomy llevan `.r`)?
+   *Recomendación: derecho.* Consecuencia: h_gi4 habla de un hombro izquierdo (bazo) y el modelo no lo tiene; resalta el
+   diafragma, que está en los dos lados.
+2. **Recorte.** ¿Núcleo (96 piezas), **recomendado (145: núcleo + cuello y tórax)** o con las opcionales? ¿Y la
+   columna C3–T8 con discos, que sería rígida? ¿Se acepta el plano del húmero en **z = 1,22 m** (18,5 cm bajo la cabeza, el
+   58 % proximal) y el plano medial en **x = +0,035** (sección 1.1)? ¿Se acepta que el olécranon y el antebrazo queden
+   fuera, y con ellos el signo de percusión de h11? *Recomendación: la recomendada, con la columna rígida; el olécranon
+   fuera.*
+3. **Lo que se dibuja, y qué hacer sin fuente.** Recomendaría dibujar: la piel y el subcutáneo (como la rodilla), el
+   **cartílago de la cabeza humeral y de la glenoides** (los huesos ya se tocan, h10 no tiene lugar sin él) y los
+   **cordones lateral y medial** del plexo, y no dibujar el cartílago de la AC ni de la EC. Los cartílagos solo se
+   publican con el grosor de una fuente leída; los cordones, rotulados «esquemáticos, sin fuente». *¿De acuerdo? ¿Y si
+   no se encuentra la fuente del grosor del cartílago: se publica sin cifra (rotulado) o no se publica?* Recomendación:
+   rotulado, sin cifra, como la grasa poplítea.
+4. **Vísceras (y nervio frénico).** Las 17 preguntas de cribado `h_*` con `anatomia` son casi todas viscerales; sin
+   vísceras solo 3 de 17 tienen pieza. Opciones: (a) **ninguna** (se quedan con un motivo en `claves`, como `art_cadera` en
+   la rodilla); (b) pulmón derecho, pleura, diafragma y corazón (las 9 de la sección 2.10, que además piden un
+   sistema `visceral` y un tipo nuevo) más el nervio frénico dibujado sin fuente; (c) (b) más los ganglios axilares, por
+   la bandera de ganglios duros en la axila. *Recomendación: (a) en v1.* Pesa 53 000 triángulos más y cambia el aspecto
+   de «anatomía del hombro» a «tórax», y las abdominales (hígado, vesícula, estómago, riñón) no caben igualmente.
+5. **Capas.** ¿La propuesta **A** (músculos en dos capas con la bursa subacromial entre ellas) o la **B** (las nueve de la
+   rodilla tal cual)? *Recomendación: A* (sección 2.0).
+6. **Tipos.** El rodete glenoideo y los discos AC/EC como `menisco`, los discos intervertebrales como `cartilago`: sin
+   tipos nuevos (no se toca el visor). ¿O se añade un tipo `rodete` o `disco` cuando se llegue al paso 2? *Recomendación:
+   sin tipos nuevos ahora.*
+7. **Qué se separa de qué.** Separar el **tendón de la porción larga del bíceps** de su vientre con un corte plano (hacia
+   z = 1,32 m), como el tendón del cuádriceps. **No** separar los tendones del manguito, y mantener la bursa
+   **subacromial y la subdeltoidea como dos piezas** (como en Z-Anatomy; la clave `bursa_subacromial` enseña las dos).
+   *Recomendación: sí a las tres.*
+8. **Movimientos y tests de arranque** (sección 5). Orden propuesto: (i) `elevacion_plano_escapular`, `elevacion_flexion`,
+   `elevacion_abduccion` con `ritmo_escapulohumeral`; (ii) las rotaciones `rotacion_0` y `rotacion_90`; (iii)
+   `aduccion_horizontal` y `mano_espalda`; (iv) `traslacion_cabeza` y la lesión de h8. ¿Se animan solo los 18 tests A, o
+   también los 7 P (posición fija con carga resaltada)? *Recomendación: A en (i)–(iii), P después, y (iv) al final.*
+9. **Fuentes de la cinemática.** La lección 4 pide fuentes de resonancia en articulaciones vivas y no modelos
+   musculoesqueléticos, y el plan cita OpenSim (Seth 2016). ¿Se parte de los estudios in vivo y se usa OpenSim solo para
+   comparar, o al revés? Ninguna se ha leído todavía. *Recomendación: in vivo primero; OpenSim para comprobar.*
+10. **Peso.** La recomendada pesa ≈ 2,4 veces la rodilla antes de recortar (sección 1.1). ¿Un solo `hombro.glb` o un
+    `hombro.glb` del núcleo y un fichero de contexto (cuello y tórax) que se cargue al encenderlo? *Recomendación: uno solo
+    si la medida 0.6 en un móvil modesto sale bien; dos si no.* Decidirlo tras el paso 2, con la cifra real.
+11. **Criterio de cierre y medición antes del primer arreglo** (lecciones 1 y 2). Escribir el «suficientemente bueno» del
+    hombro, con sus dos mitades (qué tiene que estar bien y qué se acepta como límite) y la herramienta de medir con
+    poses de tres grados de libertad, antes de tocar un peso. *Recomendación: sí, y que sea el primer entregable del
+    paso 8.*
+
+**Siguiente paso, si se aprueba:** paso 2 del plan (exportación): `tools/modelo-3d/exportar.py` con la lista cerrada de
+las piezas que se decidan, `modelos/hombro.glb`, `modelos/hombro-puntos.json` (las 21 zonas), el crédito en
+`modelos/LICENCIA.txt` y `data/modelo3d.js` con nombre, tipo, capa y sistema de cada pieza; el contrato de ids del hombro,
+aparte del de la rodilla.
