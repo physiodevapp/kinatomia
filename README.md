@@ -4,7 +4,19 @@ Visor 3D de anatomía con movimiento articular, en el navegador (three.js, sin c
 rodilla derecha: capas de tejidos, flexión de 0 a 140° y tests clínicos (Lachman, cajones, valgo, varo,
 rotaciones…) en los que cada ligamento toma el color de su alargamiento, con fuente para cada cifra.
 
-Nació dentro de [physiq-assessment](https://github.com/physiodevapp/physiq-assessment) como «Entrena 3D».
+Nació dentro de [physiq-assessment](https://github.com/physiodevapp/physiq-assessment) como «Entrena 3D»: trasladado de
+physiq-assessment@4209bcc2997fff3cb1d18844936ba0c23ddb38db (copia sin historial). Los archivos conservan su nombre
+(`entrena-3d.js`, `entrena-3d.css`) mientras Entrena pasa a usarlo desde aquí.
+
+## Uso
+
+Sirve la carpeta con cualquier servidor estático y abre `index.html` (no hace falta compilar ni instalar nada). Para
+montarlo en otra página: enlaza `entrena-3d.css` e `import { montarVisor } from './entrena-3d.js'` (opciones en
+`CLAUDE.md`).
+
+## Pruebas
+
+`node tests/unit.js` (Node puro) y `node tests/smoke.mjs` (necesita Playwright). Detalle en `CLAUDE.md`.
 
 ## Licencias
 
