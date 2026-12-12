@@ -87,6 +87,9 @@ del mismo `Startup.blend` (2026-12-12):
 5. Se cierra cada pieza con tapas planas donde quedó abierta, salvo las cápsulas y las fascias, que son
    membranas; se reduce el número de triángulos y se centra el modelo en la cabeza del húmero. Las arterias y
    venas llevan en sus cortes un anillo (la pared) y un disco oscuro (la luz), como en la rodilla.
+5b. Los músculos se meten bajo la fascia (2026-12-12): donde Z-Anatomy los dibuja pegados a la fascia deltoidea,
+   pectoral, braquial o cervical superficial, o asomando por fuera de ella, su cara de fuera pasa a 1,5 mm por
+   dentro, como en la rodilla. Cambia la forma de 19 músculos en esas zonas; las fascias no cambian.
 6. Las porciones descendente y ascendente del trapecio llevan cada una la malla de su sitio: en Z-Anatomy sus
    nombres están cruzados.
 7. `hombro-puntos.json` guarda la posición de 21 etiquetas de Z-Anatomy (acromion, coracoides, tubérculos del

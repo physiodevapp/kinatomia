@@ -2566,3 +2566,11 @@ de la cabeza humeral y de la glenoides (el enfoque de `cartilago.mjs`, con el gr
 lateral y medial del plexo, y marca las cuatro zonas sin rótulo. `cartilago.mjs` exporta más funciones de geometría en
 `GEO` para reutilizarlas (la rodilla no cambia). Detalle, cifras y límites: `docs/hombro/inventario.md`, «Paso 2b».
 
+### Hombro, paso 2c: los músculos bajo la fascia (kinatomia, 2026-12-12)
+
+El paso 5c de la rodilla, aplicado al hombro. El bucle sale de `exportar.py` a `exportar_comun.py` (`bajo_fascia()`),
+con lo que cambia por región como parámetros: la rodilla le pasa su «fuera» (desde el eje del miembro) y nada más, y
+sale byte a byte igual; el hombro usa la normal de la fascia de Z-Anatomy, mete también lo que asoma por fuera, no toca
+lo que queda más allá del borde de la fascia ni mete nada en un hueso. Sin cambios en el visor. Detalle, cifras y la
+comprobación de la rodilla: `docs/hombro/inventario.md`, «Paso 2c».
+
