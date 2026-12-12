@@ -29,7 +29,7 @@ html, body { margin: 0; }
 body { background: var(--bg); color: var(--text); font-family: var(--f-body); font-size: 16px; line-height: 1.45;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px; }
 .app { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-h1 { margin: 0; font-size: 1rem; font-weight: 600; }
+h1 { margin: 0; font-size: 1rem; line-height: 24px; font-weight: 600; } /* alto entero: el visor empieza en un píxel exacto */
 h1 span { font-weight: 400; color: var(--v3-text2, #4a5673); }
 #visor { display: flex; flex-direction: column; gap: 8px; }
 .error { padding: 16px; border-radius: 14px; background: var(--v3-surface, #fff); }
