@@ -1,0 +1,107 @@
+{
+ "acromion": [
+  0.00864,
+  0.03197,
+  -0.02091
+ ],
+ "apofisis_coracoides": [
+  0.03187,
+  0.0077,
+  0.02682
+ ],
+ "fosa_glenoidea": [
+  0.02489,
+  -0.00836,
+  -0.01021
+ ],
+ "tuberculo_mayor": [
+  -0.02216,
+  0.01488,
+  0.00147
+ ],
+ "tuberculo_menor": [
+  0.00327,
+  0.00163,
+  0.02294
+ ],
+ "surco_intertubercular": [
+  -0.01155,
+  0.00023,
+  0.01447
+ ],
+ "cuello_anatomico": [
+  0.01895,
+  -0.01248,
+  0.00576
+ ],
+ "cuello_quirurgico": [
+  0.00321,
+  -0.02966,
+  0.00494
+ ],
+ "cabeza_humeral": [
+  -0.00064,
+  0.01803,
+  0.01072
+ ],
+ "tuberosidad_deltoidea": [
+  -0.03773,
+  -0.09642,
+  -0.00762
+ ],
+ "espina_escapular": [
+  0.05722,
+  0.00475,
+  -0.06561
+ ],
+ "angulo_superior_escapula": [
+  0.0878,
+  0.02672,
+  -0.05008
+ ],
+ "angulo_inferior_escapula": [
+  0.07642,
+  -0.1287,
+  -0.07453
+ ],
+ "borde_medial_escapula": [
+  0.10776,
+  -0.05434,
+  -0.08023
+ ],
+ "tuberculo_supraglenoideo": [
+  0.02675,
+  0.01226,
+  -0.00418
+ ],
+ "tuberculo_infraglenoideo": [
+  0.01498,
+  -0.01952,
+  -0.0172
+ ],
+ "escotadura_espinoglenoidea": [
+  0.02963,
+  0.00122,
+  -0.03278
+ ],
+ "extremo_acromial_clavicula": [
+  0.02742,
+  0.03995,
+  -0.01575
+ ],
+ "faceta_clavicular_acromion": [
+  0.01964,
+  0.03127,
+  -0.01091
+ ],
+ "faceta_acromial_clavicula": [
+  0.01899,
+  0.03297,
+  -0.00797
+ ],
+ "abertura_toracica_superior": [
+  0.11891,
+  0.03578,
+  0.02641
+ ]
+}

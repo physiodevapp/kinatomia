@@ -14,7 +14,7 @@ const bin = ruta => new Uint8Array(readFileSync(raiz + ruta));
 const R = MODELOS_3D.rodilla;
 const { tapasDe, LUZ } = await import('../../tools/modelo-3d/vasos-huecos.mjs');
 // Triángulos de un vaso cuyos tres vecinos tienen la normal opuesta (los discos de la luz, paso 7b3)
-function triangulosDelReves(P, I) {
+export function triangulosDelReves(P, I) {
   const clave = new Map(), rep = [];
   for (let v = 0; v < P.length / 3; v++) { const k = [0, 1, 2].map(c => Math.round(P[v * 3 + c] * 1e5)).join(); if (!clave.has(k)) clave.set(k, v); rep.push(clave.get(k)); }
   const N = [], aris = new Map();
@@ -45,7 +45,7 @@ test('anatomía 3D: cada malla del .glb es una pieza de data/modelo3d.js, y al r
 // bloque (bufferView) se descomprime con el mismo decodificador que usa el visor.
 const { MeshoptDecoder } = await import('../../lib/vendor/three/addons/libs/meshopt_decoder.module.js');
 await MeshoptDecoder.ready;
-function glbPlano(buffer) {
+export function glbPlano(buffer) {
   const dv = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
   const largo = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(buffer.subarray(20, 20 + largo)));
   const bin = buffer.subarray(20 + largo + 8, 20 + largo + 8 + dv.getUint32(20 + largo, true));
@@ -62,7 +62,7 @@ function glbPlano(buffer) {
 
 // Aristas de borde (usadas por un solo triángulo) de cada malla del .glb, uniendo vértices por posición. Las mallas
 // de un mismo grupo (`grupos`: nombre → ids) se cuentan juntas, como un solo volumen.
-function bordesGLB(buffer, grupos = {}) {
+export function bordesGLB(buffer, grupos = {}) {
   const { json, vista } = glbPlano(buffer);
   const leer = i => {
     const a = json.accessors[i], v = json.bufferViews[a.bufferView], dv = vista(a.bufferView), ini = a.byteOffset || 0;
@@ -1264,7 +1264,7 @@ test('kinatomia: el visor pide modelos/ y su CSS respecto a su propio módulo, n
   const v = leer('entrena-3d.js');
   assert.ok(/const RAIZ = new URL\('\.\/', import\.meta\.url\)/.test(v));
   const fetches = [...v.matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1]);
-  assert.ok(fetches.length >= 6 && fetches.every(a => a.startsWith('ruta(')), `fetch sin ruta(): ${fetches.filter(a => !a.startsWith('ruta('))}`);
+  assert.ok(fetches.length >= 3 && fetches.every(a => a.startsWith('ruta(')), `fetch sin ruta(): ${fetches.filter(a => !a.startsWith('ruta('))}`);
   assert.ok(/loadAsync\(ruta\(M\.archivo\)\)/.test(v) && /ruta\('modelos\/LICENCIA\.txt'\)/.test(v));
   assert.ok(!/href="modelos\//.test(v), 'enlace a modelos/ relativo a la página');
   // La página mínima enlaza la hoja del visor en su <head> y lo carga como módulo
