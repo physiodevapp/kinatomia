@@ -1,0 +1,98 @@
+# Licencia de los modelos 3D
+
+`rodilla.glb`, `rodilla-puntos.json` y `rodilla-inserciones.json` son una **obra derivada** y se distribuyen bajo la licencia
+**Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**:
+https://creativecommons.org/licenses/by-sa/4.0/deed.es
+
+Esta licencia se aplica solo a los archivos de esta carpeta. El código de PhysiQ y las hojas impresas
+tienen la suya.
+
+## Atribución
+
+- **Z-Anatomy — The libre 3D atlas of anatomy — CC BY-SA 4.0.** Gauthier Kervyn (diseño, 3D,
+  anatomía), Marcin Zielinski (complemento de Blender) y colaboradores.
+  https://github.com/Z-Anatomy/Models-of-human-anatomy
+- **BodyParts3D — The Database Center for Life Science — CC BY-SA 2.1 Japón.** Modelo original de
+  Kousaku Okubo. https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+
+## Qué se ha cambiado
+
+Lo hace `tools/modelo-3d/exportar.py`, a partir de `Startup.blend` de Z-Anatomy (versión del
+2023-05-02, en `Z-Anatomy.zip`):
+
+1. Se toman solo 84 piezas de la rodilla derecha, de una lista cerrada. No se usa ninguna de las
+   piezas que Z-Anatomy marca con licencia no comercial (oído interno, riñón).
+2. Se aplican sus modificadores y los nervios y vasos (curvas) se convierten en malla.
+3. Se recorta todo entre el tercio distal del muslo y el tercio proximal de la pierna.
+4. Del recto femoral se separa como pieza propia la parte por debajo del vértice de la rótula: en
+   Z-Anatomy es el ligamento rotuliano, que no tiene pieza propia.
+5. Se reduce el número de triángulos de cada pieza y se centra el modelo en la rodilla.
+   Después se cierra cada pieza con tapas planas donde quedó abierta (los cortes de 3 y 4 y los
+   extremos de nervios y vasos), salvo la cápsula y las fascias, que son membranas.
+   La cara externa de los músculos y del ligamento rotuliano se mete 1,5 mm por dentro de la
+   fascia donde quedaba por fuera o pegada a ella (a través de la fascia se veían manchas).
+5b. La plica medial no está en Z-Anatomy: la dibuja PhysiQ, esquemática, con su recorrido calculado a
+   partir de la bolsa suprarrotuliana, la tróclea y la grasa de Hoffa, como repisa de tipo B de Sakakibara
+   (no cubre la cara anterior de la tróclea medial). Su nombre lo dice: «Plica medial (esquemática,
+   tipo B de Sakakibara, dibujada por PhysiQ)».
+5c. La piel tampoco está en Z-Anatomy: la dibuja PhysiQ, esquemática, como un tubo abierto que envuelve a
+   unos milímetros por fuera, y suavizada, la geometría de Z-Anatomy de los pasos anteriores (2026-12). Al
+   derivar de esa geometría, sigue bajo CC BY-SA 4.0 como el resto. Su nombre también lo dice: «Piel
+   (esquemática, dibujada por PhysiQ)».
+5d. El tejido subcutáneo (grasa y fascia superficial) tampoco está en Z-Anatomy: lo dibuja PhysiQ,
+   esquemático, como un volumen cerrado entre la fascia y la piel, con grosores de la literatura
+   (Kızılgöz 2023, Rust 2026; 2026-12-05), y la piel pasa a ir 1 mm por fuera de él. Deriva de la
+   misma geometría y sigue bajo CC BY-SA 4.0. Su nombre: «Tejido subcutáneo (esquemático, dibujado por
+   PhysiQ)».
+5e. La grasa del hueco poplíteo tampoco está en Z-Anatomy: la dibuja PhysiQ, esquemática y sin cifra
+   publicada de su grosor, rellenando el hueco que el modelo deja bajo la fascia poplítea, entre los
+   isquiotibiales y los gemelos, alrededor de los vasos y el nervio. Se calcula a partir de la misma
+   geometría y sigue bajo CC BY-SA 4.0. Su nombre: «Grasa del hueco poplíteo (esquemática, dibujada por
+   PhysiQ)».
+5f. El cartílago articular tampoco está en Z-Anatomy (solo las etiquetas de las superficies
+   articulares): lo dibuja PhysiQ, esquemático, en tres piezas (fémur: cóndilos y tróclea; mesetas
+   tibiales; cara posterior de la rótula). Como en Z-Anatomy los meniscos tocan el hueso, cada pieza
+   es la capa de fuera de su hueso: su cara externa va 0,15 mm por fuera de él y la interna, el grosor
+   publicado por dentro (Chen 2022, Front Endocrinol 13:911893, tabla 4). Qué superficie es articular
+   se calcula con la propia geometría y el movimiento del modelo (`tools/modelo-3d/cartilago.mjs`).
+   Deriva de la misma geometría y sigue bajo CC BY-SA 4.0. Sus nombres: «Cartílago articular del fémur
+   / de la tibia / de la rótula (esquemático, dibujado por PhysiQ)». Con la plica, la piel, el tejido
+   subcutáneo y la grasa del hueco poplíteo, son las únicas piezas dibujadas.
+6. Los nombres de las piezas son identificadores de PhysiQ; su nombre en español está en
+   `data/modelo3d.js`.
+7. `rodilla-puntos.json` guarda la posición de 15 etiquetas de Z-Anatomy (tuberosidad tibial,
+   epicóndilos…) y del centro de la inserción del ligamento rotuliano en la rótula.
+8. `rodilla-inserciones.json` guarda las inserciones de los ligamentos cruzados, colaterales y
+   rotuliano: el centro de la parte de cada ligamento que toca cada hueso en el modelo (Z-Anatomy no
+   las marca), o, para el ligamento rotuliano, el centro de sus zonas de inserción de Z-Anatomy.
+9. Se añade un esqueleto con piel virtual (tres huesos: fémur, tibia con peroné y rótula) para que el
+   modelo se mueva: las piezas que están enteras a un lado de la rodilla cuelgan de su hueso sin
+   deformarse, y las que cruzan la articulación llevan pesos por vértice, repartidos según la distancia
+   a cada hueso. La geometría en reposo no cambia. La piel (5c) toma los pesos de lo que tiene debajo,
+   ajustados para que en la flexión no asome nada de lo que cubre.
+
+## Cifras de movimiento del modelo de OpenSim (Rajagopal 2016)
+
+El acercamiento de la rótula a la escotadura en la «Flexión de rodilla» (`data/movimientos3d.js`) usa las
+traslaciones de la articulación `patellofemoral_r` del modelo «Full Body Model» de Rajagopal y cols.
+(Rajagopal2016.osim, simtk.org/projects/full_body), convertidas en la distancia de la rótula al centro de
+la rodilla a cada 10°. Ese modelo se distribuye con esta licencia:
+
+MIT License
+
+Copyright (c) 2015, Stanford University
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+THE USE OR OTHER DEALINGS IN THE SOFTWARE.
