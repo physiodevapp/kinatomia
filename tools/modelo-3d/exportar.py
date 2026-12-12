@@ -83,7 +83,7 @@
 
 import bpy, bmesh, sys, os, json
 from mathutils import Vector
-from exportar_comun import tapar, bordes, pesos_8bits, malla_mundo as _malla_mundo
+from exportar_comun import tapar, bordes, pesos_8bits, bajo_fascia, malla_mundo as _malla_mundo
 
 ARGS = sys.argv[1:]
 BLEND, REPO = ARGS[0], ARGS[1]
@@ -282,7 +282,8 @@ if abiertas: print('SIGUEN ABIERTAS:', abiertas)
 # 5c. Meter bajo la fascia (ver cabecera). Árbol BVH de todas las fascias juntas. «Fuera» es la normal de
 # la fascia orientada hacia fuera de la pierna (desde el eje del fémur y la tibia, en horizontal), y solo
 # se mueven los vértices del músculo cuya normal también mira hacia fuera (su cara externa): con la
-# normal del propio músculo, la cara interna se iba hacia fuera de la fascia (primer intento, 2026-11).
+# normal del propio músculo, la cara interna se iba hacia fuera de la fascia (primer intento, 2026-11). El
+# bucle está en exportar_comun.py (bajo_fascia), común con el hombro.
 from mathutils.bvhtree import BVHTree
 BAJO_FASCIA = 0.0015
 FASCIAS = ['fascia_lata', 'fascia_crural', 'fascia_poplitea', 'cintilla_iliotibial', 'retinaculo_medial', 'retinaculo_lateral']
@@ -291,24 +292,11 @@ BAJO = ['ligamento_rotuliano', 'recto_femoral', 'vasto_lateral', 'vasto_medial',
         'popliteo', 'soleo', 'tibial_anterior', 'peroneo_largo', 'extensor_largo_dedos', 'aductor_mayor']
 ejes = [v.co for id_ in ('femur', 'tibia') for v in creados[id_].data.vertices]
 eje = Vector((sum(c.x for c in ejes) / len(ejes), sum(c.y for c in ejes) / len(ejes), 0))
-bmf = bmesh.new()
-for id_ in FASCIAS: bmf.from_mesh(creados[id_].data)
-bmf.normal_update(); bmf.faces.ensure_lookup_table()
-arbol = BVHTree.FromBMesh(bmf)
-movidos = 0
-for id_ in BAJO:
-    me = creados[id_].data
-    for v in me.vertices:
-        loc, nf, _, d = arbol.find_nearest(v.co, 0.008)
-        if loc is None: continue
-        radial = Vector((loc.x - eje.x, loc.y - eje.y, 0))
-        if radial.length < 1e-6 or abs(nf.dot(radial.normalized())) < 0.3: continue
-        fuera = nf if nf.dot(radial) > 0 else -nf
-        if v.normal.dot(fuera) < 0.5: continue
-        if (v.co - loc).dot(fuera) > -BAJO_FASCIA:
-            v.co = loc - fuera * BAJO_FASCIA; movidos += 1
-    me.update()
-bmf.free()
+def fuera_de(loc, nf):
+    radial = Vector((loc.x - eje.x, loc.y - eje.y, 0))
+    if radial.length < 1e-6 or abs(nf.dot(radial.normalized())) < 0.3: return None
+    return nf if nf.dot(radial) > 0 else -nf
+movidos, _ = bajo_fascia(creados, FASCIAS, BAJO, fuera_de, BAJO_FASCIA, 0.008)   # exportar_comun.py
 print(f'Bajo la fascia: {movidos} vértices movidos')
 
 # 5d. Plica medial esquemática, dibujada por PhysiQ (Z-Anatomy no trae plica ni sinovial; decisión del

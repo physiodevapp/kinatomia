@@ -1,6 +1,6 @@
-// kinatomia · el modelo del hombro (paso 2: exportación; paso 2b: lo dibujado; docs/hombro/inventario.md, decisiones
-// aceptadas el 2026-12-12): modelos/hombro.glb y hombro-puntos.json frente a data/modelo3d.js,
-// tools/modelo-3d/exportar_hombro.py y hombro-dibujadas.mjs. Sin movimiento todavía. Lo ejecuta tests/unit.js.
+// kinatomia · el modelo del hombro (paso 2: exportación; paso 2b: lo dibujado; paso 2c: los músculos bajo la fascia;
+// docs/hombro/inventario.md, decisiones aceptadas el 2026-12-12): modelos/hombro.glb y hombro-puntos.json frente a
+// data/modelo3d.js, tools/modelo-3d/exportar_hombro.py y hombro-dibujadas.mjs. Sin movimiento todavía. Lo ejecuta tests/unit.js.
 import { assert, leer, test, RAIZ } from './comun.mjs';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -162,7 +162,8 @@ test('hombro: vistas unitarias, crédito y licencia', () => {
 });
 
 test('hombro: peso del .glb publicado (decisión 10, pendiente del usuario con esta cifra)', () => {
-  // 1,53 MB comprimido tras el paso 2; 1,97 MB con lo dibujado del paso 2b (2026-12-12; docs/hombro/inventario.md).
+  // 1,53 MB comprimido tras el paso 2; 1,97 MB con lo dibujado del paso 2b, y lo mismo tras el 2c (2026-12-12;
+  // docs/hombro/inventario.md).
   // Si crece, que sea a propósito.
   const mb = statSync(join(RAIZ, H.archivo)).size / 1e6;
   assert.ok(mb < 2.05, `hombro.glb pesa ${mb.toFixed(2)} MB`);
@@ -174,7 +175,8 @@ const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[
 const unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
 const { cercaTri } = (await import('../../tools/modelo-3d/cartilago.mjs')).GEO;
 // Malla con rejilla de celdas para buscar cerca; caja para descartar rápido
-const malla = id => { const [P, I] = geo(id), m = new Map(), c = 0.01, k = p => p.map(x => Math.floor(x / c)).join();
+const malla = id => mallaPI(...geo(id));
+const mallaPI = (P, I) => { const m = new Map(), c = 0.01, k = p => p.map(x => Math.floor(x / c)).join();
   for (let t = 0; t < I.length; t += 3) { const v = [0, 1, 2].map(e => pt(P, I[t + e])), lo = [0, 1, 2].map(q => Math.floor(Math.min(...v.map(x => x[q])) / c)), hi = [0, 1, 2].map(q => Math.floor(Math.max(...v.map(x => x[q])) / c));
     for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const q = [x, y, z].join(); (m.get(q) || m.set(q, []).get(q)).push(t); } }
   const mn = [0, 1, 2].map(q => Math.min(...Array.from({ length: P.length / 3 }, (_, i) => P[3 * i + q]))), mx = [0, 1, 2].map(q => Math.max(...Array.from({ length: P.length / 3 }, (_, i) => P[3 * i + q])));
@@ -259,4 +261,63 @@ test('hombro, paso 2b: las cuatro zonas sin rótulo, marcadas con la geometría 
   assert.ok(z.receso_axilar[1] < z.fosa_glenoidea[1] && z.receso_axilar[1] < z.cuello_anatomico[1]);
   // espacio escapulotorácico: por delante de la escápula (entre ella y las costillas) y medial a la glenoides
   assert.ok(z.espacio_escapulotoracico[0] > z.fosa_glenoidea[0] + 0.03 && dist('escapula', z.espacio_escapulotoracico) < 0.015);
+});
+
+// ---------- Músculos bajo la fascia (paso 5c de la rodilla, aplicado al hombro; exportar_hombro.py) ----------
+test('hombro, bajo la fascia: ningún músculo atraviesa las fascias de la capa 3 ni se mete en un hueso por ello', () => {
+  const lista = nombre => { const m = py.match(new RegExp(`^${nombre} = \\[([^\\]]*)\\]`, 'm')); assert.ok(m, nombre); return [...m[1].matchAll(/'([a-z0-9_]+)'/g)].map(x => x[1]); };
+  const FASCIAS = lista('FASCIAS'), BAJO = lista('BAJO');
+  const num = nombre => +py.match(new RegExp(`^${nombre} = ([0-9.]+)`, 'm'))[1];
+  const BAJO_MM = num('BAJO_FASCIA'), LATERAL = num('LATERAL'), RADIO = num('RADIO_FASCIA');
+  assert.equal(BAJO_MM, 0.0015, 'como la rodilla');
+  // Las fascias de la capa 3 (la clavipectoral, de la 6, envuelve al pectoral menor: no lo tapa) y todos los músculos
+  assert.deepEqual(FASCIAS.sort(), H.piezas.filter(p => p.tipo === 'fascia' && p.capa === 3).map(p => p.id).sort());
+  assert.deepEqual(BAJO.sort(), H.piezas.filter(p => p.tipo === 'musculo' || p.tipo === 'tendon').map(p => p.id).sort());
+  // Las fascias juntas (normal de cada triángulo: la de Z-Anatomy, hacia fuera) y los huesos
+  const P = [], I = []; for (const id of FASCIAS) { const [p, i] = geo(id), o = P.length / 3; P.push(...p); I.push(...Array.from(i, x => x + o)); }
+  const F = mallaPI(Float64Array.from(P), Uint32Array.from(I));
+  // aristas de borde de las fascias (por posición: gltfpack puede repetir vértices)
+  const clave = i => pt(F.P, i).map(x => x.toFixed(6)).join(), arista = (i, j) => { const a = clave(i), b = clave(j); return a < b ? a + '|' + b : b + '|' + a; };
+  const usos = new Map(); for (let t = 0; t < F.I.length; t += 3) for (let e = 0; e < 3; e++) { const q = arista(F.I[t + e], F.I[t + (e + 1) % 3]); usos.set(q, (usos.get(q) || 0) + 1); }
+  // dentro de un hueso: como dentro(), pero con los triángulos de cada hueso repartidos, para cada rayo, en una rejilla
+  // del plano perpendicular a él (aquí se prueban decenas de miles de puntos)
+  const rejillaRayos = g => DIRS.map(d => { const u = unit(cruz(d, Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), w = cruz(d, u), c = 0.005, m = new Map();
+    for (let t = 0; t < g.I.length; t += 3) { const v = [0, 1, 2].map(e => pt(g.P, g.I[t + e])), a = v.map(x => dot(x, u)), b = v.map(x => dot(x, w));
+      for (let i = Math.floor(Math.min(...a) / c); i <= Math.floor(Math.max(...a) / c); i++) for (let j = Math.floor(Math.min(...b) / c); j <= Math.floor(Math.max(...b) / c); j++) { const q = i + ',' + j; (m.get(q) || m.set(q, []).get(q)).push(t); } }
+    return { d, u, w, c, m }; });
+  const dentroRapido = (g, R, o) => { if ([0, 1, 2].some(q => o[q] < g.mn[q] || o[q] > g.mx[q])) return false;
+    return R.reduce((s, { d, u, w, c, m }) => { let n = 0; for (const t of m.get(Math.floor(dot(o, u) / c) + ',' + Math.floor(dot(o, w) / c)) || []) { const a = pt(g.P, g.I[t]), e1 = sub(pt(g.P, g.I[t + 1]), a), e2 = sub(pt(g.P, g.I[t + 2]), a), h = cruz(d, e2), det = dot(e1, h); if (Math.abs(det) < 1e-18) continue;
+      const s0 = sub(o, a), uu = dot(s0, h) / det; if (uu < 0 || uu > 1) continue; const q = cruz(s0, e1), v = dot(d, q) / det; if (v < 0 || uu + v > 1) continue; if (dot(e2, q) / det > 0) n++; } return s + (n & 1); }, 0) >= 2; };
+  const huesos = H.piezas.filter(p => p.tipo === 'hueso').map(p => { const g = malla(p.id); return [g, rejillaRayos(g)]; }), enHueso = p => huesos.some(([g, R]) => dentroRapido(g, R, p));
+  // punto más cercano de la fascia (hasta RADIO): vector desde él, normal de su triángulo y si cae en una arista de borde
+  const enSegmento = (q, a, b) => { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(q, a), ab) / dot(ab, ab))); return Math.hypot(...sub(q, a.map((x, k) => x + t * ab[k]))) < 1e-7; };
+  const cercano = p => { let mejor = RADIO, r = null; const k = Math.ceil(RADIO / F.c), c = p.map(x => Math.floor(x / F.c)), vistos = new Set();
+    for (let x = c[0] - k; x <= c[0] + k; x++) for (let y = c[1] - k; y <= c[1] + k; y++) for (let z = c[2] - k; z <= c[2] + k; z++) for (const t of F.m.get([x, y, z].join()) || []) { if (vistos.has(t)) continue; vistos.add(t);
+      const a = pt(F.P, F.I[t]), b = pt(F.P, F.I[t + 1]), cc = pt(F.P, F.I[t + 2]), q = cercaTri(p, a, b, cc), e = sub(p, q), d = Math.hypot(...e); if (d < mejor) { mejor = d; r = { e, n: unit(cruz(sub(b, a), sub(cc, a))), q, t }; } }
+    if (r) r.borde = [0, 1, 2].some(e => { const i = F.I[r.t + e], j = F.I[r.t + (e + 1) % 3]; return usos.get(arista(i, j)) === 1 && enSegmento(r.q, pt(F.P, i), pt(F.P, j)); });
+    return r; };
+  const cruzan = {}, masEnHueso = {}; let n = 0, junto = 0, banda = 0;   // banda: los que quedan a BAJO_FASCIA por dentro
+  for (const id of BAJO) { const [Pm] = geo(id);
+    for (let i = 0; i < Pm.length / 3; i++) { const p = pt(Pm, i); if (enCorte(p, 1)) continue; const c = cercano(p); if (!c) continue; junto++;   // en los planos de corte, músculo y fascia acaban juntos
+      const s = dot(c.e, c.n), lat = Math.hypot(...sub(c.e, c.n.map(x => x * s)));
+      if (c.borde && lat > LATERAL - 2e-4) continue;   // más allá del borde de la fascia (margen: cuantización de gltfpack)
+      if (s > 0) { const destino = sub(p, c.n.map(x => x * (s + BAJO_MM)));
+        // se queda por fuera solo si meterlo lo llevaría dentro de un hueso (donde la fascia se inserta en él)
+        if (!enHueso(destino)) cruzan[id] = (cruzan[id] || 0) + 1; else n++; }
+      else if (s > -BAJO_MM - 2e-4 && s < -BAJO_MM + 2e-4) banda++; } }
+  assert.ok(junto > 10000, `${junto} vértices de músculo a menos de ${RADIO * 1000} mm de la fascia`);
+  assert.deepEqual(cruzan, {}, 'vértices de músculo por fuera de la fascia');
+  assert.ok(n <= 20, `${n} vértices por fuera donde la fascia se inserta en un hueso (medido: 12)`);
+  assert.ok(banda > 3000, `${banda} vértices a ${BAJO_MM * 1000} mm bajo la fascia`);
+  // Nada se mete en un hueso: vértices de cada músculo dentro de un hueso (en sus inserciones, así viene de Z-Anatomy),
+  // como mucho los que tenía el modelo antes de este paso (medido en el hombro.glb del paso 2b, 2026-12-12)
+  const ANTES = { deltoides_clavicular: 199, deltoides_acromial: 45, deltoides_espinal: 97, trapecio_descendente: 62, trapecio_transverso: 31,
+    trapecio_ascendente: 24, pectoral_mayor_clavicular: 5, pectoral_mayor_esternocostal: 53, dorsal_ancho: 76, esternocleidomastoideo: 54,
+    triceps_largo: 127, triceps_lateral: 62, triceps_medial: 62, biceps_corto: 8, braquial: 14, supraespinoso: 125, infraespinoso: 88,
+    redondo_menor: 39, subescapular: 145, redondo_mayor: 78, coracobraquial: 38, pectoral_menor: 152, subclavio: 13, serrato_anterior: 23,
+    romboides_mayor: 84, romboides_menor: 4, elevador_escapula: 29, escaleno_anterior: 32, escaleno_medio: 37, escaleno_posterior: 29,
+    tendon_biceps_largo: 3 };
+  for (const id of BAJO) { const [Pm] = geo(id); let k = 0; for (let i = 0; i < Pm.length / 3; i++) if (enHueso(pt(Pm, i))) k++;
+    if (k > (ANTES[id] || 0)) masEnHueso[id] = `${k} (antes ${ANTES[id] || 0})`; }
+  assert.deepEqual(masEnHueso, {}, 'más vértices de músculo dentro de un hueso que antes de meterlos bajo la fascia');
 });

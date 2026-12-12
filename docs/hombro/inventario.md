@@ -2,7 +2,7 @@
 
 Estado: **decisiones aceptadas por el usuario** (las 11 de la sección 6, tal cual, 2026-12-12) · paso 2 (exportación)
 hecho, ver «Paso 2: exportación» · paso 2b (lo que Z-Anatomy no trae) hecho, pendiente de revisión del usuario, ver
-«Paso 2b» al final · 2026-12-12
+«Paso 2b» · paso 2c (los músculos bajo la fascia) hecho, ver «Paso 2c» al final · 2026-12-12
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -851,7 +851,7 @@ Lo que hace el exportador (`tools/modelo-3d/exportar_hombro.py`, cabecera):
 
 ### Pendiente (decidido en este paso)
 
-*(Hecho en el paso 2b, abajo, salvo los músculos bajo la fascia.)* Las seis piezas que hay que dibujar (decisión 3) **se dejan para un paso 2b**, porque cada una necesita un método
+*(Hecho en el paso 2b, abajo; los músculos bajo la fascia, en el paso 2c.)* Las seis piezas que hay que dibujar (decisión 3) **se dejan para un paso 2b**, porque cada una necesita un método
 nuevo y la revisión del usuario, y alargaban este paso más de lo razonable:
 
 - **Piel y tejido subcutáneo** (capas 1 y 2, hoy vacías: el visor enseña de la 3 a la 9). El método de la rodilla (un
@@ -1029,8 +1029,104 @@ del cartílago de la rodilla) y el subcutáneo sin asomar por la piel; las cuatr
 
 ### Pendiente
 
-- **Músculos bajo la fascia** (paso 5c de la rodilla): no se ha hecho. Toca la geometría de 30 piezas de Z-Anatomy y en
-  la rodilla necesitó revisión del usuario; mejor en un paso propio, con capturas antes y después.
+- ~~**Músculos bajo la fascia** (paso 5c de la rodilla)~~: hecho en el paso 2c (abajo).
 - **Revisión del usuario** de lo dibujado (sobre todo el borde del casquete humeral y el recorrido de los cordones).
 - Cartílago de la acromioclavicular y la esternoclavicular: no, por la decisión 3.
 - Movimiento (paso 8): el contacto del cartílago en movimiento, y piel y subcutáneo con pesos.
+
+## Paso 2c: los músculos bajo la fascia (2026-12-12)
+
+El paso 5c de la rodilla, aplicado al hombro. Z-Anatomy dibuja los músculos pegados a la fascia y, en muchos sitios,
+asomando por fuera de ella (hasta 8 mm el deltoides): a través de la fascia translúcida de la capa 3 se veían manchas
+rojas, sobre todo en el deltoides y el brazo. Ahora la cara de fuera de cada músculo va **1,5 mm por dentro** de la
+fascia (la cifra de la rodilla, del dibujo: no es una cifra clínica) y ningún músculo la atraviesa. Las fascias no
+cambian. Lo hace `exportar_hombro.py` (paso 5c, después de tapar y antes de centrar), así que lo de después (vasos
+huecos, lo dibujado del paso 2b y la compresión) se rehízo encima: el `.glb` publicado sale de la exportación completa
+con Blender (`exportar.py <Startup.blend> . hombro`, 57 s).
+
+### El criterio, y en qué cambia respecto a la rodilla
+
+El bucle de la rodilla pasa a `exportar_comun.py` (`bajo_fascia()`), con lo que cambia por región como parámetros:
+
+| | Rodilla (sin cambios) | Hombro |
+|---|---|---|
+| Fascias | lata, crural, poplítea, cintilla iliotibial y los dos retináculos | las cuatro de la capa 3: deltoidea, pectoral, braquial y cervical superficial |
+| Piezas que se meten | 19 músculos y el ligamento rotuliano | los 32 músculos y el tendón del bíceps (`BAJO`; ninguno va por fuera de la fascia de la capa 3) |
+| «Fuera» | la normal de la fascia orientada desde el eje del fémur y la tibia | la normal de la fascia tal como la trae Z-Anatomy (abajo) |
+| Qué se mueve | la cara de fuera del músculo (su normal a menos de 60° de la de la fascia) que queda por fuera o a menos de 1,5 mm por dentro | lo mismo y, además, **todo lo que ya asoma por fuera**, mire adonde mire |
+| Excepciones | — | lo que queda más allá del borde de la fascia (`LATERAL`, 0,5 mm), y lo que caería dentro de un hueso |
+| Vueltas | 1 | 3 (al moverse, el punto más cercano de la fascia puede ser otro) |
+
+Por qué, medido en el modelo (no en la literatura):
+
+- **El eje de un miembro no sirve** para hombro, cuello y tórax. Las normales de las cuatro fascias en Z-Anatomy ya
+  miran hacia fuera: con un rayo desde cada cara hacia los dos lados, de las caras en que da con un hueso, el más
+  cercano queda detrás en el 100 % de la pectoral, el 99 % de la deltoidea, el 98 % de la cervical y el 88 % de la
+  braquial. En las demás no está dada la vuelta: el rayo de fuera da antes con otro hueso al otro lado de la axila o
+  del cuello, o la fascia pasa bajo el borde del acromion, donde se inserta.
+- **La clavipectoral (capa 6) no entra.** Envuelve al pectoral menor y al subclavio (sus normales miran a un lado y a
+  otro: 531 y 389 caras); no los tapa, y el pectoral mayor y el dorsal ancho van legítimamente por fuera de ella.
+- **Lo que asoma, aunque no sea la cara de fuera.** En el hombro el músculo envuelve el borde de la fascia en varios
+  sitios (deltoides, supraespinoso, redondo menor, dorsal ancho junto a la axila): con solo la cara de fuera, como en
+  la rodilla, el deltoides seguía con más de 200 vértices por fuera de la fascia, hasta 8 mm.
+- **Nada en un hueso.** Si el punto de destino cae dentro de un hueso (la fascia pasa a menos de 1,5 mm de él, donde
+  se inserta), el vértice se queda: 45 vértices en 6 músculos (deltoides, esternocleidomastoideo, porción clavicular
+  del pectoral mayor y supraespinoso). Los músculos de Z-Anatomy ya entraban en el hueso en sus inserciones (de 3 a 199
+  vértices por músculo); ahora ninguno tiene más que antes, y cinco tienen menos.
+
+### Piezas tocadas
+
+19 de las 33 (las demás no llegan a 8 mm de la fascia), 4 955 vértices. «Por fuera»: con el criterio de la prueba
+(abajo), en el `.glb` publicado antes y después.
+
+| Pieza | Vértices movidos | Mayor desplazamiento | Por fuera antes → después |
+|---|---|---|---|
+| `deltoides_acromial` | 891 de 1 482 | 9,5 mm | 233 → 0 |
+| `deltoides_espinal` | 625 de 2 189 | 9,4 mm | 183 → 0 |
+| `deltoides_clavicular` | 502 de 1 453 | 4,4 mm | 85 → 0 |
+| `esternocleidomastoideo` | 593 de 1 931 | 4,6 mm | 4 → 0 |
+| `pectoral_mayor_esternocostal` | 481 de 1 611 | 1,5 mm | 1 → 0 |
+| `trapecio_descendente` | 447 de 1 934 | 1,5 mm | 0 |
+| `trapecio_transverso` | 437 de 1 494 | 1,4 mm | 0 |
+| `triceps_lateral` | 193 de 1 136 | 1,6 mm | 5 → 0 |
+| `triceps_largo` | 164 de 1 287 | 1,5 mm | 1 → 0 |
+| `biceps_largo` | 151 de 721 | 1,4 mm | 0 |
+| `biceps_corto` | 150 de 957 | 1,5 mm | 0 |
+| `trapecio_ascendente` | 79 de 2 996 | 1,4 mm | 0 |
+| `pectoral_mayor_clavicular` | 66 de 425 | 1,5 mm | 0 |
+| `supraespinoso` | 44 de 717 | 9,1 mm | 42 → 0 |
+| `pectoral_mayor_abdominal` | 39 de 756 | 1,2 mm | 0 |
+| `dorsal_ancho` | 35 de 3 006 | 9,4 mm | 33 → 0 |
+| `redondo_menor` | 24 de 763 | 9,5 mm | 20 → 0 |
+| `braquial` | 23 de 516 | 1,4 mm | 0 |
+| `infraespinoso` | 11 de 1 585 | 7,9 mm | 10 → 0 |
+
+Por fuera, en total: **617 vértices antes, 0 después**, salvo 12 donde la fascia se inserta en un hueso (meterlos los
+llevaría dentro de él). Los desplazamientos grandes (7–9,5 mm) son los de los bordes envueltos. Donde el músculo
+envolvía el borde de la fascia, 245 triángulos (en 14 piezas, de unos 80 000) cambian de orientación al aplastarse;
+en las capturas de la capa 3 (anterior, lateral, posterior y superior, antes y después) no se ven, y las manchas
+rojas del deltoides y del brazo desaparecen.
+
+### Pruebas
+
+`tests/unit/hombro.mjs`, «bajo la fascia»: las fascias son las de la capa 3 y `BAJO`, todos los músculos y el
+tendón; ningún vértice de músculo por fuera de la fascia (punto más cercano, hasta 8 mm, sin contar lo que queda más
+allá de su borde ni los planos de corte) salvo, como mucho 20, donde meterlo lo llevaría dentro de un hueso (hoy 12);
+más de 3 000 vértices a 1,5 mm bajo ella; y ningún músculo con más vértices dentro de un hueso que antes de este paso
+(cifras medidas en el `.glb` del paso 2b, fijadas en la prueba). Con el `.glb` de antes falla (617 vértices por
+fuera, y solo 959 a 1,5 mm bajo ella). Que nada atraviese la piel ni el tejido subcutáneo dibujados lo vigila la prueba del paso 2b, rehecho encima
+del modelo nuevo; pasa sin cambios.
+
+### Peso y lo demás
+
+- **`hombro.glb`: 1,97 MB** (1 973 012 bytes; antes 1 974 340): no cambia en la práctica. Las mismas 151 piezas y
+  25 zonas; el contrato de ids, igual (1.2.0).
+- `hombro-puntos.json`: solo `espacio_escapulotoracico` se mueve 0,3 mm (del entorno, no de este paso: sale de la
+  escápula y las costillas, que no cambian; ya pasaba en la comprobación del paso 2b).
+- La vena cefálica va en Z-Anatomy casi entera bajo la fascia (1 148 vértices por dentro, 192 por fuera), en el surco
+  deltopectoral; no se toca (la rodilla tampoco toca venas ni nervios).
+- **La rodilla no cambia.** Se exportó en este entorno con el código de `main` (8a98f8b) y con el nuevo:
+  **`rodilla.glb`, `rodilla-puntos.json` y `rodilla-inserciones.json` salen byte a byte iguales** (SHA-256 del `.glb`:
+  c4144845…, el mismo que en la comprobación del paso 2; «Bajo la fascia: 4779 vértices movidos» en las dos). El
+  `.glb` publicado de la rodilla no se ha tocado.
+

@@ -35,7 +35,7 @@ Mientras tanto, el código del visor se mantiene **igual que en Entrena** salvo 
 | `tests/` | Pruebas (abajo), `dom-shim.mjs` (DOM mínimo para Node), `servidor.mjs` (servidor estático), `comparar-entrena.mjs`, `fixtures/ids-modelo3d.json`. |
 | `docs/modelo-y-visor.md` | Historia y decisiones del modelo, el motor y el visor (antes `docs/entrena-3d.md`). |
 | `docs/medicion-flexion.md` | Medición de la flexión y criterio de cierre de la rodilla (antes `docs/entrena-3d-medicion-flexion.md`). |
-| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2) y lo dibujado (paso 2b). |
+| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b) y los músculos bajo la fascia (paso 2c). |
 
 Todo lo que el visor carga (el `.glb`, los JSON, `LICENCIA.txt`, su CSS) se resuelve respecto a su propio módulo
 (`RAIZ = new URL('./', import.meta.url)`), así que funciona igual copiado en otra carpeta (`vendor/kinatomia/`).
@@ -112,7 +112,8 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
 - `tests/unit/hombro.mjs`: el hombro: mallas ↔ datos, lista cerrada del exportador, recorte, capas y tipos, volúmenes
   cerrados, vasos huecos, tendón del bíceps, zonas, licencia y peso del `.glb`; lo dibujado (paso 2b): el cartílago
   fuera de su hueso y sin entrar en el de enfrente, los cordones fuera de hueso y vasos, la piel por fuera de todo y
-  nada dentro del subcutáneo, y las cuatro zonas marcadas.
+  nada dentro del subcutáneo, y las cuatro zonas marcadas; los músculos bajo la fascia (paso 2c): ninguno por fuera de
+  las fascias de la capa 3 ni más dentro de un hueso que antes.
 - `tests/unit/referencias.mjs`: toda cita «Autor Año» de los datos tiene entrada en el registro y toda entrada se cita.
 - El runner es síncrono: el cuerpo de un `test()` nunca es `async` (pasaría sin comprobar nada).
 - La CI (`.github/workflows/tests.yml`) corre unitarias y smoke en cada PR.

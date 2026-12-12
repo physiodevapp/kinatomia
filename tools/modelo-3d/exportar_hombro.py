@@ -29,6 +29,13 @@
 #      31 aristas de borde que holes_fill no cerraba; cerrada, Decimate la deja cerrada.
 #   5b. Vuelve a tapar lo que Decimate haya abierto. Quedan abiertas solo dos piezas que ya lo están en Z-Anatomy
 #      (TOLERADAS: aristas con más de dos caras y bordes sueltos en la malla de origen, no del recorte).
+#   5c. Mete los músculos bajo la fascia, como el paso 5c de la rodilla (bajo_fascia() de exportar_comun.py): la cara
+#      de fuera de cada músculo de BAJO que queda por fuera de una de las FASCIAS o a menos de BAJO_FASCIA por dentro
+#      pasa a BAJO_FASCIA por dentro, a lo largo de la normal de la fascia. Lo que cambia respecto a la rodilla:
+#      «fuera» es la normal de la fascia tal como la trae Z-Anatomy (mira hacia fuera: medido, ver FASCIAS); también
+#      se mete lo que ya asoma por fuera aunque no sea la cara de fuera (el músculo envuelve el borde de la fascia en
+#      algunos sitios); nada más allá del borde de la fascia (LATERAL); y nada se mete en un hueso (si el punto de
+#      destino cae dentro de uno, el vértice se queda: es donde la fascia se inserta en él). No se toca la fascia.
 #   6. Centra el modelo en el centro de la cabeza humeral (esfera ajustada a su malla; ver centro_cabeza()).
 #   7. Escribe modelos/hombro-puntos.json: el extremo enganchado de cada rótulo «.j» de PUNTOS, en el sistema de glTF
 #      (el de la abertura torácica superior, reflejado del lado izquierdo al derecho: ESPEJO).
@@ -37,8 +44,7 @@
 #      y de la glenoides y los cordones lateral y medial del plexo, y las cuatro zonas sin rótulo, que añade a
 #      hombro-puntos.json (tools/modelo-3d/hombro-dibujadas.mjs). Después, la compresión meshopt (comprimir.mjs).
 #
-# Lo que NO hace todavía (pendiente explícito, docs/hombro/inventario.md, «Paso 2b»): no mete los músculos bajo la
-# fascia (paso 5c de la rodilla); sin esqueleto ni pesos (no hay movimiento).
+# Lo que NO hace todavía: sin esqueleto ni pesos (no hay movimiento).
 #
 # TRAPECIO: en Z-Anatomy, «Descending part of trapezius muscle» es la porción de abajo (z 1,12–1,41, hasta T12) y
 # «Ascending part», la de arriba (z 1,42–1,58, del cuello a la clavícula): los nombres están cruzados. Aquí cada id
@@ -49,7 +55,8 @@
 import bpy, bmesh, sys, os, json, math, subprocess, tempfile
 import numpy as np
 from mathutils import Vector, Matrix
-from exportar_comun import malla_mundo, tapar, bordes, pesos_8bits
+from mathutils.bvhtree import BVHTree
+from exportar_comun import malla_mundo, tapar, bordes, pesos_8bits, bajo_fascia
 
 Z_MIN, Z_MAX, Z_BRAZO, X_MEDIAL = 1.13, 1.53, 1.22, 0.035
 Z_TENDON_BICEPS = 1.32
@@ -223,6 +230,26 @@ TOLERADAS = {'humero': 4, 'vertebra_t8': 55}
 LAMINAS = {'capsula_glenohumeral', 'capsula_ac', 'capsula_ec', 'fascia_deltoidea', 'fascia_pectoral', 'fascia_braquial',
            'fascia_cervical_superficial', 'fascia_clavipectoral'}
 
+# 5c. Bajo la fascia. Las cuatro fascias de la capa 3, las que tapan músculos. Sus normales en Z-Anatomy miran hacia
+# fuera: comprobado con un rayo desde cada cara hacia los dos lados; de las caras en que da con un hueso, el más
+# cercano queda detrás en el 100 % de la pectoral, el 99 % de la deltoidea, el 98 % de la cervical y el 88 % de la
+# braquial. En las demás no es que la cara esté dada la vuelta: el rayo de fuera da antes con otro hueso al otro lado
+# de la axila o del cuello (braquial y cervical) o la fascia pasa bajo el borde del acromion, donde se inserta
+# (deltoidea). La clavipectoral (capa 6) no entra: envuelve al pectoral menor y al subclavio (sus normales miran a un
+# lado y a otro, 531 y 389 caras), no los tapa.
+BAJO_FASCIA = 0.0015                # como la rodilla
+FASCIAS = ['fascia_deltoidea', 'fascia_pectoral', 'fascia_braquial', 'fascia_cervical_superficial']
+# Todos los músculos del modelo y el tendón del bíceps (ninguno va por fuera de la fascia de la capa 3). Los que no
+# llegan a menos de 8 mm de ella no cambian.
+BAJO = ['deltoides_clavicular', 'deltoides_acromial', 'deltoides_espinal', 'trapecio_descendente', 'trapecio_transverso',
+        'trapecio_ascendente', 'pectoral_mayor_clavicular', 'pectoral_mayor_esternocostal', 'pectoral_mayor_abdominal',
+        'dorsal_ancho', 'esternocleidomastoideo', 'triceps_largo', 'triceps_lateral', 'triceps_medial', 'biceps_largo',
+        'biceps_corto', 'braquial', 'supraespinoso', 'infraespinoso', 'redondo_menor', 'subescapular', 'redondo_mayor',
+        'coracobraquial', 'pectoral_menor', 'subclavio', 'serrato_anterior', 'romboides_mayor', 'romboides_menor',
+        'elevador_escapula', 'escaleno_anterior', 'escaleno_medio', 'escaleno_posterior', 'tendon_biceps_largo']
+RADIO_FASCIA = 0.008                # como la rodilla
+LATERAL = 0.0005                    # más allá del borde de la fascia, a más de esto de su normal: no se toca
+
 # Zonas: rótulos «.j» de Z-Anatomy (sin lado; el extremo enganchado está en la estructura derecha), los 21 del
 # inventario (sección 2.11).
 PUNTOS = [
@@ -252,6 +279,20 @@ def recortar(bm, id_):
     for co, no in planos:   # quita lo que queda del lado de la normal
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_outer=True)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+
+
+# Dentro de una malla cerrada (árbol BVH): paridad de cortes con tres rayos, por mayoría (como dentro() de las pruebas).
+RAYOS = [Vector(d).normalized() for d in ((0.371, 0.588, 0.719), (-0.642, 0.297, -0.707), (0.153, -0.911, 0.383))]
+def dentro(arbol, p):
+    votos = 0
+    for d in RAYOS:
+        q, n = p, 0
+        while True:
+            h = arbol.ray_cast(q, d, 1.0)
+            if h[0] is None: break
+            n += 1; q = h[0] + d * 1e-7
+        votos += n & 1
+    return votos >= 2
 
 
 def centro_cabeza(me):
@@ -323,6 +364,16 @@ def exportar(BLEND, REPO):
         n = bordes(o.data)
         if n > TOLERADAS.get(id_, 0): abiertas.append(f'{id_} ({n})')
     if abiertas: print('SIGUEN ABIERTAS:', abiertas); sys.exit(1)
+
+    # 5c. Bajo la fascia (ver cabecera y FASCIAS)
+    bmh = bmesh.new()
+    for id_ in sorted(HUESOS): bmh.from_mesh(creados[id_].data)
+    arbol_hueso = BVHTree.FromBMesh(bmh); bmh.free()
+    movidos, en_hueso = bajo_fascia(creados, FASCIAS, BAJO, lambda loc, nf: nf, BAJO_FASCIA, RADIO_FASCIA,
+                                    tambien_fuera=True, lateral=LATERAL, hueso=lambda p: dentro(arbol_hueso, p), pasadas=3)
+    por_pieza = {}
+    for id_, _ in en_hueso: por_pieza[id_] = por_pieza.get(id_, 0) + 1
+    print(f'Bajo la fascia: {movidos} vértices movidos; se quedan {len(en_hueso)} cuyo destino cae en un hueso: {por_pieza}')
 
     # 6. Centrar en la cabeza humeral
     centro, radio, n_ajuste = centro_cabeza(creados['humero'].data)
