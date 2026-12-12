@@ -1,6 +1,6 @@
-// kinatomia · el modelo del hombro (paso 2: exportación; docs/hombro/inventario.md, decisiones aceptadas el
-// 2026-12-12): modelos/hombro.glb y hombro-puntos.json frente a data/modelo3d.js y tools/modelo-3d/exportar_hombro.py.
-// Sin movimiento todavía. Lo ejecuta tests/unit.js.
+// kinatomia · el modelo del hombro (paso 2: exportación; paso 2b: lo dibujado; docs/hombro/inventario.md, decisiones
+// aceptadas el 2026-12-12): modelos/hombro.glb y hombro-puntos.json frente a data/modelo3d.js,
+// tools/modelo-3d/exportar_hombro.py y hombro-dibujadas.mjs. Sin movimiento todavía. Lo ejecuta tests/unit.js.
 import { assert, leer, test, RAIZ } from './comun.mjs';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ import { bordesGLB, glbPlano, triangulosDelReves } from './modelo3d.mjs';
 const { MODELOS_3D, SISTEMAS_3D, TIPOS_PIEZA, CAPAS_3D } = await import('../../data/modelo3d.js');
 const L = await import('../../lib/modelo3d.js');
 const { tapasDe, LUZ } = await import('../../tools/modelo-3d/vasos-huecos.mjs');
+const D = await import('../../tools/modelo-3d/hombro-dibujadas.mjs');
 
 const H = MODELOS_3D.hombro;
 const bin = ruta => new Uint8Array(readFileSync(join(RAIZ, ruta)));
@@ -24,18 +25,22 @@ const leerAcc = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView]
   const fn = { 5126: 'getFloat32', 5125: 'getUint32', 5123: 'getUint16' }[a.componentType];
   return Float64Array.from({ length: a.count * k }, (_, q) => dv[fn](ini + Math.floor(q / k) * paso + (q % k) * tam, true)); };
 const geo = id => { const n = J.nodes.find(x => x.name === id), pr = J.meshes[n.mesh].primitives[0]; return [leerAcc(pr.attributes.POSITION), leerAcc(pr.indices)]; };
+const pt = (P, i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]];
 const rangoY = id => { const [P] = geo(id); let a = Infinity, b = -Infinity; for (let i = 1; i < P.length; i += 3) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); } return [a, b]; };
 
-test('hombro: cada malla del .glb es una pieza de data/modelo3d.js, y al revés (145)', () => {
+test('hombro: cada malla del .glb es una pieza de data/modelo3d.js, y al revés (151)', () => {
   const ids = H.piezas.map(p => p.id);
   assert.equal(new Set(ids).size, ids.length, 'ids repetidos');
-  assert.equal(ids.length, 145, 'el recorte recomendado: 144 mallas de Z-Anatomy y el tendón del bíceps');
+  assert.equal(ids.length, 151, 'el recorte recomendado: 144 mallas de Z-Anatomy, el tendón del bíceps y 6 dibujadas');
+  // las dibujadas (paso 2b), al final: el contrato de ids solo añade
+  assert.deepEqual(ids.slice(-6), D.PIEZAS);
   assert.deepEqual([...L.mallasGLB(bin(H.archivo))].sort(), [...ids].sort());
 });
 
 test('hombro: la lista cerrada del exportador es la de data/modelo3d.js, sin vísceras ni nada no comercial', () => {
   // Mismo orden; el tendón del bíceps no está en PIEZAS: sale del corte de la cabeza larga (TENDON)
-  assert.deepEqual(PIEZAS_PY.map(p => p.id), H.piezas.map(p => p.id).filter(id => id !== 'tendon_biceps_largo'));
+  assert.deepEqual(PIEZAS_PY.map(p => p.id), H.piezas.map(p => p.id).filter(id => id !== 'tendon_biceps_largo' && !D.PIEZAS.includes(id)));
+  assert.match(py, /hombro-dibujadas\.mjs/, 'el exportador llama a hombro-dibujadas.mjs');
   assert.match(py, /^TENDON = \('tendon_biceps_largo', 'biceps_largo'\)/m);
   assert.ok(!/inner ear|kidney|lung|heart|atrium|ventricle|pleura|diaphragm|phrenic/i.test(PIEZAS_PY.map(p => p.malla).join('|')), 'decisión 4: sin vísceras ni nervio frénico');
   assert.ok(PIEZAS_PY.every(p => /\.r$/.test(p.malla) || /^(Vertebra|Intervertebral disc|Manubrium|Body of sternum|Right )/.test(p.malla)), 'lado derecho (o línea media)');
@@ -63,8 +68,9 @@ test('hombro: piezas con nombre, tipo, capa y sistema; sin tipos nuevos (decisi�
   for (const p of H.piezas) {
     assert.ok(p.nombre && /^[A-ZÁÉÍÓÚ1-9]/.test(p.nombre), p.id);
     assert.ok(TIPOS_PIEZA.includes(p.tipo), `${p.id}: tipo ${p.tipo}`);
-    assert.ok(Number.isInteger(p.capa) && p.capa >= 3 && p.capa <= 9, `${p.id}: capa ${p.capa}`);
-    assert.ok(sis.includes(p.sistema) && p.sistema !== 'piel', `${p.id}: sistema ${p.sistema}`);
+    assert.ok(Number.isInteger(p.capa) && p.capa >= 1 && p.capa <= 9, `${p.id}: capa ${p.capa}`);
+    assert.ok(sis.includes(p.sistema), `${p.id}: sistema ${p.sistema}`);
+    assert.equal(p.sistema === 'piel', ['piel', 'grasa_subcutanea'].includes(p.id), `${p.id}: sistema ${p.sistema}`);
     assert.ok(!('anatomia' in p), p.id);
   }
   const capa = id => H.piezas.find(p => p.id === id).capa;
@@ -72,18 +78,24 @@ test('hombro: piezas con nombre, tipo, capa y sistema; sin tipos nuevos (decisi�
   assert.ok(capa('deltoides_acromial') === 4 && capa('bursa_subacromial') === 5 && capa('bursa_subdeltoidea') === 5 && capa('supraespinoso') === 6);
   assert.deepEqual(H.piezas.filter(p => p.capa === 5).map(p => p.id).sort(), ['bursa_subacromial', 'bursa_subdeltoidea']);
   assert.equal(capa('tendon_biceps_largo'), 6);
-  // Capa 9: huesos y cartílagos costales; rodete y discos AC/EC como menisco, discos intervertebrales como cartílago
-  assert.ok(H.piezas.filter(p => p.capa === 9).every(p => p.tipo === 'hueso' || /^cartilago_costal_/.test(p.id)));
+  // Capa 9: huesos, cartílagos costales y articulares; rodete y discos AC/EC como menisco, discos intervertebrales como cartílago
+  assert.ok(H.piezas.filter(p => p.capa === 9).every(p => p.tipo === 'hueso' || /^cartilago_(costal_|humero$|glenoides$)/.test(p.id)));
   assert.equal(H.piezas.find(p => p.id === 'rodete_glenoideo').tipo, 'menisco');
   assert.ok(H.piezas.filter(p => /^disco_[ct]\d/.test(p.id)).every(p => p.tipo === 'cartilago' && p.capa === 8));
-  // Pendiente (decisión 3): piel, tejido subcutáneo, cartílago articular y cordones lateral y medial aún sin dibujar.
-  // Cuando se dibujen, este test cambia a propósito.
-  for (const id of ['piel', 'grasa_subcutanea', 'cartilago_humero', 'cartilago_glenoides', 'plexo_cordon_lateral', 'plexo_cordon_medial'])
-    assert.ok(!H.piezas.some(p => p.id === id), `${id} ya está: actualiza este test y docs/hombro/inventario.md`);
-  assert.ok(!H.piezas.some(p => p.capa <= 2) && H.capaEntrada === 3);
-  // Se entra en la 3 y «Poner capa» no va más allá (no hay piel ni grasa); «Quitar capa» recorre 3 → 9
+  // Dibujadas (decisión 3, paso 2b): rotuladas, con su tipo, capa y sistema; el cartílago, con su hueso
+  const de = id => H.piezas.find(p => p.id === id);
+  assert.deepEqual(['piel', 'grasa_subcutanea'].map(id => [de(id).tipo, de(id).capa]), [['piel', 1], ['grasa', 2]]);
+  for (const id of D.PIEZAS) assert.match(de(id).nombre, /esquemátic[oa], dibujad[oa] por PhysiQ/, id);
+  assert.equal(de('cartilago_humero').de, 'humero'); assert.equal(de('cartilago_glenoides').de, 'escapula');
+  for (const id of ['plexo_cordon_lateral', 'plexo_cordon_medial']) assert.ok(de(id).tipo === 'nervio' && de(id).capa === 7 && /^Sin fuente/.test(de(id).nota), id);
+  // Política sin fuente: el subcutáneo no lleva cifra de grosor; el cartílago, la de Schleich 2017
+  assert.ok(/^Sin cifra propia/.test(de('grasa_subcutanea').nota) && !/\d\s*mm/.test(de('grasa_subcutanea').nota));
+  for (const id of ['cartilago_humero', 'cartilago_glenoides']) assert.ok(/Schleich 2017/.test(de(id).nota) && de(id).fuentes.includes('Schleich 2017'), id);
+  assert.equal(H.capaEntrada, 3);
+  // Se entra en la 3; «Poner capa» lleva a la 2 (subcutáneo) y a la 1 (piel); «Quitar capa» recorre 3 → 9
   const E = L.estadoInicial3d(H);
-  assert.equal(L.ponerCapa(H, E), 3);
+  assert.equal(L.ponerCapa(H, E), 2);
+  assert.equal(L.ponerCapa(H, { ...E, capa: 2 }), 1);
   const vistas = [];
   for (;;) { vistas.push(E.capa); const c = L.quitarCapa(H, E); if (c === E.capa) break; E.capa = c; }
   assert.deepEqual(vistas, [3, 4, 5, 6, 7, 8, 9]);
@@ -97,7 +109,9 @@ test('hombro: volúmenes cerrados salvo cápsulas y fascias (LAMINAS) y dos mall
   // El escaleno anterior sale cerrado de Blender, pero el exportador de glTF quita un triángulo degenerado y deja 2
   // aristas de borde (como el gemelo medial de la rodilla).
   const GLTF = { escaleno_anterior: 2 };
-  const abiertas = Object.entries(bordesGLB(bin(H.archivo))).filter(([id, n]) => n > 0 && !LAMINAS.includes(id) && n > (tol[id] || 0) + (GLTF[id] || 0));
+  // La piel es una lámina (como la de la rodilla): abierta, pero solo en los cortes (abajo se comprueba). Las demás
+  // dibujadas, cerradas.
+  const abiertas = Object.entries(bordesGLB(bin(H.archivo))).filter(([id, n]) => n > 0 && !LAMINAS.includes(id) && id !== 'piel' && n > (tol[id] || 0) + (GLTF[id] || 0));
   assert.deepEqual(abiertas, [], 'piezas abiertas: vuelve a exportar con exportar.py … hombro');
 });
 
@@ -122,7 +136,8 @@ test('hombro: el tendón de la porción larga del bíceps, separado por encima d
 test('hombro: zonas de los rótulos de Z-Anatomy, en el lado derecho y en su sitio', () => {
   const pts = JSON.parse(leer(H.puntos));
   assert.deepEqual(Object.keys(pts).sort(), H.zonas.map(z => z.id).sort());
-  assert.equal(H.zonas.length, 21);
+  assert.equal(H.zonas.length, 25, '21 rótulos de Z-Anatomy y 4 marcadas con la geometría (paso 2b)');
+  assert.deepEqual(H.zonas.slice(-4).map(z => z.id), D.ZONAS);
   const huesos = new Set(H.piezas.filter(p => p.tipo === 'hueso').map(p => p.id));
   for (const z of H.zonas) assert.ok(huesos.has(z.hueso), `${z.id}: ${z.hueso}`);
   // Centrado en la cabeza humeral (Y arriba, Z delante; hombro derecho, medial = +X). La línea media cae en x ≈ +0,17
@@ -147,7 +162,101 @@ test('hombro: vistas unitarias, crédito y licencia', () => {
 });
 
 test('hombro: peso del .glb publicado (decisión 10, pendiente del usuario con esta cifra)', () => {
-  // 1,53 MB comprimido el 2026-12-12 (docs/hombro/inventario.md, «Paso 2»). Si crece, que sea a propósito.
+  // 1,53 MB comprimido tras el paso 2; 1,97 MB con lo dibujado del paso 2b (2026-12-12; docs/hombro/inventario.md).
+  // Si crece, que sea a propósito.
   const mb = statSync(join(RAIZ, H.archivo)).size / 1e6;
-  assert.ok(mb < 1.7, `hombro.glb pesa ${mb.toFixed(2)} MB`);
+  assert.ok(mb < 2.05, `hombro.glb pesa ${mb.toFixed(2)} MB`);
+});
+
+// ---------- Paso 2b: lo dibujado (tools/modelo-3d/hombro-dibujadas.mjs) ----------
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+const { cercaTri } = (await import('../../tools/modelo-3d/cartilago.mjs')).GEO;
+// Malla con rejilla de celdas para buscar cerca; caja para descartar rápido
+const malla = id => { const [P, I] = geo(id), m = new Map(), c = 0.01, k = p => p.map(x => Math.floor(x / c)).join();
+  for (let t = 0; t < I.length; t += 3) { const v = [0, 1, 2].map(e => pt(P, I[t + e])), lo = [0, 1, 2].map(q => Math.floor(Math.min(...v.map(x => x[q])) / c)), hi = [0, 1, 2].map(q => Math.floor(Math.max(...v.map(x => x[q])) / c));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const q = [x, y, z].join(); (m.get(q) || m.set(q, []).get(q)).push(t); } }
+  const mn = [0, 1, 2].map(q => Math.min(...Array.from({ length: P.length / 3 }, (_, i) => P[3 * i + q]))), mx = [0, 1, 2].map(q => Math.max(...Array.from({ length: P.length / 3 }, (_, i) => P[3 * i + q])));
+  return { P, I, m, c, mn, mx }; };
+// distancia con signo a la cara más cercana (positiva del lado de la normal), hasta `tope`; null si no hay nada
+const firmada = (g, p, tope) => { let mejor = tope, s = null; const r = Math.ceil(tope / g.c), c = p.map(x => Math.floor(x / g.c)), vistos = new Set();
+  for (let x = c[0] - r; x <= c[0] + r; x++) for (let y = c[1] - r; y <= c[1] + r; y++) for (let z = c[2] - r; z <= c[2] + r; z++) for (const t of g.m.get([x, y, z].join()) || []) { if (vistos.has(t)) continue; vistos.add(t);
+    const a = pt(g.P, g.I[t]), b = pt(g.P, g.I[t + 1]), cc = pt(g.P, g.I[t + 2]), e = sub(p, cercaTri(p, a, b, cc)), d = Math.hypot(...e); if (d < mejor) { mejor = d; s = dot(e, cruz(sub(b, a), sub(cc, a))) >= 0 ? 1 : -1; } }
+  return s === null ? null : s * mejor; };
+// dentro de una malla cerrada: paridad de cortes con tres rayos, por mayoría (como contacto() de cartilago.mjs)
+const DIRS = [unit([0.371, 0.588, 0.719]), unit([-0.642, 0.297, -0.707]), unit([0.153, -0.911, 0.383])];
+const dentro = (g, o) => { if ([0, 1, 2].some(q => o[q] < g.mn[q] || o[q] > g.mx[q])) return false;
+  return DIRS.reduce((s, d) => { let n = 0; for (let t = 0; t < g.I.length; t += 3) { const a = pt(g.P, g.I[t]), e1 = sub(pt(g.P, g.I[t + 1]), a), e2 = sub(pt(g.P, g.I[t + 2]), a), h = cruz(d, e2), det = dot(e1, h); if (Math.abs(det) < 1e-18) continue;
+    const s0 = sub(o, a), u = dot(s0, h) / det; if (u < 0 || u > 1) continue; const q = cruz(s0, e1), v = dot(d, q) / det; if (v < 0 || u + v > 1) continue; if (dot(e2, q) / det > 0) n++; } return s + (n & 1); }, 0) >= 2; };
+const C = D.CORTES, enCorte = (p, mm = 3) => { const e = mm / 1000; return p[1] < C.torax + e || p[1] > C.cuello - e || p[0] > C.medial - e || Math.abs(p[1] - C.brazo) < e + 0.016 && p[0] < 0.06; };
+const OTRAS = H.piezas.filter(p => !D.PIEZAS.includes(p.id)).map(p => p.id);
+
+test('hombro, paso 2b: cartílago de la cabeza humeral y de la glenoides, la capa de fuera de su hueso (Schleich 2017)', () => {
+  // Grosor de Schleich 2017, tabla 2 (medias, mm): el del código es el de la tabla
+  assert.deepEqual(D.GROSOR.glenoides, { anterior: { superior: 1.4, central: 1.5, inferior: 1.5 }, media: { superior: 1.4, central: 1.5, inferior: 1.5 }, posterior: { superior: 1.4, central: 1.4, inferior: 1.4 } });
+  assert.deepEqual(D.GROSOR.humero, { anterior: { superior: 1.5, central: 1.5, inferior: 1.5 }, media: { superior: 1.5, central: 1.4, inferior: 1.3 }, posterior: { superior: 1.3, central: 1.3, inferior: 1.2 } });
+  const g = { humero: malla('humero'), escapula: malla('escapula'), cartilago_humero: malla('cartilago_humero'), cartilago_glenoides: malla('cartilago_glenoides') };
+  for (const [id, hueso, otro, otroCart] of [['cartilago_humero', 'humero', 'escapula', 'cartilago_glenoides'], ['cartilago_glenoides', 'escapula', 'humero', 'cartilago_humero']]) {
+    const c = g[id], n = c.P.length / 3; let fuera = 0, lejos = 0, enOtro = 0, maxFuera = 0, maxDentro = 0;
+    // cáscara: la cara de fuera, como mucho EPS_MM por fuera del hueso; la de dentro, el grosor por dentro (gltfpack
+    // reordena los vértices: se distinguen por el lado del hueso en que quedan)
+    for (let i = 0; i < n; i++) { const p = pt(c.P, i), d = firmada(g[hueso], p, 0.004);
+      if (d === null) { lejos++; continue; } if (d >= 0) { fuera++; maxFuera = Math.max(maxFuera, d); } else maxDentro = Math.max(maxDentro, -d);
+      if (dentro(g[otro], p) || dentro(g[otroCart], p)) enOtro++; }
+    assert.equal(lejos, 0, `${id}: ${lejos} vértices a más de 4 mm de ${hueso}`);
+    assert.ok(fuera >= 0.4 * n && maxFuera <= D.EPS_MM / 1000 + 5e-5, `${id}: cara de fuera (${fuera} de ${n} vértices, hasta ${(maxFuera * 1000).toFixed(2)} mm fuera de ${hueso})`);
+    assert.ok(maxDentro < 0.0016, `${id}: hasta ${(maxDentro * 1000).toFixed(2)} mm dentro de ${hueso} (Schleich 2017: como mucho 1,5)`);
+    assert.equal(enOtro, 0, `${id}: ${enOtro} vértices dentro de ${otro} o de ${otroCart}`);
+  }
+  // Tamaño (medida del modelo): la cabeza, más del doble de la glenoides
+  const area = id => { const [P, I] = geo(id); let a = 0; for (let t = 0; t < I.length; t += 3) a += Math.hypot(...cruz(sub(pt(P, I[t + 1]), pt(P, I[t])), sub(pt(P, I[t + 2]), pt(P, I[t])))) / 2; return a / 2 * 1e4; };
+  const ah = area('cartilago_humero'), ag = area('cartilago_glenoides');
+  assert.ok(ah > 15 && ah < 30 && ag > 5 && ag < 11 && ah > 2 * ag, `áreas ${ah.toFixed(1)} y ${ag.toFixed(1)} cm²`);
+});
+
+test('hombro, paso 2b: cordones lateral y medial, de las divisiones de Z-Anatomy junto a la arteria axilar, fuera de hueso y vasos', () => {
+  const vecinos = ['clavicula', 'escapula', 'humero', 'costilla_1', 'costilla_2', 'arteria_axilar', 'vena_axilar', 'plexo_cordon_post', 'pectoral_menor', 'subescapular'].map(id => [id, malla(id)]);
+  for (const id of ['plexo_cordon_lateral', 'plexo_cordon_medial']) {
+    const [P] = geo(id), n = P.length / 3, inicio = D.DIVISIONES[id.endsWith('lateral') ? 'lateral' : 'medial'].reduce((s, q) => s.map((x, k) => x + q[k] / 1000 / D.DIVISIONES[id.endsWith('lateral') ? 'lateral' : 'medial'].length), [0, 0, 0]);
+    let cerca = Infinity, largo = 0; for (let i = 0; i < n; i++) cerca = Math.min(cerca, Math.hypot(...sub(pt(P, i), inicio)));
+    assert.ok(cerca < D.RADIO_CORDON_MM / 1000 + 0.0005, `${id}: no sale de las divisiones (${(cerca * 1000).toFixed(1)} mm)`);
+    for (const [otro, g] of vecinos) { let k = 0; for (let i = 0; i < n; i++) if (dentro(g, pt(P, i))) k++; assert.equal(k, 0, `${id}: ${k} vértices dentro de ${otro}`); }
+    for (let i = 0; i < n; i++) largo = Math.max(largo, Math.hypot(...sub(pt(P, i), inicio)));
+    assert.ok(largo > 0.025 && largo < 0.07, `${id}: ${(largo * 1000).toFixed(0)} mm`);
+  }
+  // el lateral por encima de la arteria, el medial por debajo, al final
+  const fin = id => { const [P] = geo(id); let y = 0, n = 0; for (let i = 0; i < P.length / 3; i++) if (pt(P, i)[0] < 0.04) { y += P[3 * i + 1]; n++; } return y / n; };
+  assert.ok(fin('plexo_cordon_lateral') > fin('plexo_cordon_medial'));
+});
+
+test('hombro, paso 2b: la piel cubre todo (abierta solo en los cortes) y nada se mete en el tejido subcutáneo', () => {
+  const piel = malla('piel'), grasa = malla('grasa_subcutanea'), fuera = {}, enGrasa = {};
+  // bordes de la piel: todos en un plano de corte
+  const [Pp, Ip] = geo('piel'), cuenta = new Map(), clave = i => pt(Pp, i).map(x => x.toFixed(5)).join();
+  for (let t = 0; t < Ip.length; t += 3) for (let e = 0; e < 3; e++) { const a = clave(Ip[t + e]), b = clave(Ip[t + (e + 1) % 3]), q = a < b ? a + '|' + b : b + '|' + a; cuenta.set(q, (cuenta.get(q) || 0) + 1); }
+  const bordes = [...cuenta].filter(([, n]) => n === 1).map(([q]) => q.split('|')[0].split(',').map(Number));
+  assert.ok(bordes.length > 100 && bordes.every(p => enCorte(p, 1)), 'la piel solo se abre en los cortes');
+  for (const id of OTRAS) { const [P] = geo(id); let a = 0, b = 0;
+    for (let i = 0; i < P.length / 3; i++) { const p = pt(P, i); if (enCorte(p)) continue;
+      const d = firmada(piel, p, 0.02); if (d !== null && d > 0) a++;
+      if (!D.SUBCUTANEAS.includes(id)) { const g = firmada(grasa, p, 0.004); if (g !== null && g < -0.0002 && dentro(grasa, p)) b++; } }
+    if (a) fuera[id] = a; if (b) enGrasa[id] = b; }
+  assert.deepEqual(fuera, {}, 'vértices por fuera de la piel');
+  assert.deepEqual(enGrasa, {}, 'vértices dentro del tejido subcutáneo');
+  // la cara de fuera del subcutáneo, bajo la piel
+  const [Pg] = geo('grasa_subcutanea'); let sobre = 0; for (let i = 0; i < Pg.length / 3; i++) { const p = pt(Pg, i); if (enCorte(p)) continue; const d = firmada(piel, p, 0.02); if (d !== null && d > 0) sobre++; }
+  assert.equal(sobre, 0, 'el subcutáneo asoma por la piel');
+});
+
+test('hombro, paso 2b: las cuatro zonas sin rótulo, marcadas con la geometría del modelo y en su sitio', () => {
+  const z = JSON.parse(leer(H.puntos)), dist = (id, p) => Math.abs(firmada(malla(id), p, 0.03) ?? 1);
+  // espacio subacromial: entre el acromion y la cabeza, a pocos mm de los dos
+  assert.ok(dist('humero', z.espacio_subacromial) < 0.004 && dist('escapula', z.espacio_subacromial) < 0.004 && z.espacio_subacromial[1] > 0.015);
+  // intervalo de los rotadores: por delante y por encima del centro de la cabeza, junto a la coracoides
+  assert.ok(z.intervalo_de_los_rotadores[2] > 0 && z.intervalo_de_los_rotadores[1] > 0 && Math.hypot(...sub(z.intervalo_de_los_rotadores, z.apofisis_coracoides)) < 0.04);
+  // receso axilar: por debajo de la glenoides y del cuello anatómico
+  assert.ok(z.receso_axilar[1] < z.fosa_glenoidea[1] && z.receso_axilar[1] < z.cuello_anatomico[1]);
+  // espacio escapulotorácico: por delante de la escápula (entre ella y las costillas) y medial a la glenoides
+  assert.ok(z.espacio_escapulotoracico[0] > z.fosa_glenoidea[0] + 0.03 && dist('escapula', z.espacio_escapulotoracico) < 0.015);
 });

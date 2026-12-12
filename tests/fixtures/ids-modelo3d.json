@@ -259,7 +259,13 @@
    "vena_braquiocefalica",
    "vena_cefalica",
    "vena_basilica",
-   "vena_yugular_externa"
+   "vena_yugular_externa",
+   "piel",
+   "grasa_subcutanea",
+   "cartilago_humero",
+   "cartilago_glenoides",
+   "plexo_cordon_lateral",
+   "plexo_cordon_medial"
   ],
   "zonas": [
    "acromion",
@@ -282,7 +288,11 @@
    "extremo_acromial_clavicula",
    "faceta_clavicular_acromion",
    "faceta_acromial_clavicula",
-   "abertura_toracica_superior"
+   "abertura_toracica_superior",
+   "espacio_subacromial",
+   "intervalo_de_los_rotadores",
+   "receso_axilar",
+   "espacio_escapulotoracico"
   ]
  }
 }

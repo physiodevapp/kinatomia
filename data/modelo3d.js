@@ -213,9 +213,10 @@ const VISTAS_RODILLA = [
 // ---------- Hombro derecho (paso 2, 2026-12-12; docs/hombro/inventario.md, las 11 decisiones aceptadas) ----------
 // tools/modelo-3d/exportar_hombro.py. Recorte recomendado (decisión 2): 144 mallas de Z-Anatomy y el tendón de la
 // porción larga del bíceps, cortado de la suya. Sin vísceras (decisión 4) ni tipos nuevos (decisión 6). Capas, opción A
-// (decisión 5): los músculos en dos capas, con las bursas subacromial y subdeltoidea entre ellas. Pendiente de
-// dibujar (decisión 3): la piel y el tejido subcutáneo (capas 1 y 2, hoy vacías), el cartílago de la cabeza humeral y
-// de la glenoides y los cordones lateral y medial del plexo. Sin movimiento todavía: el visor lo abre para explorar.
+// (decisión 5): los músculos en dos capas, con las bursas subacromial y subdeltoidea entre ellas. Paso 2b
+// (2026-12-12; decisión 3): PhysiQ dibuja la piel y el tejido subcutáneo (capas 1 y 2), el cartílago de la cabeza humeral
+// y de la glenoides y los cordones lateral y medial del plexo (tools/modelo-3d/hombro-dibujadas.mjs), al final de la
+// lista (el contrato de ids solo añade). Sin movimiento todavía: el visor lo abre para explorar.
 const CAPAS_HOMBRO = [
   { n: 1, nombre: 'Piel (esquemática)' },
   { n: 2, nombre: 'Tejido subcutáneo (esquemático)' },
@@ -225,7 +226,7 @@ const CAPAS_HOMBRO = [
   { n: 6, nombre: 'Músculos profundos y manguito rotador, fascia clavipectoral y tendón de la porción larga del bíceps' },
   { n: 7, nombre: 'Nervios y vasos' },
   { n: 8, nombre: 'Cápsulas, ligamentos, rodete glenoideo, bursa coracobraquial y discos' },
-  { n: 9, nombre: 'Huesos y cartílagos costales' },
+  { n: 9, nombre: 'Huesos, cartílagos costales y cartílago articular' },
 ];
 
 const PIEZAS_HOMBRO = [
@@ -348,7 +349,7 @@ const PIEZAS_HOMBRO = [
   // Z-Anatomy lo dibuja dentro de la cabeza larga: lo separa el exportador con un corte plano donde el vientre se
   // estrecha (tools/modelo-3d/exportar_hombro.py, paso 4; decisión 7)
   P('tendon_biceps_largo', 'Tendón de la porción larga del bíceps', 'tendon', 6, 'musculo'),
-  // Nervios (capa 7). Sin los cordones lateral y medial (pendientes de dibujar)
+  // Nervios (capa 7). Los cordones lateral y medial, dibujados, al final
   P('plexo_raices', 'Raíces del plexo braquial (C5–T1)', 'nervio', 7, 'neurovascular'),
   P('plexo_tronco_sup', 'Plexo braquial, tronco superior', 'nervio', 7, 'neurovascular'),
   P('plexo_tronco_medio', 'Plexo braquial, tronco medio', 'nervio', 7, 'neurovascular'),
@@ -387,11 +388,30 @@ const PIEZAS_HOMBRO = [
   P('vena_cefalica', 'Vena cefálica', 'vena', 3, 'neurovascular'),
   P('vena_basilica', 'Vena basílica', 'vena', 3, 'neurovascular'),
   P('vena_yugular_externa', 'Vena yugular externa', 'vena', 3, 'neurovascular'),
+  // ---- Dibujadas por PhysiQ (paso 2b, 2026-12-12; decisión 3): no están en Z-Anatomy. tools/modelo-3d/hombro-dibujadas.mjs.
+  // Al final de la lista para que el contrato de ids solo añada (versión menor). Pendientes de revisión del usuario.
+  // Piel: envolvente de todo lo exportado, esquemática (sin fuente de su forma), como la de la rodilla.
+  P('piel', 'Piel (esquemática, dibujada por PhysiQ)', 'piel', 1, 'piel'),
+  // Tejido subcutáneo: entre la piel y lo de debajo. Sin fuente leída de su grosor en el hombro, el cuello y el tórax
+  // (decisión 3: se publica rotulado, sin cifra); los milímetros del dibujo no son una cifra clínica.
+  { ...P('grasa_subcutanea', 'Tejido subcutáneo (esquemático, dibujado por PhysiQ)', 'grasa', 2, 'piel'),
+    nota: 'Sin cifra propia de su grosor: no se ha leído una fuente para el hombro, el cuello y el tórax. Rellena el espacio entre la piel y la fascia.' },
+  // Cartílago articular: como en la rodilla, la capa de fuera de su hueso (`de`), con el grosor de Schleich 2017 hacia
+  // dentro (los huesos de Z-Anatomy ya se tocan). Qué superficie es articular sale del modelo (hombro-dibujadas.mjs).
+  { ...P('cartilago_humero', 'Cartílago articular de la cabeza humeral (esquemático, dibujado por PhysiQ)', 'cartilago', 9, 'hueso'), de: 'humero',
+    nota: 'Grosor: 1,2–1,5 mm, algo menor en la parte posterior de la cabeza (medias de hombros sanos en resonancia; Schleich 2017).', fuentes: ['Schleich 2017'] },
+  { ...P('cartilago_glenoides', 'Cartílago articular de la glenoides (esquemático, dibujado por PhysiQ)', 'cartilago', 9, 'hueso'), de: 'escapula',
+    nota: 'Hasta la base del rodete. Grosor: 1,4–1,5 mm, casi uniforme (medias de hombros sanos en resonancia; Schleich 2017).', fuentes: ['Schleich 2017'] },
+  // Cordones lateral y medial: Z-Anatomy trae el posterior y las divisiones, no estos. Recorrido de atlas, sin fuente.
+  { ...P('plexo_cordon_lateral', 'Plexo braquial, cordón lateral (esquemático, dibujado por PhysiQ)', 'nervio', 7, 'neurovascular'),
+    nota: 'Sin fuente: de las divisiones anteriores de los troncos superior y medio, por fuera de la arteria axilar, hasta el borde inferior del pectoral menor.' },
+  { ...P('plexo_cordon_medial', 'Plexo braquial, cordón medial (esquemático, dibujado por PhysiQ)', 'nervio', 7, 'neurovascular'),
+    nota: 'Sin fuente: de la división anterior del tronco inferior, por dentro de la arteria axilar, hasta el borde inferior del pectoral menor.' },
 ];
 
 // Puntos de referencia: posición en modelos/hombro-puntos.json (el exportador, de los rótulos «.j» de Z-Anatomy).
-// Los 21 del inventario (sección 2.11). Las cuatro zonas sin rótulo (espacio subacromial, intervalo de los
-// rotadores, receso axilar, espacio escapulotorácico) se marcarán aparte.
+// Los 21 del inventario (sección 2.11) y, al final, las cuatro zonas sin rótulo en Z-Anatomy, marcadas con la geometría
+// del modelo (tools/modelo-3d/hombro-dibujadas.mjs, paso 2b; posición del modelo, no de una fuente).
 const ZONAS_HOMBRO = [
   { id: 'acromion', nombre: 'Acromion', hueso: 'escapula' },
   { id: 'apofisis_coracoides', nombre: 'Apófisis coracoides', hueso: 'escapula' },
@@ -414,6 +434,10 @@ const ZONAS_HOMBRO = [
   { id: 'faceta_clavicular_acromion', nombre: 'Carilla clavicular del acromion', hueso: 'escapula' },
   { id: 'faceta_acromial_clavicula', nombre: 'Carilla acromial de la clavícula', hueso: 'clavicula' },
   { id: 'abertura_toracica_superior', nombre: 'Abertura torácica superior', hueso: 'costilla_1' },
+  { id: 'espacio_subacromial', nombre: 'Espacio subacromial', hueso: 'escapula' },
+  { id: 'intervalo_de_los_rotadores', nombre: 'Intervalo de los rotadores', hueso: 'humero' },
+  { id: 'receso_axilar', nombre: 'Receso axilar de la cápsula glenohumeral', hueso: 'humero' },
+  { id: 'espacio_escapulotoracico', nombre: 'Espacio escapulotorácico', hueso: 'escapula' },
 ];
 
 // Vistas (sistema del .glb: Y arriba, Z hacia delante; hombro derecho, así que lateral es −X). «Superior» mira desde
@@ -466,13 +490,13 @@ export const MODELOS_3D = {
     lado: 'derecho',
     deNombre: 'del hombro derecho', // «Modelo 3D del hombro derecho» (sin él, el visor dice «de la <región> <lado>»)
     archivo: 'modelos/hombro.glb',
-    capaEntrada: 3, // las capas 1 y 2 (piel y tejido subcutáneo) están por dibujar
+    capaEntrada: 3, // la piel (capa 1) y el tejido subcutáneo (capa 2) apagados al entrar, como en la rodilla
     capas: CAPAS_HOMBRO,
     puntos: 'modelos/hombro-puntos.json',
     piezas: PIEZAS_HOMBRO,
     zonas: ZONAS_HOMBRO,
     vistas: VISTAS_HOMBRO,
-    credito: 'Modelo: Z-Anatomy (CC BY-SA 4.0), derivado de BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japón); recortado y simplificado por PhysiQ, que separó el tendón de la porción larga del bíceps de su vientre. Visor: three.js (MIT).',
+    credito: 'Modelo: Z-Anatomy (CC BY-SA 4.0), derivado de BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japón); recortado y simplificado por PhysiQ, que separó el tendón de la porción larga del bíceps de su vientre y dibujó el cartílago articular de la cabeza humeral y de la glenoides, los cordones lateral y medial del plexo braquial, el tejido subcutáneo y la piel (esquemáticos). Visor: three.js (MIT).',
   },
 };
 
