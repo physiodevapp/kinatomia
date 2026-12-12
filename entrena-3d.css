@@ -319,3 +319,9 @@
 :where(.v3-marco .anat-en) { font-family: var(--v3-f-mono); font-size: .62rem; border: 1px solid var(--v3-border2); border-radius: 4px; padding: 0 3px; color: var(--v3-text3); }
 :where(.v3-marco .enlace-ext) { color: var(--v3-q); font-size: .88rem; font-weight: 600; text-decoration: none; }
 :where(.v3-marco .enlace-ext:hover) { text-decoration: underline; }
+/* Lo que el visor daba por hecho de la página de Entrena (sus reglas generales de button y p): en otra página, los
+   botones tomaban la letra del navegador y los párrafos su margen, y la línea de gestos subía 24 px. Sin peso
+   (:where), así que la página que ya lo tenga, como Entrena, sigue mandando. */
+:where(.v3-marco) :where(button) { font: inherit; color: inherit; cursor: pointer; }
+:where(.v3-marco) :where(button:focus-visible) { outline: 3px solid var(--v3-q); outline-offset: 2px; }
+:where(.v3-marco) :where(p, h1, h2, h3) { margin: 0; }
