@@ -47,7 +47,16 @@ h1 span { font-weight: 400; color: var(--v3-text2, #4a5673); }
 <script type="module">
 import { montarVisor, soporta3d } from './entrena-3d.js';
 import { MOVIMIENTOS_3D } from './data/movimientos3d.js';
+import { MODELOS_3D } from './data/modelo3d.js';
 
+// Región: ?region=hombro abre el hombro (solo explorar: aún no tiene movimiento); sin ella, la rodilla, como siempre.
+const pedida = new URLSearchParams(location.search).get('region');
+const region = pedida && Object.hasOwn(MODELOS_3D, pedida) ? pedida : 'rodilla';
+if (region !== 'rodilla') {
+  const nombre = `${region} ${MODELOS_3D[region].lado}`;
+  document.title = `kinatomia · ${region}`;
+  document.querySelector('h1 span').textContent = `· ${nombre}`;
+}
 const raiz = document.getElementById('visor');
 if (!soporta3d()) {
   raiz.innerHTML = '<p class="error">Este navegador no puede mostrar gráficos 3D (WebGL).</p>';
@@ -56,9 +65,9 @@ if (!soporta3d()) {
     // Lo mismo que «Explorar en 3D» de Entrena, sin lo que es de Entrena: ni «Relacionado» ni enlaces a Kenhub
     // (enlacesPieza vacío), y la línea de gestos solo se recuerda mientras dura la página.
     let ayuda = true;
-    window.visor = await montarVisor(raiz, 'rodilla', {
+    window.visor = await montarVisor(raiz, region, {
       enlacesPieza: () => [], ayuda, alCambiarAyuda: v => { ayuda = v; },
-      movimientos: MOVIMIENTOS_3D.rodilla || [], panel: true, textoMas: '',
+      movimientos: MOVIMIENTOS_3D[region] || [], panel: true, textoMas: '',
     });
   } catch (err) {
     console.error(err);
