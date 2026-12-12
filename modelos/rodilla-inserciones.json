@@ -1,0 +1,92 @@
+{
+ "lca": {
+  "femur": {
+   "centro": [
+    0.00144,
+    -0.05084,
+    -0.04816
+   ],
+   "vertices": 59
+  },
+  "tibia": {
+   "centro": [
+    0.01298,
+    -0.0705,
+    -0.03501
+   ],
+   "vertices": 52
+  }
+ },
+ "lcp": {
+  "femur": {
+   "centro": [
+    0.02037,
+    -0.05352,
+    -0.05
+   ],
+   "vertices": 55
+  },
+  "tibia": {
+   "centro": [
+    0.00484,
+    -0.07634,
+    -0.05651
+   ],
+   "vertices": 72
+  }
+ },
+ "lcm_superficial": {
+  "femur": {
+   "centro": [
+    0.051,
+    -0.04955,
+    -0.03862
+   ],
+   "vertices": 89
+  },
+  "tibia": {
+   "centro": [
+    0.03391,
+    -0.09518,
+    -0.02721
+   ],
+   "vertices": 104
+  }
+ },
+ "lle": {
+  "femur": {
+   "centro": [
+    -0.02781,
+    -0.04439,
+    -0.04896
+   ],
+   "vertices": 12
+  },
+  "perone": {
+   "centro": [
+    -0.03511,
+    -0.09083,
+    -0.04648
+   ],
+   "vertices": 6
+  }
+ },
+ "ligamento_rotuliano": {
+  "rotula": {
+   "centro": [
+    -0.00089,
+    -0.07374,
+    -0.00187
+   ],
+   "zanatomy": "Patellar ligament.or"
+  },
+  "tibia": {
+   "centro": [
+    -9e-05,
+    -0.10674,
+    -0.00451
+   ],
+   "zanatomy": "Patellar ligament.er"
+  }
+ }
+}
