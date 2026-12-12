@@ -68,3 +68,59 @@ def pesos_8bits(ruta):
     with open(ruta, 'wb') as f:
         f.write(struct.pack('<III', 0x46546C67, 2, total)); f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js)
         f.write(struct.pack('<II', len(nuevo), 0x004E4942)); f.write(nuevo)
+
+
+# 5c. Meter bajo la fascia (paso 5c de la rodilla; generalizado por región para el hombro, 2026-12-12). Z-Anatomy
+# dibuja los músculos pegados a la fascia y en algunos puntos por fuera, y a través de la fascia translúcida se ven
+# manchas. Cada vértice de las piezas de `bajo` que queda por fuera de la fascia o a menos de `bajo_mm` por dentro se
+# mueve a `bajo_mm` por dentro, a lo largo de la normal de la fascia (árbol BVH de todas las de `fascias` juntas,
+# buscando hasta `radio`). No se toca la fascia. Lo que cambia por región:
+#   · fuera_de(loc, nf): la normal de la fascia orientada hacia fuera en ese punto, o None para no tocarlo (rodilla:
+#     desde el eje del miembro; hombro: la normal de Z-Anatomy, que ya mira hacia fuera).
+#   · Como en la rodilla, solo se mueve la cara de fuera del músculo (su normal, a menos de 60° de la de la fascia).
+#     Con `tambien_fuera`, también cualquier vértice que ya esté por fuera de la fascia, mire adonde mire (en el
+#     hombro, el músculo envuelve el borde de la fascia en algunos sitios).
+#   · lateral: si se da, no se mueve un vértice que queda más allá del borde de la fascia (no hay fascia que
+#     atravesar): su punto más cercano está en una arista de borde y se aparta de la normal más de `lateral`.
+#   · hueso(p) → bool: si se da, no se mueve un vértice a un punto dentro de un hueso (se cuenta y se devuelve).
+#   · pasadas: vueltas (al moverse, el punto más cercano de la fascia puede ser otro).
+# Devuelve (vértices distintos movidos, [(id, índice) de los que no se movieron por caer en hueso]).
+def en_borde(cara, p):
+    # p está en una arista de borde de la cara
+    from mathutils.geometry import intersect_point_line
+    for e in cara.edges:
+        if not e.is_boundary: continue
+        q, t = intersect_point_line(p, e.verts[0].co, e.verts[1].co)
+        if 0 <= t <= 1 and (q - p).length < 1e-7: return True
+        if min((p - e.verts[0].co).length, (p - e.verts[1].co).length) < 1e-7: return True
+    return False
+
+
+def bajo_fascia(creados, fascias, bajo, fuera_de, bajo_mm=0.0015, radio=0.008, tambien_fuera=False, lateral=None,
+                hueso=None, pasadas=1):
+    from mathutils.bvhtree import BVHTree
+    bmf = bmesh.new()
+    for id_ in fascias: bmf.from_mesh(creados[id_].data)
+    bmf.normal_update(); bmf.faces.ensure_lookup_table()
+    arbol = BVHTree.FromBMesh(bmf)
+    movidos, en_hueso = set(), {}
+    for _ in range(pasadas):
+        for id_ in bajo:
+            me = creados[id_].data
+            for v in me.vertices:
+                loc, nf, cara, d = arbol.find_nearest(v.co, radio)
+                if loc is None: continue
+                fuera = fuera_de(loc, nf)
+                if fuera is None: continue
+                if v.normal.dot(fuera) < 0.5 and not (tambien_fuera and (v.co - loc).dot(fuera) > 0): continue
+                if (v.co - loc).dot(fuera) > -bajo_mm:
+                    if lateral is not None and en_borde(bmf.faces[cara], loc) and \
+                            ((v.co - loc) - fuera * (v.co - loc).dot(fuera)).length > lateral: continue
+                    p = loc - fuera * bajo_mm
+                    if hueso is not None and hueso(p):
+                        if (id_, v.index) not in movidos: en_hueso[(id_, v.index)] = 1
+                        continue
+                    v.co = p; movidos.add((id_, v.index)); en_hueso.pop((id_, v.index), None)
+            me.update()
+    bmf.free()
+    return len(movidos), sorted(en_hueso)
