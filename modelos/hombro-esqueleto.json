@@ -1,6 +1,6 @@
 {
  "nota": "Puntos del esqueleto del hombro, medidos en el modelo (tools/modelo-3d/hombro-esqueleto.mjs); glb: SHA-256 del .glb publicado.",
- "glb": "0641068c414c7b4b6713e4faf449212d1b55c653e33c35a7df0654b6f4330521",
+ "glb": "f4b7aef251d0253499f2bb25fb261e74a5a08c688c8c013abd5f8724a268c31f",
  "radioCabezaMm": 21.8,
  "puntos": {
   "centro_cabeza_humeral": [
@@ -60,7 +60,7 @@
   ]
  },
  "formas": {
-  "huella": "14d422fd51493aae",
+  "huella": "ea33b446d0fcb91e",
   "angulos": {
    "elevacion_plano_escapular": [
     20,
@@ -106,12 +106,15 @@
   },
   "piezas": [
    "arteria_axilar",
+   "arteria_braquial",
    "arteria_circunfleja_humeral_ant",
    "arteria_circunfleja_humeral_post",
    "arteria_subclavia",
+   "arteria_subescapular",
    "arteria_supraescapular",
    "biceps_corto",
    "biceps_largo",
+   "braquial",
    "bursa_acromial_subcutanea",
    "bursa_subacromial",
    "bursa_subdeltoidea",
@@ -135,6 +138,7 @@
    "glenohumeral_superior",
    "infraespinoso",
    "nervio_accesorio",
+   "nervio_cubital",
    "nervio_escapular_dorsal",
    "nervio_musculocutaneo",
    "nervio_pectoral_medial",
@@ -163,6 +167,7 @@
    "triceps_largo",
    "vena_axilar",
    "vena_subclavia",
+   "vena_subescapular",
    "piel",
    "grasa_subcutanea",
    "plexo_cordon_lateral"
