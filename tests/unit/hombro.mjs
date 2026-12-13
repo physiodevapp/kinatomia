@@ -166,9 +166,12 @@ test('hombro: peso del .glb publicado (decisión 10, pendiente del usuario con e
   // docs/hombro/inventario.md); 2,25 MB con el esqueleto y los pesos del paso 3 (2026-12-13; los pesos de la piel
   // virtual, 4 + 4 bytes por vértice de lo que se deforma); 2,85 MB con las formas por ángulo del paso 3b (2026-12-13;
   // 47 piezas × 11 ángulos). Decisión 10 (usuario, 2026-12-13): un solo .glb por ahora, y medir en un móvil modesto cuando
-  // el movimiento esté cerrado. Si crece, que sea a propósito.
+  // el movimiento esté cerrado. Si crece, que sea a propósito. 4,26 MB con la flexión y la abducción coronal (paso 3c,
+  // 2026-12-13; 61 piezas × 35 formas). Decisión 6 del paso 3c: 2,85 MB aceptado; medido en móvil emulado al cerrar las
+  // elevaciones (tools/modelo-3d/medir-carga.mjs: 40 s hasta listo frente a 32 s con 2,85 MB y 26,5 s la rodilla, mediana de 3); si pesa
+  // demasiado, las formas irán aparte: lo decide el usuario (inventario, «Paso 3c»).
   const mb = statSync(join(RAIZ, H.archivo)).size / 1e6;
-  assert.ok(mb < 2.9, `hombro.glb pesa ${mb.toFixed(2)} MB`);
+  assert.ok(mb < 4.3, `hombro.glb pesa ${mb.toFixed(2)} MB`);
 });
 
 // ---------- Paso 2b: lo dibujado (tools/modelo-3d/hombro-dibujadas.mjs) ----------

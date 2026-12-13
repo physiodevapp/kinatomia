@@ -117,6 +117,12 @@ async function pasadaHombro({ nombre, viewport, movil }) {
     await page.evaluate(() => document.querySelector('.visor-3d').movimiento('elevacion_plano_escapular', 120));
     const m1 = await estado();
     comprobar(m1.movimiento?.angulo === 120, 'el deslizador llega a 120°', m1.movimiento?.angulo);
+    // la flexión y la abducción coronal (paso 3c): entran y llegan a 130°
+    for (const id of ['elevacion_flexion', 'elevacion_abduccion']) {
+      await page.evaluate(id => document.querySelector('.visor-3d').movimiento(id, 130), id);
+      const mf = await estado();
+      comprobar(mf.movimiento?.id === id && mf.movimiento.angulo === 130, `${id} entra y llega a 130°`, mf.movimiento && [mf.movimiento.id, mf.movimiento.angulo]);
+    }
     await page.click('.v3-herr [data-v3="movimiento"]');
     const m2 = await estado();
     comprobar(!m2.movimiento, 'un segundo toque sale del movimiento', m2.movimiento);

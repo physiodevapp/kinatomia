@@ -34,7 +34,10 @@ import { posar, rejillaDentro, enRejilla, FASCIAS } from './medir-hombro.mjs';
 import { HUESOS_SEGMENTO, RIGIDAS } from './hombro-esqueleto.mjs';
 
 const { sub, dot, pt, cruz, rejilla, cercaTri, normales } = GEO;
-export const ANGULOS = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
+// Ángulos de las formas de un movimiento: cada 10° desde 20 hasta el final de su rango (paso 3c: la flexión y la abducción
+// coronal llegan a 130°)
+export const angulosFormas = mov => { const r = []; for (let a = 20; a <= mov.rango[1] + 1e-9; a += 10) if (a > mov.rango[0]) r.push(a); return r; };
+export const ANGULOS = angulosFormas({ rango: [14, 120] });   // los de la elevación en el plano de la escápula
 export const MARGEN_HUESO_MM = 0.5, MARGEN_FASCIA_MM = 1.5, ALCANCE_FASCIA_MM = 15, VUELTAS_SUAVE = 6, MINIMO_MM = 0.05;
 const H = MODELOS_3D.hombro, INFO = Object.fromEntries(H.piezas.map(p => [p.id, p]));
 const HUESOS = { humero: ['humero', 'cartilago_humero'], escapula: ['escapula', 'cartilago_glenoides'], clavicula: ['clavicula'], torax: HUESOS_SEGMENTO.torax };
@@ -132,7 +135,7 @@ export function calcular(buffer, { log = console.log } = {}) {
     log(`${e}: fuera = normal ${signo[e] > 0 ? '+' : '−'} (en reposo el rayo da con algo de dentro en ${Math.min(cm, cn)} de ${n} vértices: no se tocan)`); }
   const enHuesoReposo = Object.fromEntries(piel.map(id => { const n = M[id].P.length / 3, r = new Uint8Array(n); for (let i = 0; i < n; i++) for (const h of Object.keys(dentroH)) if (enRejilla(dentroH[h], pt(reposo[id], i)) > 0) { r[i] = 1; break; } return [id, r]; }));
   const formas = {}, informe = [];
-  for (const mov of MOVIMIENTOS_3D.hombro) for (const ang of ANGULOS.filter(a => a > mov.rango[0] && a <= mov.rango[1])) {
+  for (const mov of MOVIMIENTOS_3D.hombro) for (const ang of angulosFormas(mov)) {
     const { P, T } = posar(M, girosHombro(mov, ang, pts)), Q = posadas(P), D = {}, pedido = {}, cuenta = { hueso: 0, env: {} };
     for (const id of piel) { D[id] = new Float64Array(Q[id].length); pedido[id] = []; }
     // 1. fuera del hueso
@@ -173,6 +176,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!entrada || !salida) { console.error('Uso: node tools/modelo-3d/hombro-formas.mjs <entrada.glb> <salida.glb> [--json modelos/hombro-esqueleto.json]'); process.exit(1); }
   const t0 = Date.now(), { L, salida: formas } = calcular(readFileSync(entrada));
   writeFileSync(salida, escribir(L, formas));
-  if (rutaJson) { const j = JSON.parse(readFileSync(rutaJson, 'utf8')); j.formas = { huella: huella(MOVIMIENTOS_3D.hombro), angulos: ANGULOS, piezas: Object.keys(formas) }; writeFileSync(rutaJson, JSON.stringify(j, null, 1) + '\n'); console.log(`${rutaJson}: formas ${j.formas.huella}`); }
+  if (rutaJson) { const j = JSON.parse(readFileSync(rutaJson, 'utf8')); j.formas = { huella: huella(MOVIMIENTOS_3D.hombro), angulos: Object.fromEntries(MOVIMIENTOS_3D.hombro.map(m => [m.id, angulosFormas(m)])), piezas: Object.keys(formas) }; writeFileSync(rutaJson, JSON.stringify(j, null, 1) + '\n'); console.log(`${rutaJson}: formas ${j.formas.huella}`); }
   console.log(`${Object.keys(formas).length} piezas con formas: ${Object.keys(formas).join(', ')} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
