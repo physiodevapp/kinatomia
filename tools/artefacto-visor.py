@@ -36,8 +36,9 @@ LISTA = """<details class="revisar" open>
     <li><b>«Oreja» delante y arriba del cuello:</b> ¿se ve rara o sobra?</li>
     <li><b>Tórax:</b> ¿baja recto bajo las costillas?</li>
     <li><b>Músculos bajo la fascia (capa 3):</b> que no asome ninguno, sobre todo deltoides y brazo; 245 triángulos girados donde el músculo rodea el borde de la fascia.</li>
-    <li><b>Movimiento (paso 3):</b> botón Movimiento → «Elevación en el plano de la escápula», de 14 a 120°. ¿La escápula gira y bascula como esperas (Kai 2016)? Con «Hueso» y capa 9 se ve el ritmo; desde 90° la escápula entra en las costillas (límite conocido).</li>
-    <li><b>Piel y axila al elevar:</b> capa 1 a 90–120°; lo que asoma en la axila es un límite medido.</li>
+    <li><b>Movimiento (pasos 3 y 3b):</b> botón Movimiento → «Elevación en el plano de la escápula», de 14 a 120°. ¿La escápula gira y bascula como esperas (Kai 2016)? Con «Hueso» y capa 9: ya no entra en las costillas (deslizamiento escapulotorácico: la clavícula gira y la escápula se aparta de Kai 2016 hasta 12° desde 90°).</li>
+    <li><b>Cápsula y fascia al elevar (paso 3b):</b> capa 8 (cápsula junto a la glenoides) y capa 3 (menos músculo asomando por la fascia), con las formas por ángulo. El troquíter roza el acromion desde ~75° (límite).</li>
+    <li><b>Piel y axila al elevar:</b> capa 1 a 90–120°; lo que asoma en la axila sigue siendo un límite medido.</li>
   </ol>
   <p>Capas 1–9, cartílago humeral y glenoideo y las 4 zonas nuevas se pueden abrir desde el propio visor. La lista con capturas y casillas está en el artifact «Revisión visor hombro».</p>
 </details>

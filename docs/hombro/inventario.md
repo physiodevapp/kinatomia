@@ -3,8 +3,9 @@
 Estado: **decisiones aceptadas por el usuario** (las 11 de la sección 6, tal cual, 2026-12-12) · paso 2 (exportación)
 hecho, ver «Paso 2: exportación» · paso 2b (lo que Z-Anatomy no trae) hecho, pendiente de revisión del usuario, ver
 «Paso 2b» · paso 2c (los músculos bajo la fascia) hecho, ver «Paso 2c» · paso 3 (el movimiento: criterio, herramienta,
-esqueleto, pesos y la elevación en el plano de la escápula) hecho en parte, pendiente de revisión del usuario, ver
-«Paso 3» al final · 2026-12-13
+esqueleto, pesos y la elevación en el plano de la escápula) hecho en parte, ver «Paso 3» · paso 3b (decisiones del usuario
+del 2026-12-13: deslizamiento escapulotorácico, rotación axial de Kolz 2021, formas por ángulo, nueva regla «pieza honda»)
+hecho, pendiente de revisión del usuario, ver «Paso 3b» al final · 2026-12-13
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -1289,3 +1290,175 @@ por el mismo camino (la rama nueva solo se toma con `hombro`), y las unitarias y
    normalizada respecto a una postura de referencia, no en mm absolutos (los huesos no son los suyos). Antes de usarlo,
    comprobar la licencia del modelo (SimTK; en el paso 3 no se pudo leer: la red de la sesión no llega a simtk.org) y, con
    la decisión 9, que su cinemática no sustituya a la in vivo. Sin cifras todavía.
+
+## Paso 3b: la elevación arreglada (2026-12-13; pendiente de revisión del usuario)
+
+### Decisiones del usuario (2026-12-13), sobre los pendientes del paso 3
+
+1. **Cifras de la flexión y la abducción:** los datos crudos in vivo de Kolz 2021 desde Zenodo (la red de la sesión ya
+   permite zenodo.org), comprobando antes la licencia del depósito y citándolo.
+2. **La escápula en el tórax desde 90°:** atacarla ya, con un deslizamiento escapulotorácico (la restricción
+   escapulotorácica, punto 4 de la sección 5.3).
+3. **«Pieza honda a la vista»:** contar solo las capas 7–9 (la capa 6 se destapa de verdad al elevar). Cambia la regla, no
+   se suben umbrales.
+4. **Peso (decisión 10):** un solo `.glb` por ahora; medir en un móvil modesto cuando el movimiento esté cerrado.
+5. **Orden:** primero arreglar la elevación (escápula en el tórax, cápsula en la escápula, axila y dorsal ancho asomando
+   por la fascia y la piel) y luego, si da, flexión y abducción con Kolz. Las rotaciones, después, en otro paso.
+
+Reglas que siguen valiendo: el criterio se mide antes y después de cada arreglo; ningún tope se sube; ninguna cifra clínica
+o cinemática sin fuente leída (lo que calcula el modelo va rotulado así); la rodilla no cambia.
+
+### Kolz 2021 en Zenodo: lo que hay (y lo que no)
+
+La búsqueda, la descarga y la lectura las hizo un subagente; el cálculo que se usa lo rehíce yo con
+`tools/modelo-3d/kolz2021-axial.py` (da las mismas cifras).
+
+- **Depósito:** Kolz CW, Sulkar HS, Aliaj K, Tashjian RZ, Chalmers PN, Qiu Y, Zhang Y, Foreman KB, Anderson AE, Henninger HB,
+  «Age-related humerothoracic, scapulothoracic, and glenohumeral kinematics during elevation and rotation motions», Zenodo,
+  doi 10.5281/zenodo.4289456 (2020-11-25), citado en la declaración de datos del artículo (PMC7924070). **Licencia: CC BY
+  4.0** (campo `license` del registro: `cc-by-4.0`). Atribución en `modelos/LICENCIA.txt`; los datos no se copian al repo.
+- **Contenido:** 20 sujetos sanos, hombro derecho (10 de 22–33 años y 10 de 47–66), un ensayo por actividad; por fotograma,
+  posición y cuaternión de la escápula y el húmero, y sus puntos óseos. Actividades: **abducción en el plano de la escápula**
+  (SA), reposo y rotaciones con el brazo abajo. **No hay flexión, ni abducción coronal, ni clavícula.**
+- **Consecuencia para la decisión 1:** con Kolz no se pueden hacer la flexión ni la abducción coronal. Siguen pendientes
+  (abajo, decisión para el usuario).
+- **Lo que sí se usa:** la **rotación axial humerotorácica** en SA, que faltaba en el paso 3 («sin cifra propia»): tercer
+  ángulo de X-Z'-Y'' (la secuencia del artículo, Fig. 2), externa +, media de los 20 sujetos en la fase de subida a cada 10°
+  de elevación (ISB) de 30 a 120° (los 20 cubren de 30 a 140°): 18,4 · 22,4 · 26,6 · 31,7 · 36,9 · 41,4 · 45,5 · 49,4 ·
+  53,9 · 58,9° (DE 11–14°).
+- **Lo que no dicen ni el artículo ni el README** (inferido y comprobado con los datos): el marco de los cuaterniones (x
+  medial, y arriba, z delante). Con él, el húmero en reposo queda alineado con el tórax, la elevación de reposo sale 14° y la
+  rotación externa crece al elevar, como dice el texto. Su escápula usa el centro de la glenoides, no el ángulo acromial: no
+  es la de la ISB, y por eso **no** se usa en lugar de Kai 2016 (solo se compara).
+
+### Arreglo 1: el deslizamiento escapulotorácico (`tools/modelo-3d/hombro-contacto.mjs`)
+
+**Por qué no bastaba la clavícula** (medido con la holgura de `hombro-contacto.mjs`, barriendo giros): con el ritmo de Kai 2016 sobre los
+huesos de este sujeto, el borde medial de la escápula entra en las costillas 5–7. Ningún giro de la clavícula hacia atrás y
+arriba de hasta 60° la saca desde 90°; solo una **protracción** de 35–50°, contraria a lo que se describe in vivo. Hay que
+tocar también la escápula.
+
+**Qué es:** una cinemática inversa con contacto (como la de OpenSim con su elipsoide, pero contra las costillas del modelo).
+En cada ángulo de la tabla de Kai 2016 se busca la postura **más cercana a la de la fuente** con la que la escápula queda a 2
+mm o más de los huesos del tórax, la clavícula no se acerca a ellos más que en reposo (ni a menos de 2 mm) y la
+acromioclavicular no se mete una en otra. Variables: el giro de la clavícula (retracción, elevación y **rotación posterior**,
+solo en su sentido, ≥ 0), el desvío de la escápula respecto a Kai 2016 (rotación interna, superior y basculación) y la
+separación de la acromioclavicular a lo largo de la clavícula (la menor que basta). Coste: cuadrados del desvío de la
+escápula + 0,1 × los de la clavícula + 10 × los de la separación (mm) + 0,2 × el cambio respecto al ángulo anterior (para que
+no salte). Es decir: la fuente manda y lo que no tiene fuente (la clavícula) se mueve antes. Búsqueda por patrones (de 8 a
+0,25°) desde varios arranques. Todo es **cifra del modelo**, rotulada en `hombro.deslizamiento` (data/movimientos3d.js).
+
+| Elevación (°) | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 120 |
+|---|---|---|---|---|---|---|---|---|---|
+| Clavícula: retracción · elevación · rotación posterior | 1 · 0 · 0,5 | 0,25 · 0,5 · 4,5 | 3,5 · 3,25 · 5,75 | 6,5 · 5,5 · 13,5 | 7,5 · 7,75 · 15,25 | 0 · 6,75 · 10,25 | 0 · 7,75 · 22 | 0 · 4,75 · 24 | 0 · 3,25 · 29,75 |
+| Escápula, desvío de Kai 2016: rot. interna · rot. superior · basc. posterior | 0,75 · 0 · 0 | 4 · 0 · 0 | 0,75 · 0 · −1,75 | 0 · −0,5 · −2 | 0 · 0 · −4 | 5 · 4,75 · −5,25 | 5 · 10,25 · −3,25 | 5 · 10,25 · −3,25 | 4,5 · 10,25 · −3 |
+| Separación de la acromioclavicular (mm) | 0 | 0,1 | 0,6 | 0,2 | 0,8 | 1,9 | 1,5 | 2 | 1,5 |
+
+(De 14 a 30°, casi nada: 1,5° de retracción y 0,3 mm a 20°.) **Lo que cuesta:** desde 90° la escápula se aparta de Kai 2016
+hasta 12° del todo (sobre todo +10° de rotación superior y 5° de rotación interna, y 3–5° menos de basculación posterior); la
+retracción de la clavícula vuelve a 0 desde 90° (sube la elevación y la rotación posterior). La separación de la
+acromioclavicular (hasta 2 mm) no se ve. Es un arreglo del modelo, no del ritmo: con otro sujeto (otros huesos) saldría otro.
+
+**Medido:** escápula–tórax 22,3 → **0 cm²** a 120° (3,9 → 0 a 90°) y clavícula–escápula 1,9 → **0**; entre dos ángulos de la
+tabla (interpolado) nada entra (holgura ≥ 0 cada 5°, la prueba lo vigila). `--comprobar` verifica que la tabla de los datos es
+la calculada.
+
+### La rotación axial del húmero (Kolz 2021)
+
+El motor ya giraba el húmero alrededor de un eje fijo; ese giro plano produce por sí solo casi la misma rotación axial
+X-Z'-Y'' que mide Kolz 2021 (≈ 40° de 30 a 120°). Ahora el motor (`axialHumero()` en `lib/movimiento3d.js`) añade lo justo para
+que el cambio desde 30° sea el de la tabla: −1,8 a +2,2°. **No despeja el troquíter**, que roza el acromion desde ~75° (abajo):
+haría falta 30–40° más de rotación externa, que la fuente no da. Queda como límite medido (la traslación de la cabeza, fase
+iv, es la otra explicación posible; sin fuente).
+
+### Arreglo 2: formas por ángulo (`tools/modelo-3d/hombro-formas.mjs`; la lección 7 de la rodilla)
+
+Cada 10° de 20 a 120°, con la pose del motor y la piel lineal del `.glb`, se calcula un desplazamiento por vértice que se
+suma en reposo (antes de la piel lineal, como las formas de `envolventes.mjs`); el visor mezcla las dos más cercanas:
+
+1. **Fuera del hueso:** cada vértice de una pieza con piel que entra en un hueso (y en reposo no estaba dentro) sale a su
+   superficie + 0,5 mm. Es lo que arregla la cápsula glenohumeral junto a la glenoides, las bursas subacromial y
+   subdeltoidea y el deltoides y el supraespinoso en el acromion.
+2. **Bajo la fascia:** las cuatro fascias de la capa 3 salen por encima de los músculos y tendones que asoman (rayo por su
+   normal hasta 15 mm, 1,5 mm de margen, la cifra del paso 2c); lo que ya asomaba en reposo no cuenta.
+3. Cada desplazamiento se reparte a los vecinos (6 vueltas, sin bajar de lo pedido) para que no haya picos.
+
+47 piezas llevan formas (11 cada una, «elevacion_plano_escapular_<ángulo>»). Lo que **no** funcionó, probado y medido:
+empujar la piel y el subcutáneo hacia fuera por su normal (en la axila sus triángulos se dan la vuelta y la normal apunta
+hacia dentro: el doble de triángulos vueltos y lo de la piel igual) y meter lo de dentro bajo la piel (en el pliegue, el
+vértice de piel más cercano es el del otro lado: devolvía la cápsula al hueso). Pesos de «puente» para la cápsula (por
+distancia relativa a escápula y húmero) tampoco: el fallo era geométrico, no de pesos.
+
+**La axila sigue igual** (el dorsal ancho por la piel, 2 290 mm² a 120°, y el subcutáneo): es un pliegue piel con piel que ni
+la piel lineal ni estas formas hacen. Pide simular el contacto de los blandos (Blender) o esculpir la forma a mano; lo dejo
+como límite y decisión.
+
+### Criterio: antes (paso 3, PR #7) → después (paso 3b)
+
+Medido con `medir-hombro.mjs --visor` (pose de la herramienta = visor real: 0 mm en 803 vértices a 120°, con las formas). La
+regla «pieza honda» ya es la nueva (capas 7–9); la de antes (5–9) sigue en la tabla, sin tope, para comparar.
+
+| Regla (tope) | 30° | 60° | 90° | 120° |
+|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 → 0 | 0,51 → **0** | 3,94 → **1,14** ✗ | 22,26 → **2,18** ✗ |
+| … de ello, escápula–tórax · clavícula–escápula | 0 | 0 · 0,51 → 0 · 0 | 3,94 · 1,61 → **0 · 0** | 22,26 · 1,87 → **0 · 0** |
+| … de ello, húmero–escápula (troquíter–acromion; ya estaba) | 0 | 0 | 1,43 → 1,14 | 2,11 → 2,18 |
+| Cabeza separada de la glenoides, mm (1) | 0,54 | 0,33 → 0,29 | 0,05 | 0 |
+| Cápsula/ligamento en hueso, vértices (6) | 17 ✗ | 45 → **15** ✗ | 97 → **11** ✗ | 144 → **17** ✗ |
+| … mm (2) | 4 → **2** | 4 → 3 ✗ | 5 → 3 ✗ | 6 → 4 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 94,5 → **83,3** | 236 → 241 ✗ | 594 → **317** ✗ | 785 → **347** ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 568 → **383** ✗ | 2 218 → **1 028** ✗ | 5 249 → **1 559** ✗ | 7 563 → **2 488** ✗ |
+| Pieza honda (capas 7–9) a la vista, mm² (85) | 74 → 74 | 158 → 169 ✗ | 232 → 218 ✗ | 329 → 288 ✗ |
+| … la regla de antes (capas 5–9), sin tope | 983 → 961 | 2 185 → 2 250 | 3 215 → 3 629 | 4 140 → 4 358 |
+| Cara de dentro a la vista, mm² (5; 30) | 18 ✗ | 43 ✗ | 119 → 162 ✗ | 554 → 529 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 515 → **194** ✗ | 848 → 810 ✗ | 1 836 → 1 944 ✗ | 2 313 → 2 291 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 19 ✗ | 95 → **66** ✗ | 145 → **88** | 182 → **423** ✗ |
+| «Pegado al hueso», % (8) | 0,82 | 0,82 | 0,82 | 0,82 |
+| Pose de la herramienta = visor, mm (0,05) | 0 | 0 | 0 | 0 |
+
+Entre ángulos (45, 75, 105 y 115°, con las formas interpoladas): lo mismo, sin picos (escápula–tórax 0; troquíter 0,13 cm² a
+75°, 1,7 a 105° y 2,1 a 115°).
+
+**El criterio sigue sin cumplirse** y no se ha subido ningún tope. Lo que queda, por orden:
+
+- **Troquíter bajo el acromion** desde ~75° (hasta 2,2 cm²): ni la rotación axial de Kolz ni el deslizamiento lo quitan.
+- **La axila:** el dorsal ancho por la piel y el subcutáneo; y los triángulos vueltos de la piel a 120° (182 → 423: suben por
+  las formas de «fuera del hueso» de la piel, que la sacan del húmero donde se metía hasta 9 mm).
+- **Lo que asoma por la fascia** baja a un tercio, pero sigue por encima: sobre todo el dorsal ancho por la fascia braquial en
+  la axila y el pectoral mayor clavicular.
+- **Cápsula y ligamentos en el hueso:** 11–17 vértices, 3–4 mm; el peor ya es el **rodete** contra la cabeza (rígido con la
+  escápula: las formas no lo tocan) y el disco acromioclavicular.
+- **Cara de dentro:** el dorsal ancho, retorcido en la axila (la misma causa que la piel).
+
+### Datos, visor, pruebas, peso y la rodilla
+
+- `data/movimientos3d.js`: `hombro.deslizamiento` (sustituye a `contacto`) y `hombro.rotacionAxial` (Kolz 2021);
+  `data/referencias.js`: Kolz 2021 da ahora una cifra al motor; `modelos/LICENCIA.txt`: atribución de los datos (CC BY 4.0).
+- Motor: `deslizamientoHombro()`, `COLUMNAS_DESLIZAMIENTO`, `axialHumero()` y la separación de la acromioclavicular en
+  `transformacionesHombro()` (la opción para medir `clavicula` pasa a ser `deslizamiento`). Visor: mezcla las formas del
+  hombro al mover (`docs/modelo-y-visor.md`, «Hombro, paso 3b»). `lib/modelo3d.js`: `pesosFormasHombro()`.
+- Criterio: `hondoPieza` cuenta las capas 7–9 (decisión 3); la de antes, `hondo59Pieza`, sin tope. Ningún tope cambia.
+- Herramientas nuevas: `hombro-formas.mjs` (en el exportador, tras el esqueleto; con `--json` escribe su huella en
+  `modelos/hombro-esqueleto.json`), `kolz2021-axial.py`, `capturas-hombro.mjs` (capturas del visor real para la revisión).
+  `medir-hombro.mjs` aplica las formas (`--sin-formas` para el antes) y `--sin-contacto` quita el deslizamiento.
+- Pruebas (`tests/unit/hombro-movimiento.mjs`): el deslizamiento (holgura en cada ángulo de la tabla y nada dentro cada 5°,
+  acromioclavicular, desvío acotado), la rotación axial frente a la tabla, la acromioclavicular separada lo que dice la
+  tabla, la escápula = Kai 2016 + desvío, y las formas hechas con el movimiento de ahora (huella).
+- **`hombro.glb`: 2,85 MB** (antes 2,25): las formas. Un solo `.glb` (decisión 4); la medida en un móvil modesto, al cerrar el
+  movimiento. La prueba avisa desde 2,9 MB.
+- **La rodilla no cambia:** `rodilla.glb` y sus JSON sin tocar (`git diff` vacío); el motor de la rodilla va por el mismo
+  camino; el visor solo mezcla formas de hombro en mallas cuyos nombres de forma no son los de la rodilla; las unitarias (90)
+  y el smoke de la rodilla pasan.
+
+### Pendiente y decisiones para el usuario
+
+1. **Flexión y abducción coronal:** Kolz 2021 en Zenodo no las trae. Opciones: permitir Europe PMC (`ebi.ac.uk`) para leer
+   Ludewig 2009 entero o el suplemento de Lawrence 2014; otro depósito de datos crudos (por buscar); o leer las figuras de
+   Ludewig 2009 (cifra leída de una figura, rotulada así).
+2. **¿Se acepta el desvío de Kai 2016 del deslizamiento** (hasta 12° desde 90°, sobre todo rotación superior) como precio de
+   que la escápula no entre en el tórax de este sujeto? Alternativa: limitar el rango con fuente a 80° (lección 11: no se
+   recorta para tapar; lo decides tú).
+3. **El troquíter bajo el acromion:** ¿límite aceptado hasta tener fuente de la traslación de la cabeza (fase iv)?
+4. **La axila:** ¿simular el contacto piel con piel en Blender (horneado en formas por ángulo) o aceptar el límite por ahora?
+5. **Kolz 2021 para ampliar el plano de la escápula hasta 140°** (sus 20 sujetos llegan): la escápula seguiría siendo de Kai
+   2016 hasta 120°; más allá haría falta otra fuente de la escápula o usar la de Kolz (que no es ISB).

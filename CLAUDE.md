@@ -10,7 +10,8 @@ módulos ES, three.js copiado en `lib/vendor/three/` y un modelo `.glb` derivado
 rotaciones, deslizamiento de la rótula), 9 de ellos también con la rodilla lesionada. Cada cifra del movimiento lleva
 su fuente en el registro (`data/referencias.js`). En camino, el hombro derecho: exportado y abierto para explorar
 (`index.html?region=hombro`, 151 piezas: 145 de Z-Anatomy y 6 dibujadas; desde el paso 3, con la elevación en el plano de la
-escápula de 14 a 120° y su ritmo escapulohumeral in vivo (Kai 2016); `docs/hombro/inventario.md`).
+escápula de 14 a 120° y su ritmo escapulohumeral in vivo (Kai 2016); desde el 3b, con el deslizamiento escapulotorácico, la
+rotación axial del húmero de Kolz 2021 y formas por ángulo; `docs/hombro/inventario.md`).
 
 Viene de «Entrena 3D» de physiq-assessment (trasladado de **physiq-assessment@4209bcc**, 2026-12-12; paso (a) de la
 migración). Entrena lo usará desde aquí (paso (b)) y el registro de referencias de lo 3D se irá de PhysiQ (paso (c)).
@@ -30,13 +31,13 @@ Mientras tanto, el código del visor se mantiene **igual que en Entrena** salvo 
 | `data/modelo3d.js` | Los modelos (`rodilla`, `hombro`): piezas (id = nombre de malla del `.glb`), capas (las de la rodilla, `CAPAS_3D`, o las del modelo, `capas`), sistemas, zonas, vistas, envolventes y crédito. `idsModelo(region)`: el contrato de ids. |
 | `data/movimientos3d.js` | Movimientos y tests, con su fuente, marcas, lesión y freno secundario. |
 | `data/referencias.js` | Registro de las referencias que citan los dos archivos de datos. |
-| `modelos/` | `rodilla.glb` y sus JSON (puntos, inserciones, pliegue, cruzados, colateral, meniscos), `hombro.glb`, `hombro-puntos.json` y `hombro-esqueleto.json` (puntos del esqueleto, con el SHA del `.glb`), y `LICENCIA.txt` (CC BY-SA 4.0). |
+| `modelos/` | `rodilla.glb` y sus JSON (puntos, inserciones, pliegue, cruzados, colateral, meniscos), `hombro.glb`, `hombro-puntos.json` y `hombro-esqueleto.json` (puntos del esqueleto y huella de las formas, con el SHA del `.glb`), y `LICENCIA.txt` (CC BY-SA 4.0). |
 | `lib/vendor/three/` | three.js 0.186.1 y el decodificador meshopt, sin cambios salvo la importación de `three` (ver su `LEEME.md`). |
-| `tools/modelo-3d/` | Exportador (Blender: `exportar.py`, la rodilla y el despacho por región; `exportar_hombro.py`, que llama a `hombro-dibujadas.mjs` para la piel, el subcutáneo, el cartílago, los cordones y las zonas sin rótulo, y a `hombro-esqueleto.mjs` para el esqueleto y los pesos; lo común en `exportar_comun.py`) y herramientas que regeneran el modelo y sus JSON; las que miden abren `index.html` en Playwright. Del hombro: `medir-hombro.mjs` (la medición), `criterio-hombro.mjs` (el «suficientemente bueno») y `hombro-contacto.mjs` (el giro de la clavícula por contacto). |
+| `tools/modelo-3d/` | Exportador (Blender: `exportar.py`, la rodilla y el despacho por región; `exportar_hombro.py`, que llama a `hombro-dibujadas.mjs` para la piel, el subcutáneo, el cartílago, los cordones y las zonas sin rótulo, y a `hombro-esqueleto.mjs` para el esqueleto y los pesos; lo común en `exportar_comun.py`) y herramientas que regeneran el modelo y sus JSON; las que miden abren `index.html` en Playwright. Del hombro: `medir-hombro.mjs` (la medición), `criterio-hombro.mjs` (el «suficientemente bueno»), `hombro-contacto.mjs` (el deslizamiento escapulotorácico), `hombro-formas.mjs` (formas por ángulo), `kolz2021-axial.py` (la rotación axial de los datos de Kolz 2021) y `capturas-hombro.mjs` (capturas del visor real). |
 | `tests/` | Pruebas (abajo), `dom-shim.mjs` (DOM mínimo para Node), `servidor.mjs` (servidor estático), `comparar-entrena.mjs`, `fixtures/ids-modelo3d.json`. |
 | `docs/modelo-y-visor.md` | Historia y decisiones del modelo, el motor y el visor (antes `docs/entrena-3d.md`). |
 | `docs/medicion-flexion.md` | Medición de la flexión y criterio de cierre de la rodilla (antes `docs/entrena-3d-medicion-flexion.md`). |
-| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b), los músculos bajo la fascia (paso 2c) y el movimiento (paso 3: criterio, herramienta, esqueleto, pesos y la primera elevación). |
+| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b), los músculos bajo la fascia (paso 2c), el movimiento (paso 3: criterio, herramienta, esqueleto, pesos y la primera elevación) y sus arreglos (paso 3b: deslizamiento, Kolz 2021, formas). |
 
 Todo lo que el visor carga (el `.glb`, los JSON, `LICENCIA.txt`, su CSS) se resuelve respecto a su propio módulo
 (`RAIZ = new URL('./', import.meta.url)`), así que funciona igual copiado en otra carpeta (`vendor/kinatomia/`).
@@ -80,10 +81,15 @@ venv/bin/python tools/modelo-3d/exportar.py <Startup.blend> . hombro   # el homb
 JSON derivados todavía (no se mueve). Para rehacer solo lo dibujado del hombro sin Blender (paso 2b; quita lo que ya hubiera):
 `descomprimir.mjs modelos/hombro.glb <tmp>` → `node tools/modelo-3d/hombro-dibujadas.mjs <tmp> <tmp2> --puntos
 modelos/hombro-puntos.json` → `hombro-esqueleto.mjs <tmp2> <tmp3> --json modelos/hombro-esqueleto.json` →
-`comprimir.mjs <tmp3> modelos/hombro.glb` → `hombro-esqueleto.mjs --sellar modelos/hombro.glb modelos/hombro-esqueleto.json`
+`hombro-formas.mjs <tmp3> <tmp4> --json modelos/hombro-esqueleto.json` → `comprimir.mjs <tmp4> modelos/hombro.glb` → `hombro-esqueleto.mjs --sellar modelos/hombro.glb modelos/hombro-esqueleto.json`
 (dibujadas.mjs necesita el `.glb` sin esqueleto: el del paso 2c). Tras cambiar el `.glb` del hombro o su movimiento:
 `node tools/modelo-3d/hombro-contacto.mjs --comprobar` y `node tools/modelo-3d/medir-hombro.mjs --salida <carpeta fuera
-del repo> --visor` (el criterio, `docs/hombro/inventario.md`, «Paso 3»).
+del repo> --visor` (el criterio, `docs/hombro/inventario.md`, «Paso 3» y «Paso 3b»). Si cambia el movimiento del hombro,
+rehaz también sus formas por ángulo (una prueba compara su huella): `descomprimir.mjs modelos/hombro.glb <tmp>` (o el `.glb`
+sin comprimir que sale de `hombro-esqueleto.mjs`) → `node tools/modelo-3d/hombro-formas.mjs <tmp> <tmp2> --json
+modelos/hombro-esqueleto.json` → `comprimir.mjs <tmp2> modelos/hombro.glb` → `hombro-esqueleto.mjs --sellar …` (si el `.glb`
+de partida ya tenía formas, parte del de antes de ellas). El orden en el movimiento: primero `hombro-contacto.mjs` (la tabla
+del deslizamiento), luego las formas.
 
 El exportador escribe `modelos/rodilla.glb`, `rodilla-puntos.json` y `rodilla-inserciones.json` y llama a
 `ajustes.mjs`, `cartilago.mjs`, `envolventes.mjs`, `vasos-huecos.mjs` y `comprimir.mjs`. Los JSON que dependen del
@@ -121,7 +127,9 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
   las fascias de la capa 3 ni más dentro de un hueso que antes.
 - `tests/unit/hombro-movimiento.mjs`: el movimiento del hombro (paso 3): puntos del esqueleto con el SHA del `.glb`,
   esqueleto y piel virtual (rígidas, pesos que suman 1 y en su cadena), la elevación frente a Kai 2016 (cadena unida,
-  elevación pedida, escápula como en la tabla), el contacto escapulotorácico y los topes del criterio (no se suben).
+  elevación pedida, escápula como en la tabla más el desvío del deslizamiento), el deslizamiento escapulotorácico, la
+  rotación axial frente a Kolz 2021, las formas por ángulo hechas con el movimiento de ahora y los topes del criterio (no se
+  suben).
 - `tests/unit/referencias.mjs`: toda cita «Autor Año» de los datos tiene entrada en el registro y toda entrada se cita.
 - El runner es síncrono: el cuerpo de un `test()` nunca es `async` (pasaría sin comprobar nada).
 - La CI (`.github/workflows/tests.yml`) corre unitarias y smoke en cada PR.
@@ -132,7 +140,7 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
 
 Código MIT (`LICENSE`); `modelos/` CC BY-SA 4.0 (obra derivada de Z-Anatomy y BodyParts3D, `modelos/LICENCIA.txt`);
 three.js y meshopt MIT; las cifras de la rótula de Rajagopal 2016 (OpenSim), MIT con su aviso en
-`modelos/LICENCIA.txt`. Nada de piezas con licencia no comercial de Z-Anatomy (lo comprueba una prueba).
+`modelos/LICENCIA.txt`. Nada de piezas con licencia no comercial de Z-Anatomy (lo comprueba una prueba). La rotación axial del húmero sale de los datos de Kolz 2021 (Zenodo, CC BY 4.0), con su atribución en `modelos/LICENCIA.txt`.
 
 ## Convenciones
 

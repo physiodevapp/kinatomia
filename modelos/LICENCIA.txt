@@ -136,3 +136,16 @@ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE A
 EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
 THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Cifras de movimiento de los datos de Kolz 2021 (Zenodo, CC BY 4.0)
+
+La rotación axial del húmero de la «Elevación en el plano de la escápula» del hombro (`data/movimientos3d.js`,
+`hombro.rotacionAxial`) es la media, calculada aquí (`tools/modelo-3d/kolz2021-axial.py`), de los datos por sujeto de:
+
+Kolz CW, Sulkar HS, Aliaj K, Tashjian RZ, Chalmers PN, Qiu Y, Zhang Y, Foreman KB, Anderson AE, Henninger HB.
+«Age-related humerothoracic, scapulothoracic, and glenohumeral kinematics during elevation and rotation motions».
+Zenodo, 2020. doi:10.5281/zenodo.4289456. Licencia Creative Commons Attribution 4.0 International (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/. Datos del artículo Kolz y cols., J Biomech 2021;117:110266.
+Cambios: de los cuaterniones de 20 sujetos se calcula la rotación axial humerotorácica (X-Z'-Y'') en la fase de subida
+de la abducción en el plano de la escápula, interpolada a cada 10° de elevación y promediada. Los datos no se copian
+en este repositorio.

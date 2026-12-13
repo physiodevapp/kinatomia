@@ -20,13 +20,15 @@ export const CRITERIO = {
   ligamentoEnHuesoMm: { que: 'Cápsula, ligamento, rodete o disco dentro de un hueso: mm, la peor pieza', topes: [[120, 2]] },
   fasciaPieza: { que: 'Vista de entrada: una pieza por delante de su fascia, en una vista (mm²)', topes: [[90, 90], [120, 280]] },
   fasciaTotal: { que: 'Vista de entrada: todo lo que asoma por la fascia, sumadas las 12 vistas (mm²)', topes: [[30, 130], [60, 690], [90, 850], [120, 1270]] },
-  hondoPieza: { que: 'Vista de entrada: una pieza de las capas 5–9 como lo primero que se ve, nueva, en una vista (mm²)', topes: [[120, 85]] },
+  // Decisión del usuario (2026-12-13): en el hombro cuentan solo las capas 7–9. Al separar el brazo se destapa de verdad la
+  // pared del tórax (serrato, fascia clavipectoral, capa 6) y las bursas de la capa 5: eso no es un fallo. Cambia la regla,
+  // no el tope.
+  hondoPieza: { que: 'Vista de entrada: una pieza de las capas 7–9 como lo primero que se ve, nueva, en una vista (mm²)', topes: [[120, 85]] },
   caraDentro: { que: 'Vista de entrada: cara de dentro de una pieza cerrada a la vista, nueva, en una vista (mm²)', topes: [[90, 5], [120, 30]] },
   pielDestapada: { que: 'Con piel: se ve otra cosa a través de la piel, nueva, en una vista (mm²)', topes: [[60, 2], [90, 10], [120, 35]] },
   pielVueltos: { que: 'Piel: triángulos dados la vuelta', topes: [[45, 5], [60, 35], [90, 180], [120, 290]] },
-  // Sin tope (solo informa; propuesta al usuario, inventario «Paso 3»): en el hombro, al separar el brazo se destapa de verdad
-  // la pared del tórax (serrato, fascia clavipectoral, capa 6), así que hondoPieza mide también eso. Esto cuenta solo 7–9.
-  hondo79Pieza: { que: 'Vista de entrada: una pieza de las capas 7–9 como lo primero que se ve, nueva, en una vista (mm²; sin tope, solo informa)', topes: [] },
+  // Sin tope (solo informa): la regla de antes, con las capas 5–9 (la de la rodilla)
+  hondo59Pieza: { que: 'Vista de entrada: una pieza de las capas 5–9 como lo primero que se ve, nueva, en una vista (mm²; sin tope, solo informa; la regla de la rodilla)', topes: [] },
   pegadoAlHueso: { que: '«Pegado al hueso»: % de vértices con piel a menos de 2 mm de un hueso con menos de 0,8 de peso en él', topes: [[180, 8]] },
   poseVisor: { que: 'La pose de la herramienta y la del visor real: mayor diferencia de un vértice (mm)', topes: [[180, 0.05]] },
 };
@@ -44,7 +46,7 @@ export function indicadores(m) {
     let total = 0;
     for (const [vista, v] of Object.entries(p.vistas)) {
       for (const [id, mm2] of Object.entries(v.asomaFascia)) { peor('fasciaPieza', k, a, mm2, `${id}, ${vista}`); total += mm2; }
-      for (const [id, mm2] of Object.entries(v.hondo)) { peor('hondoPieza', k, a, mm2, `${id}, ${vista}`); if ((m.capas?.[id] ?? 9) >= 7) peor('hondo79Pieza', k, a, mm2, `${id}, ${vista}`); }
+      for (const [id, mm2] of Object.entries(v.hondo)) { peor('hondo59Pieza', k, a, mm2, `${id}, ${vista}`); if ((m.capas?.[id] ?? 9) >= 7) peor('hondoPieza', k, a, mm2, `${id}, ${vista}`); }
       for (const [id, mm2] of Object.entries(v.caraDentro)) peor('caraDentro', k, a, mm2, `${id}, ${vista}`);
       for (const [id, mm2] of Object.entries(v.piel)) peor('pielDestapada', k, a, mm2, `${id}, ${vista}`);
     }

@@ -11,7 +11,8 @@
 //        [--paso 1.5]   tamaño del píxel de las vistas, en mm
 //        [--visor]      comprueba en el visor real (Chromium, Playwright) que su pose es la de aquí
 //        [--criterio]   sale con 2 si no se cumple el criterio (tools/modelo-3d/criterio-hombro.mjs)
-//        [--sin-contacto]  sin el giro de la clavícula de `hombro.contacto` (el «antes» del arreglo 1 del paso 3)
+//        [--sin-contacto]  sin el deslizamiento escapulotorácico de `hombro.deslizamiento` (el «antes» del paso 3b)
+//        [--sin-formas]    sin las formas por ángulo del .glb (hombro-formas.mjs)
 //
 // La pose sale del mismo motor que usa el visor (girosHombro de lib/movimiento3d.js, lección 9 de la rodilla) y la
 // piel lineal se aplica aquí con los pesos del .glb publicado, igual que la tarjeta gráfica; --visor lo comprueba
@@ -33,6 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { MODELOS_3D } from '../../data/modelo3d.js';
 import { MOVIMIENTOS_3D } from '../../data/movimientos3d.js';
 import { girosHombro, aplicarGiros, segmentosHombro, INTERMEDIOS_HOMBRO } from '../../lib/movimiento3d.js';
+import { pesosFormasHombro } from '../../lib/modelo3d.js';
 import { descomprimir } from './descomprimir.mjs';
 import { GEO } from './cartilago.mjs';
 import { HUESOS_SEGMENTO } from './hombro-esqueleto.mjs';
@@ -61,7 +63,9 @@ export async function cargarModelo(ruta = path.join(RAIZ, H.archivo)) {
   J.nodes.forEach((n, i) => { if (n.mesh === undefined) return; if (n.translation || n.rotation || n.scale || n.matrix) throw new Error(`${n.name}: nodo con transformación`);
     const pr = J.meshes[n.mesh].primitives[0], g = { P: acc(pr.attributes.POSITION), idx: Uint32Array.from(acc(pr.indices)) };
     if (pr.attributes.JOINTS_0 !== undefined) { const jj = acc(pr.attributes.JOINTS_0); g.J = Uint8Array.from(jj, x => x); g.W = acc(pr.attributes.WEIGHTS_0); g.segs = segs; }
+    // formas por ángulo (hombro-formas.mjs): se suman en reposo, antes de la piel, como en el visor
     else g.rigida = padre[i] !== undefined ? J.nodes[padre[i]].name.replace(/^seg_/, '') : 'torax';
+    if (pr.targets?.length) { g.formas = pr.targets.map(t => acc(t.POSITION)); g.nombresFormas = J.meshes[n.mesh].extras?.targetNames || []; }
     M[n.name] = g; });
   return M;
 }
@@ -71,10 +75,12 @@ const puntosHombro = () => ({ ...JSON.parse(fs.readFileSync(path.join(RAIZ, H.pu
 function matriz(giros) { const o = aplicarGiros([0, 0, 0], giros), c = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(e => sub(aplicarGiros(e, giros), o)); return { R: [0, 1, 2].map(i => c.map(v => v[i])), t: o }; }
 const aplicar = (A, p) => [0, 1, 2].map(i => A.R[i][0] * p[0] + A.R[i][1] * p[1] + A.R[i][2] * p[2] + A.t[i]);
 const inversa = A => { const Ri = [0, 1, 2].map(i => [0, 1, 2].map(j => A.R[j][i])); return { R: Ri, t: [0, 1, 2].map(i => -(Ri[i][0] * A.t[0] + Ri[i][1] * A.t[1] + Ri[i][2] * A.t[2])) }; };
-export function posar(M, giros) {
+// `forma`: { mov, angulo, referencia } para mezclar las formas por ángulo de ese movimiento (sin ella, sin formas)
+export function posar(M, giros, forma = null) {
   const T = Object.fromEntries(segmentosHombro().map(s => [s, matriz(giros[s] || [])])), out = {};
   for (const [id, g] of Object.entries(M)) { const n = g.P.length / 3, Q = new Float64Array(3 * n);
-    for (let i = 0; i < n; i++) { const p = pt(g.P, i); let q;
+    let base = g.P; if (forma && g.formas) { const w = pesosFormasHombro(g.nombresFormas, forma.mov, forma.angulo, forma.referencia); if (w.some(Boolean)) { base = Float64Array.from(g.P); w.forEach((x, k) => { if (x) for (let q = 0; q < base.length; q++) base[q] += x * g.formas[k][q]; }); } }
+    for (let i = 0; i < n; i++) { const p = pt(base, i); let q;
       if (g.rigida) q = aplicar(T[g.rigida], p);
       else { q = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = g.W[4 * i + k]; if (!w) continue; const r = aplicar(T[g.segs[g.J[4 * i + k]]], p); q[0] += w * r[0]; q[1] += w * r[1]; q[2] += w * r[2]; } }
       Q[3 * i] = q[0]; Q[3 * i + 1] = q[1]; Q[3 * i + 2] = q[2]; }
@@ -157,7 +163,7 @@ function vueltos(M, P, T) {
 const GRUPOS_HUESO = { humero: ['humero', 'cartilago_humero'], escapula: ['escapula', 'cartilago_glenoides'], clavicula: ['clavicula'], torax: HUESOS_SEGMENTO.torax };
 const PARES = [['humero', 'escapula'], ['humero', 'clavicula'], ['humero', 'torax'], ['escapula', 'torax'], ['clavicula', 'escapula'], ['clavicula', 'torax']];
 
-export async function medir({ poses, paso = 1.5, sinContacto = false }) {
+export async function medir({ poses, paso = 1.5, sinContacto = false, sinFormas = false }) {
   const M = await cargarModelo(), pts = puntosHombro(), info = Object.fromEntries(H.piezas.map(p => [p.id, p]));
   const huesoDe = {}; for (const [s, ids] of Object.entries(GRUPOS_HUESO)) for (const id of ids) huesoDe[id] = s;
   // rejilla de 1 mm; 0,5 mm en los cartílagos articulares (capas de 1,5 mm a 2 mm del de enfrente)
@@ -167,7 +173,7 @@ export async function medir({ poses, paso = 1.5, sinContacto = false }) {
   const dentroDeGrupo = (T, grupo, q, salvo = null) => { let m = 0, cual = null; for (const id of GRUPOS_HUESO[grupo]) { if (id === salvo) continue; const p = aplicar(inversa(T[seg(id)]), q), x = enRejilla(rejillas[id], p); if (x > m) { m = x; cual = id; } } return { mm: m, cual }; };
   const Rcab = GEO.rejilla(Array.from(M.cartilago_glenoides.P), Array.from(M.cartilago_glenoides.idx), 0.004);
   const unaPose = (mov, valor, opciones) => {
-    const giros = girosHombro(mov, valor, pts, opciones), { P, T } = posar(M, giros), r = { mov: mov.id, angulo: valor, opciones, huesos: {}, blandos: {}, cabeza: {}, vistas: null, vueltos: null };
+    const giros = girosHombro(mov, valor, pts, opciones), { P, T } = posar(M, giros, sinFormas ? null : { mov: mov.id, angulo: valor, referencia: mov.referencia }), r = { mov: mov.id, angulo: valor, opciones, huesos: {}, blandos: {}, cabeza: {}, vistas: null, vueltos: null };
     // 1a. hueso en hueso
     for (const [a, b] of PARES) { let cm2 = 0; for (const [x, y] of [[a, b], [b, a]]) for (const id of GRUPOS_HUESO[x]) { const g = M[id], Q = P[id];
       for (let t = 0; t < g.idx.length; t += 3) { const p0 = pt(Q, g.idx[t]), p1 = pt(Q, g.idx[t + 1]), p2 = pt(Q, g.idx[t + 2]), c = [0, 1, 2].map(k => (p0[k] + p1[k] + p2[k]) / 3);
@@ -183,7 +189,7 @@ export async function medir({ poses, paso = 1.5, sinContacto = false }) {
     r.vistas = vistas(M, P, paso, info);
     return r;
   };
-  const movs = Object.fromEntries(MOVIMIENTOS_3D.hombro.map(m => [m.id, sinContacto ? { ...m, hombro: { ...m.hombro, contacto: null } } : m]));
+  const movs = Object.fromEntries(MOVIMIENTOS_3D.hombro.map(m => [m.id, sinContacto ? { ...m, hombro: { ...m.hombro, deslizamiento: null } } : m]));
   const reposo = unaPose(MOVIMIENTOS_3D.hombro[0], MOVIMIENTOS_3D.hombro[0].referencia, {});
   const res = [];
   for (const { mov, valor, opciones } of poses) { const r = unaPose(movs[mov], valor, opciones);
@@ -223,7 +229,7 @@ async function comprobarVisor(movId, valor, M) {
       window.__escena.traverse(o => { if (!o.isMesh || !ids.includes(o.name) || out[o.name]) return; const n = o.geometry.attributes.position.count, r = [];
         if (o.isSkinnedMesh) o.skeleton.update();
         for (let i = 0; i < n; i += 37) { if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld); r.push([i, v.x, v.y, v.z]); } out[o.name] = r; }); return out; }, ids);
-    const mov = MOVIMIENTOS_3D.hombro.find(m => m.id === movId), { P } = posar(M, girosHombro(mov, valor, puntosHombro()));
+    const mov = MOVIMIENTOS_3D.hombro.find(m => m.id === movId), { P } = posar(M, girosHombro(mov, valor, puntosHombro()), { mov: movId, angulo: valor, referencia: mov.referencia });
     let max = 0, n = 0, donde = '';
     for (const [id, filas] of Object.entries(visor)) for (const [i, x, y, z] of filas) { const q = pt(P[id], i), d = Math.hypot(q[0] - x, q[1] - y, q[2] - z) * 1000; n++; if (d > max) { max = d; donde = id; } }
     return { angulo: valor, vertices: n, maxMm: +max.toFixed(4), donde, piezas: Object.keys(visor).length };
@@ -237,7 +243,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.mkdirSync(SALIDA, { recursive: true });
   const poses = String(arg('poses', 'elevacion_plano_escapular@14,30,60,90,120')).split(';').flatMap(g => { const [mov, vals] = g.split('@');
     return vals.split(',').map(x => { const [valor, plano, rotacion] = x.split('/').map(Number); return { mov, valor, opciones: { ...(Number.isFinite(plano) ? { plano } : {}), ...(Number.isFinite(rotacion) ? { rotacion } : {}) } }; }); });
-  const t0 = Date.now(), m = await medir({ poses, paso: +arg('paso', 1.5), sinContacto: tiene('sin-contacto') }); m.sinContacto = tiene('sin-contacto');
+  const t0 = Date.now(), m = await medir({ poses, paso: +arg('paso', 1.5), sinContacto: tiene('sin-contacto'), sinFormas: tiene('sin-formas') }); m.sinContacto = tiene('sin-contacto'); m.sinFormas = tiene('sin-formas');
   if (tiene('visor')) { const M = await cargarModelo(); m.visor = await comprobarVisor(poses.at(-1).mov, poses.at(-1).valor, M); console.log('visor', JSON.stringify(m.visor)); }
   fs.writeFileSync(path.join(SALIDA, 'medicion.json'), JSON.stringify(m, null, 1));
   const tabla = tablaCriterio(m);

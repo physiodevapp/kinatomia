@@ -164,10 +164,11 @@ test('hombro: vistas unitarias, crédito y licencia', () => {
 test('hombro: peso del .glb publicado (decisión 10, pendiente del usuario con esta cifra)', () => {
   // 1,53 MB comprimido tras el paso 2; 1,97 MB con lo dibujado del paso 2b, y lo mismo tras el 2c (2026-12-12;
   // docs/hombro/inventario.md); 2,25 MB con el esqueleto y los pesos del paso 3 (2026-12-13; los pesos de la piel
-  // virtual, 4 + 4 bytes por vértice de lo que se deforma). La decisión 10 (un .glb o dos) sigue siendo del usuario.
-  // Si crece, que sea a propósito.
+  // virtual, 4 + 4 bytes por vértice de lo que se deforma); 2,85 MB con las formas por ángulo del paso 3b (2026-12-13;
+  // 47 piezas × 11 ángulos). Decisión 10 (usuario, 2026-12-13): un solo .glb por ahora, y medir en un móvil modesto cuando
+  // el movimiento esté cerrado. Si crece, que sea a propósito.
   const mb = statSync(join(RAIZ, H.archivo)).size / 1e6;
-  assert.ok(mb < 2.3, `hombro.glb pesa ${mb.toFixed(2)} MB`);
+  assert.ok(mb < 2.9, `hombro.glb pesa ${mb.toFixed(2)} MB`);
 });
 
 // ---------- Paso 2b: lo dibujado (tools/modelo-3d/hombro-dibujadas.mjs) ----------
