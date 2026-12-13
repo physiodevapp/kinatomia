@@ -13,7 +13,7 @@ import { OrbitControls } from './lib/vendor/three/addons/controls/OrbitControls.
 import { GLTFLoader } from './lib/vendor/three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/vendor/three/addons/libs/meshopt_decoder.module.js';
 import { MODELOS_3D, CAPAS_3D, SISTEMAS_3D, OPACIDAD_3D as OPACIDAD } from './data/modelo3d.js';
-import { esHueso, estadoInicial3d, capaEntrada, fraccionEnvolvente, pesosFormas, angulosFormas, juegosFormas, piezaVisible, piezaFondo, piezasVisibles, piezaOcultaVisible, ocultarPieza, mostrarPieza, mostrarUltima, quitarCapa, ponerCapa, capaConPiezas, pieza, gruposLista, RADIO_ZONA } from './lib/modelo3d.js';
+import { esHueso, estadoInicial3d, capaEntrada, fraccionEnvolvente, pesosFormas, pesosFormasHombro, angulosFormas, juegosFormas, piezaVisible, piezaFondo, piezasVisibles, piezaOcultaVisible, ocultarPieza, mostrarPieza, mostrarUltima, quitarCapa, ponerCapa, capaConPiezas, pieza, gruposLista, RADIO_ZONA } from './lib/modelo3d.js';
 // Preparado para irse a un repositorio aparte, kinatomia (docs/entrena-3d.md, «Visor preparado para kinatomia»): no
 // importa nada de PhysiQ fuera de su frontera (ni data/anatomia.js ni Kenhub ni el registro de referencias); lo que
 // carga (modelo, JSON, licencia, su CSS) se resuelve respecto a este módulo, no a la página que lo usa.
@@ -310,6 +310,11 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     const tramo = w.reduce((s, x, k) => s + (m.userData.formasLlenas[k] ? x : 0), 0);
     for (const x of [m, m.userData.dentro]) { if (!x) continue; w.forEach((p, k) => { if (x.morphTargetInfluences) x.morphTargetInfluences[k] = p; }); if (x.material.userData.uTramo) x.material.userData.uTramo.value = tramo; }
   } };
+  // Formas por ángulo del hombro (kinatomia, paso 3b; tools/modelo-3d/hombro-formas.mjs): «<movimiento>_<ángulo>», las dos
+  // más cercanas a la elevación. Sin movimiento (o con otro), a cero.
+  const conFormasHombro = conPiel.filter(m => !conFormas.includes(m) && nombresFormas(m).some(n => /_\d+$/.test(n) && !/^(flexion|aislado)_/.test(n)));
+  const ponerFormasHombro = (mov, grados) => { for (const m of conFormasHombro) { const w = mov ? pesosFormasHombro(nombresFormas(m), mov.id, grados, mov.referencia) : nombresFormas(m).map(() => 0);
+    for (const x of [m, m.userData.dentro]) if (x?.morphTargetInfluences) w.forEach((p, k) => { x.morphTargetInfluences[k] = p; }); } };
   const conPliegue = mat => {
     mat.userData.uTramo = { value: 0 };
     mat.onBeforeCompile = sh => {
@@ -798,6 +803,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     }
     gltf.scene.updateMatrixWorld(true);
     for (const m of conPiel) { m.boundingSphere = null; m.boundingBox = null; }
+    ponerFormasHombro(MOV.mov.hombro ? MOV.mov : null, MOV.angulo);
     ponerFormas(giroFlexion(gTibia));
     ponerPliegue(gTibia);
     amoldarMeniscos();
@@ -916,7 +922,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     if (!MOV) return;
     if (!ANTES && !MOV.oculto) ULTIMO_MOV = { i: MOV.i, angulo: MOV.angulo, lesion: MOV.lesion };
     if (menu === 'movimiento') cerrarMenu();
-    MOV = null; fichaMas = false; vaciar(grupoMov); PLIEGUE.uPliegueActivo.value = 0; ponerFormas(0); amoldarMeniscos();
+    MOV = null; fichaMas = false; vaciar(grupoMov); PLIEGUE.uPliegueActivo.value = 0; ponerFormasHombro(null); ponerFormas(0); amoldarMeniscos();
     for (const b of Object.values(ESQ)) { b.matrix.copy(b.userData.reposo); b.matrix.decompose(b.position, b.quaternion, b.scale); b.matrixAutoUpdate = true; }
     gltf.scene.updateMatrixWorld(true);
     for (const m of conPiel) { m.boundingSphere = null; m.boundingBox = null; }
