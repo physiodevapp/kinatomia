@@ -1,6 +1,6 @@
 {
  "nota": "Puntos del esqueleto del hombro, medidos en el modelo (tools/modelo-3d/hombro-esqueleto.mjs); glb: SHA-256 del .glb publicado.",
- "glb": "6587e9b17c41d860acbacfa6af04f28570e95a6801f9660efd6a0bd6db989f8b",
+ "glb": "11315a043c1d75593bd570a8b01d49593a223688ca60cddb977cbc53efdce1fa",
  "radioCabezaMm": 21.8,
  "puntos": {
   "centro_cabeza_humeral": [
@@ -60,7 +60,7 @@
   ]
  },
  "formas": {
-  "huella": "aec66119effe8d0b",
+  "huella": "42a4de57b5954738",
   "angulos": {
    "elevacion_plano_escapular": [
     20,
@@ -73,7 +73,8 @@
     90,
     100,
     110,
-    120
+    120,
+    130
    ],
    "elevacion_flexion": [
     20,
