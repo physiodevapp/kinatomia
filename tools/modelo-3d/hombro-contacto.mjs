@@ -1,29 +1,42 @@
 #!/usr/bin/env node
-// kinatomia · el contacto escapulotorácico del hombro (paso 3; docs/hombro/inventario.md, «Paso 3», arreglo 1). No lo
-// carga la app.
+// kinatomia · el deslizamiento escapulotorácico del hombro (paso 3b; docs/hombro/inventario.md, «Paso 3b»). No lo carga
+// la app.
 //
-//   node tools/modelo-3d/hombro-contacto.mjs [--comprobar]
+//   node tools/modelo-3d/hombro-contacto.mjs [--comprobar] [--movimiento <id>]
 //
-// Ninguna fuente leída da el giro de la clavícula por ángulo en una tabla (Ludewig 2009 y Lawrence 2014 lo tienen solo en
-// figuras), y con la clavícula quieta la escápula, que gira lo que mide Kai 2016 alrededor de la acromioclavicular, se
-// mete en las costillas (13 cm² a 60°, 20 a 120°: medido con medir-hombro.mjs). Aquí se calcula, para cada elevación de
-// la tabla, el menor giro de la clavícula alrededor de la esternoclavicular (retracción y elevación, en grados desde el
-// reposo, con el mismo peso) con el que ningún punto de la escápula queda a menos de HOLGURA_MM de un hueso del tórax
-// (costillas, cartílagos costales, esternón y vértebras). Es una cifra del modelo, no de una fuente (como `separa` de los
-// tests de la rodilla), y va rotulada así en data/movimientos3d.js (`hombro.contacto`). Con --comprobar, sale con 1 si la
-// tabla de los datos no es la que sale aquí (±0,3°).
+// La escápula gira lo que da la fuente (Kai 2016 en el plano de la escápula) respecto al tórax, alrededor de la
+// acromioclavicular. Sobre los huesos de este sujeto (Z-Anatomy), con ese ritmo, el borde medial entra en las costillas, y
+// desde 90° ningún giro de la clavícula hacia atrás y arriba (hasta 40°) la saca (paso 3, arreglo 1: solo se giraba la
+// clavícula). La restricción escapulotorácica (punto 4 de «Lo que le falta al motor», sección 5.3 del inventario) es aquí
+// una cinemática inversa con contacto, como la que hace OpenSim con su elipsoide pero contra las costillas del modelo:
+// para cada elevación de la tabla se busca la postura más cercana a la de la fuente con la que
+//   · ningún punto de la escápula queda a menos de HOLGURA_MM de un hueso del tórax (costillas, cartílagos costales,
+//     esternón y vértebras),
+//   · la clavícula (sin su extremo medial, que articula con el esternón) no se acerca al tórax a menos de lo que está en
+//     reposo ni de HOLGURA_MM,
+//   · la clavícula y la escápula no se meten una en la otra en la acromioclavicular (sus triángulos, con la rejilla de 1 mm
+//     de medir-hombro.mjs),
+// con estas variables, todas desde la postura que da la fuente:
+//   · giro de la clavícula alrededor de la esternoclavicular: retracción y elevación (solo hacia atrás y arriba, ≥ 0),
+//   · desvío de la escápula respecto a la fuente: rotación interna, rotación superior y basculación posterior,
+//   · separación de la acromioclavicular (mm, a lo largo de la clavícula): la menor con la que no se meten una en otra.
+// Coste: suma de los cuadrados del desvío de la escápula (grados) + PESO_CLAVICULA × los de la clavícula (grados) + los de
+// la separación (mm). Es decir, la fuente manda y se desvía lo mínimo; lo que no tiene fuente (la clavícula) se mueve antes.
+// Todo esto es una cifra del modelo, no de una fuente (como `separa` de los tests de la rodilla), y va rotulado así en
+// data/movimientos3d.js (`hombro.deslizamiento`). Con --comprobar, sale con 1 si la tabla de los datos no es la que sale
+// aquí (±0,3° y ±0,1 mm).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MODELOS_3D } from '../../data/modelo3d.js';
 import { MOVIMIENTOS_3D } from '../../data/movimientos3d.js';
-import { transformacionesHombro } from '../../lib/movimiento3d.js';
+import { transformacionesHombro, COLUMNAS_DESLIZAMIENTO } from '../../lib/movimiento3d.js';
 import { cargarModelo, rejillaDentro, enRejilla } from './medir-hombro.mjs';
 import { HUESOS_SEGMENTO, edt } from './hombro-esqueleto.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const H = MODELOS_3D.hombro;
-export const HOLGURA_MM = 2, PASO_GRADOS = 0.25, EC_MM = 20;
+export const HOLGURA_MM = 2, EC_MM = 20, AC_MM = 35, PESO_CLAVICULA = 0.1, PESO_SEPARACION = 10, PESO_SUAVE = 0.2, MAX_GRADOS = 40, MAX_SEPARACION_MM = 4;
 
 export async function preparar() {
   const M = await cargarModelo(), pts = { ...JSON.parse(fs.readFileSync(path.join(RAIZ, H.puntos), 'utf8')), ...JSON.parse(fs.readFileSync(path.join(RAIZ, H.esqueleto), 'utf8')).puntos };
@@ -36,49 +49,84 @@ export async function preparar() {
     for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) { const x = id([0, 1, 2].map(k => a[k] + (bb[k] - a[k]) * u / n + (c[k] - a[k]) * v / n)); if (x >= 0) sem[x] = 1; } } }
   const D = edt(sem, d);
   const firmada = p => { for (const g of dentro) { const x = enRejilla(g, p); if (x > 0) return -x; } const x = id(p); return x < 0 ? 50 : D[x] * 1000 * h; };
-  const esc = M.escapula, puntos = []; for (let i = 0; i < esc.P.length / 3; i += 2) puntos.push([esc.P[3 * i], esc.P[3 * i + 1], esc.P[3 * i + 2]]);
+  // todos los vértices (no uno de cada dos: gltfpack los reordena al comprimir y la muestra cambiaría)
+  const esc = M.escapula, puntos = []; for (let i = 0; i < esc.P.length / 3; i++) puntos.push([esc.P[3 * i], esc.P[3 * i + 1], esc.P[3 * i + 2]]);
   // la clavícula, sin su extremo medial (a menos de EC_MM de la esternoclavicular: articula con el esternón por el disco)
-  const cla = M.clavicula, ec = pts.articulacion_ec, puntosC = [];
+  const cla = M.clavicula, ec = pts.articulacion_ec, ac = pts.articulacion_ac, puntosC = [];
   for (let i = 0; i < cla.P.length / 3; i++) { const p = [cla.P[3 * i], cla.P[3 * i + 1], cla.P[3 * i + 2]]; if (Math.hypot(p[0] - ec[0], p[1] - ec[1], p[2] - ec[2]) > EC_MM / 1000) puntosC.push(p); }
-  return { pts, firmada, puntos, puntosC };
+  // la acromioclavicular: centroides de los triángulos de cada hueso a menos de AC_MM de ella, y la rejilla de 1 mm del otro
+  // (lo mismo que mide medir-hombro.mjs: «hueso en hueso», por centroides)
+  const centroides = g => { const r = []; for (let t = 0; t < g.idx.length; t += 3) { const c = [0, 1, 2].map(k => (g.P[3 * g.idx[t] + k] + g.P[3 * g.idx[t + 1] + k] + g.P[3 * g.idx[t + 2] + k]) / 3); if (Math.hypot(c[0] - ac[0], c[1] - ac[1], c[2] - ac[2]) < AC_MM / 1000) r.push(c); } return r; };
+  const ac2 = { clavicula: { c: centroides(cla), g: rejillaDentro(cla.P, cla.idx) }, escapula: { c: centroides(esc), g: rejillaDentro(esc.P, esc.idx) } };
+  return { pts, firmada, puntos, puntosC, ac2 };
 }
 
 const aplicarT = (A, p) => [0, 1, 2].map(i => A.R[i][0] * p[0] + A.R[i][1] * p[1] + A.R[i][2] * p[2] + A.t[i]);
-export function holgura({ pts, firmada, puntos, puntosC }, mov, e, clavicula, hueso = 'escapula') {
-  const X = transformacionesHombro(mov, e, pts, { clavicula }); let m = Infinity;
-  for (const p of hueso === 'escapula' ? puntos : puntosC) { const f = firmada(aplicarT(X[hueso], p)); if (f < m) m = f; }
-  return m;
+const inversaT = A => { const Ri = [0, 1, 2].map(i => [0, 1, 2].map(j => A.R[j][i])); return { R: Ri, t: [0, 1, 2].map(i => -(Ri[i][0] * A.t[0] + Ri[i][1] * A.t[1] + Ri[i][2] * A.t[2])) }; };
+// x: { retraccion, elevacion, rotacionInterna, rotacionSuperior, basculacionPosterior, separacionAC } (grados y mm)
+const opciones = x => ({ deslizamiento: { clavicula: { retraccion: x.retraccion || 0, elevacion: x.elevacion || 0, rotacionPosterior: x.rotacionPosterior || 0 }, escapula: { rotacionInterna: x.rotacionInterna || 0, rotacionSuperior: x.rotacionSuperior || 0, basculacionPosterior: x.basculacionPosterior || 0 }, separacionAC: x.separacionAC || 0 } });
+export const poseX = (ctx, mov, e, x) => transformacionesHombro(mov, e, ctx.pts, opciones(x));
+// Holgura (mm) de la escápula o de la clavícula frente al tórax en una pose (negativa: dentro)
+export function holgura(ctx, mov, e, x, hueso = 'escapula', X = poseX(ctx, mov, e, x)) {
+  let m = Infinity; for (const p of hueso === 'escapula' ? ctx.puntos : ctx.puntosC) { const f = ctx.firmada(aplicarT(X[hueso], p)); if (f < m) m = f; } return m;
+}
+// Suma de lo que le falta a cada punto para quedar a `g` mm (mm; 0 si todos cumplen): da a la búsqueda una pendiente que el
+// mínimo, en una rejilla de 1 mm, no da
+function falta(ctx, X, hueso, g) { let s = 0; for (const p of hueso === 'escapula' ? ctx.puntos : ctx.puntosC) { const f = ctx.firmada(aplicarT(X[hueso], p)); if (f < g) s += g - f; } return s; }
+// Centroides de la clavícula dentro de la escápula y al revés, en la acromioclavicular
+export function acDentro(ctx, X) {
+  let n = 0;
+  for (const [a, b] of [['clavicula', 'escapula'], ['escapula', 'clavicula']]) { const Ti = inversaT(X[b]); for (const c of ctx.ac2[a].c) if (enRejilla(ctx.ac2[b].g, aplicarT(Ti, aplicarT(X[a], c))) > 0) n++; }
+  return n;
+}
+// La menor separación de la acromioclavicular (pasos de 0,1 mm) con la que no se meten una en otra
+export function separacionMinima(ctx, mov, e, x, paso = 0.1) {
+  let n = 0; for (let s = 0; s <= MAX_SEPARACION_MM + 1e-9; s += paso) { n = acDentro(ctx, poseX(ctx, mov, e, { ...x, separacionAC: s })); if (!n) return { sep: +s.toFixed(1), dentro: 0 }; }
+  return { sep: MAX_SEPARACION_MM, dentro: n };
+}
+const VARS = ['retraccion', 'elevacion', 'rotacionPosterior', 'rotacionInterna', 'rotacionSuperior', 'basculacionPosterior'];
+// Coste penalizado de una postura (Infinity si sale de los límites)
+function evaluar(ctx, mov, e, x, limiteC, prev = null) {
+  if (['retraccion', 'elevacion', 'rotacionPosterior'].some(k => x[k] < 0 || x[k] > MAX_GRADOS)) return { coste: Infinity };
+  const { sep, dentro } = ctx.sinAC ? { sep: 0, dentro: 0 } : separacionMinima(ctx, mov, e, x, ctx.pasoAC || 0.1);
+  const X = poseX(ctx, mov, e, { ...x, separacionAC: sep }), hs = holgura(ctx, mov, e, null, 'escapula', X), hc = holgura(ctx, mov, e, null, 'clavicula', X);
+  const viol = Math.max(0, HOLGURA_MM - hs) + Math.max(0, limiteC - hc), suma = falta(ctx, X, 'escapula', HOLGURA_MM) + falta(ctx, X, 'clavicula', limiteC);
+  const coste = x.rotacionInterna ** 2 + x.rotacionSuperior ** 2 + x.basculacionPosterior ** 2 + PESO_CLAVICULA * (x.retraccion ** 2 + x.elevacion ** 2 + x.rotacionPosterior ** 2) + PESO_SEPARACION * sep ** 2 + (prev ? PESO_SUAVE * VARS.reduce((a, k) => a + (x[k] - (prev[k] || 0)) ** 2, 0) : 0);
+  return { coste: coste + 1e4 * (viol + dentro) + 100 * suma, viol, sep, dentro, hs, hc };
+}
+// Búsqueda por patrones (Hooke-Jeeves), pasos de 4° a 0,25°, desde `inicio`
+export function resolver(ctx, mov, e, limiteC, inicio = {}) {
+  // varios arranques (la del ángulo anterior, la de la fuente y unos giros de la clavícula): la búsqueda es local
+  const arranques = [inicio, {}, { retraccion: 10, elevacion: 10, rotacionPosterior: 10 }, { retraccion: 15, elevacion: 15, rotacionPosterior: 30 }, { rotacionPosterior: 20 }, { rotacionInterna: 5, rotacionSuperior: 5, rotacionPosterior: 20 }];
+  let x = null, r = { coste: Infinity };
+  for (const a of arranques) { const y = Object.fromEntries(VARS.map(k => [k, a[k] || 0])), q = evaluar(ctx, mov, e, y, limiteC, inicio); if (q.coste < r.coste) { x = y; r = q; } }
+  for (const paso of [8, 4, 2, 1, 0.5, 0.25]) {
+    for (let mejora = true; mejora;) { mejora = false;
+      for (const k of VARS) for (const s of [1, -1]) { const y = { ...x, [k]: +(x[k] + s * paso).toFixed(4) }, q = evaluar(ctx, mov, e, y, limiteC, inicio); if (q.coste < r.coste - 1e-9) { x = y; r = q; mejora = true; } } }
+  }
+  return { x: { ...x, separacionAC: r.sep }, ...r };
 }
 
-// El menor giro de la clavícula (retracción y elevación, con el mismo peso; rejilla de 1° y luego de PASO_GRADOS alrededor)
-// con el que la escápula queda a HOLGURA_MM o más del tórax y la clavícula (sin su extremo medial) no se acerca a él más que
-// en reposo ni a menos de HOLGURA_MM (la 1.ª costilla está a unos 3 mm en el modelo). Por encima de donde no hay solución
-// con hasta MAX_GRADOS se queda la del ángulo anterior y la escápula entra en el tórax: es un límite
-// (docs/hombro/inventario.md), no se fuerza con giros de la clavícula sin fuente.
-export const MAX_GRADOS = 40;
-export function resolver(ctx, mov, e, limiteC) {
-  const ok = (r, el) => holgura(ctx, mov, e, { retraccion: r, elevacion: el }) >= HOLGURA_MM && holgura(ctx, mov, e, { retraccion: r, elevacion: el }, 'clavicula') >= limiteC;
-  if (ok(0, 0)) return [0, 0];
-  let mejor = null;
-  for (let r = 0; r <= MAX_GRADOS; r += 1) for (let el = 0; el <= MAX_GRADOS; el += 1) { const n = r * r + el * el; if ((!mejor || n < mejor.n) && n <= MAX_GRADOS ** 2 && ok(r, el)) mejor = { r, el, n }; }
-  if (!mejor) return null;
-  let fino = mejor;
-  for (let r = Math.max(0, mejor.r - 1); r <= mejor.r + 1; r += PASO_GRADOS) for (let el = Math.max(0, mejor.el - 1); el <= mejor.el + 1; el += PASO_GRADOS) { const n = r * r + el * el; if (n < fino.n && ok(r, el)) fino = { r, el, n }; }
-  return [fino.r, fino.el];
+export const fila = (e, x) => [e, ...COLUMNAS_DESLIZAMIENTO.map(k => +(x[k] || 0).toFixed(2))];
+export async function calcular(movId = 'elevacion_plano_escapular', log = console.log) {
+  const ctx = await preparar(), mov = MOVIMIENTOS_3D.hombro.find(m => m.id === movId), libre = { ...mov, hombro: { ...mov.hombro, deslizamiento: null } };
+  const c0 = holgura(ctx, libre, mov.referencia, {}, 'clavicula'), limiteC = Math.min(c0, HOLGURA_MM);
+  log(`Holgura en reposo: escápula ${holgura(ctx, libre, mov.referencia, {}).toFixed(2)} mm (pedida ${HOLGURA_MM}); clavícula ${c0.toFixed(2)} mm (pedida ${limiteC.toFixed(2)})`);
+  const angulos = [mov.rango[0], ...mov.hombro.ritmo.angulos.filter(a => a > mov.rango[0] && a <= mov.rango[1])], tabla = [];
+  let prev = {};
+  for (const e of angulos) {
+    const sol = e === mov.referencia ? { x: Object.fromEntries([...VARS, 'separacionAC'].map(k => [k, 0])), viol: 0, dentro: 0, hs: holgura(ctx, libre, e, {}), hc: c0 } : resolver(ctx, libre, e, limiteC, prev);
+    prev = sol.x; tabla.push(fila(e, sol.x));
+    log(`${e}°: sin nada ${holgura(ctx, libre, e, {}).toFixed(1)} mm → ${COLUMNAS_DESLIZAMIENTO.map(k => `${k} ${(+sol.x[k] || 0).toFixed(2)}`).join(', ')} · escápula a ${sol.hs?.toFixed(2)} mm, clavícula a ${sol.hc?.toFixed(2)} mm${sol.viol > 1e-9 ? ` · NO CUMPLE (falta ${sol.viol.toFixed(2)} mm)` : ''}${sol.dentro ? ` · acromioclavicular: ${sol.dentro} triángulos uno en otro` : ''}`);
+  }
+  return { tabla, ctx, libre, limiteC };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const ctx = await preparar(), mov = MOVIMIENTOS_3D.hombro.find(m => m.id === 'elevacion_plano_escapular'), libre = { ...mov, hombro: { ...mov.hombro, contacto: null } };
-  const c0 = holgura(ctx, libre, mov.referencia, { retraccion: 0, elevacion: 0 }, 'clavicula'), limiteC = Math.min(c0, HOLGURA_MM);
-  console.log(`Holgura en reposo: escápula ${holgura(ctx, libre, mov.referencia, { retraccion: 0, elevacion: 0 }).toFixed(2)} mm (pedida ${HOLGURA_MM}); clavícula ${c0.toFixed(2)} mm (pedida ${limiteC.toFixed(2)})`);
-  const angulos = [mov.rango[0], ...mov.hombro.ritmo.angulos.filter(a => a > mov.rango[0] && a <= mov.rango[1])], tabla = [];
-  for (const e of angulos) { const sin = holgura(ctx, libre, e, { retraccion: 0, elevacion: 0 }), sol = resolver(ctx, libre, e, limiteC);
-    // Sin solución: se queda el giro del ángulo anterior y la escápula entra en el tórax (límite medido y documentado)
-    if (!sol) { const prev = tabla.at(-1); tabla.push([e, prev[1], prev[2]]); console.log(`${e}°: sin giro ${sin.toFixed(1)} mm → no hay giro de hasta ${MAX_GRADOS}° que la saque: se queda en ${prev[1]}° (holgura ${holgura(ctx, libre, e, { retraccion: prev[1], elevacion: prev[2] }).toFixed(1)} mm)`); continue; }
-    const [r, el] = sol; tabla.push([e, r, el]);
-    console.log(`${e}°: sin giro ${sin.toFixed(1)} mm → retracción ${r}°, elevación ${el}° (holgura ${holgura(ctx, libre, e, { retraccion: r, elevacion: el }).toFixed(2)} mm; clavícula ${holgura(ctx, libre, e, { retraccion: r, elevacion: el }, 'clavicula').toFixed(2)})`); }
+  const i = process.argv.indexOf('--movimiento'), movId = i > 0 ? process.argv[i + 1] : 'elevacion_plano_escapular';
+  const { tabla } = await calcular(movId);
   console.log('tabla: ' + JSON.stringify(tabla));
-  if (process.argv.includes('--comprobar')) { const t = mov.hombro.contacto?.tabla || [];
-    const igual = t.length === tabla.length && t.every((f, i) => f.every((x, k) => Math.abs(x - tabla[i][k]) <= 0.3 + 1e-9));
+  if (process.argv.includes('--comprobar')) { const t = MOVIMIENTOS_3D.hombro.find(m => m.id === movId).hombro.deslizamiento?.tabla || [];
+    const igual = t.length === tabla.length && t.every((f, i) => f.every((x, k) => Math.abs(x - tabla[i][k]) <= (k === f.length - 1 ? 0.1 : 0.3) + 1e-9));
     console.log(igual ? 'La tabla de data/movimientos3d.js es la calculada.' : 'La tabla de data/movimientos3d.js NO es la calculada.'); process.exit(igual ? 0 : 1); }
 }
