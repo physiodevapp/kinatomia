@@ -312,7 +312,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   } };
   // Formas por ángulo del hombro (kinatomia, paso 3b; tools/modelo-3d/hombro-formas.mjs): «<movimiento>_<ángulo>», las dos
   // más cercanas a la elevación. Sin movimiento (o con otro), a cero.
-  const hombroConFormas = () => conPiel.filter(m => !conFormas.includes(m) && nombresFormas(m).some(n => /_\d+$/.test(n) && !/^(flexion|aislado)_/.test(n)));
+  const hombroConFormas = () => Object.values(mallas).filter(m => m?.isMesh && !conFormas.includes(m) && nombresFormas(m).some(n => /_m?\d+$/.test(n) && !/^(flexion|aislado)_/.test(n)));
   let conFormasHombro = hombroConFormas();
   // Desde el paso 3d (decisión del usuario, 2026-12-13) las formas del hombro no van en el .glb: van en su propio archivo
   // (M.formas; tools/modelo-3d/separar-formas.mjs), que se pide la primera vez que se entra en un movimiento del hombro, así
@@ -324,7 +324,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     const buf = await fetch(ruta(M.formas)).then(r => { if (!r.ok) throw new Error('formas ' + r.status); return r.arrayBuffer(); });
     const f = await cargador().parseAsync(buf, ''), X = f.parser.json.extras?.formas || {};
     for (const [id, x] of Object.entries(X)) {
-      const m = mallas[id]; if (!m?.isSkinnedMesh) continue;
+      const m = mallas[id]; if (!m?.isMesh) continue;   // paso 4: también el rodete y las demás rígidas blandas (sin piel)
       const g = m.geometry; g.morphAttributes.position = await Promise.all(x.accesores.map(a => f.parser.getDependency('accessor', a))); g.morphTargetsRelative = true;
       for (const o of [m, m.userData.dentro]) if (o) { o.updateMorphTargets(); o.morphTargetDictionary = Object.fromEntries(x.nombres.map((n, k) => [n, k])); }
     }
@@ -562,9 +562,9 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   const rangoMov = () => esTest() ? rangoTest(MOV.mov, lesionActiva()) : MOV.mov.rango;
   const numero = v => String(Math.round(v * 10) / 10).replace('.', ',');
   // Rotación: el sentido va con el valor («10° ext.», «4° int.»); los tests en mm, con decimales.
-  const textoValor = (largo = false) => MOV.mov.tipo === 'rotacion' ? `${numero(Math.abs(MOV.angulo))}${largo ? ' grados' : '°'}${MOV.angulo > 0 ? (largo ? ' de rotación externa' : ' ext.') : MOV.angulo < 0 ? (largo ? ' de rotación interna' : ' int.') : ''}`
+  const textoValor = (largo = false) => MOV.mov.tipo === 'rotacion' || MOV.mov.hombro?.rotacion ? `${numero(Math.abs(MOV.angulo))}${largo ? ' grados' : '°'}${MOV.angulo > 0 ? (largo ? ' de rotación externa' : ' ext.') : MOV.angulo < 0 ? (largo ? ' de rotación interna' : ' int.') : ''}`
     : esTest() && !enGrados() ? `${numero(MOV.angulo)}${largo ? ' milímetros' : ' mm'}` : esTest() ? `${numero(MOV.angulo)}${largo ? ' grados' : '°'}` : `${Math.round(MOV.angulo)}${largo ? ' grados' : '°'}`;
-  const insignia = () => MOV.mov.tipo === 'rotacion' ? numero(MOV.angulo) + '°' : esTest() ? numero(MOV.angulo) : Math.round(MOV.angulo) + '°';
+  const insignia = () => MOV.mov.tipo === 'rotacion' || MOV.mov.hombro?.rotacion ? numero(MOV.angulo) + '°' : esTest() ? numero(MOV.angulo) : Math.round(MOV.angulo) + '°';
   const esTest = () => ['traslacion', 'apertura', 'rotacion'].includes(MOV?.mov.tipo);
   const enGrados = () => !esTest() || MOV.mov.unidad === '°';
   const unidad = () => enGrados() ? '°' : ' mm';

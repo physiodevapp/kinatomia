@@ -44,7 +44,8 @@
 #      y de la glenoides y los cordones lateral y medial del plexo, y las cuatro zonas sin rótulo, que añade a
 #      hombro-puntos.json (tools/modelo-3d/hombro-dibujadas.mjs).
 #   7d. El esqueleto y los pesos (paso 3: el movimiento; tools/modelo-3d/hombro-esqueleto.mjs), que escribe también
-#      modelos/hombro-esqueleto.json; las formas por ángulo del movimiento (paso 3b; tools/modelo-3d/hombro-formas.mjs, que
+#      modelos/hombro-esqueleto.json; la cápsula y los ligamentos glenohumerales como bandas entre sus inserciones (paso 4,
+#      hombro-bandas.mjs); las formas por ángulo del movimiento (paso 3b; tools/modelo-3d/hombro-formas.mjs, que
 #      escribe su huella en ese JSON). Después, la compresión meshopt (comprimir.mjs), las formas a su propio archivo
 #      (paso 3d; separar-formas.mjs: modelos/hombro-formas.glb, que el visor pide al entrar en un movimiento) y el sello del
 #      .glb en ese JSON.
@@ -421,8 +422,11 @@ def exportar(BLEND, REPO):
     con_esqueleto = os.path.join(tmp, 'hombro-esqueleto.glb')
     ruta_esqueleto = os.path.join(REPO, 'modelos', 'hombro-esqueleto.json')
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-esqueleto.mjs'), dibujado, con_esqueleto, '--json', ruta_esqueleto], check=True)
+    # paso 4: la cápsula glenohumeral y sus ligamentos, bandas entre sus inserciones (hombro-bandas.mjs), antes de las formas
+    con_bandas = os.path.join(tmp, 'hombro-bandas.glb')
+    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-bandas.mjs'), con_esqueleto, con_bandas], check=True)
     con_formas = os.path.join(tmp, 'hombro-formas.glb')
-    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-formas.mjs'), con_esqueleto, con_formas, '--json', ruta_esqueleto], check=True)
+    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-formas.mjs'), con_bandas, con_formas, '--json', ruta_esqueleto], check=True)
     comprimido = os.path.join(tmp, 'hombro-comprimido.glb')
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'comprimir.mjs'), con_formas, comprimido], check=True)
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'separar-formas.mjs'), comprimido, salida, os.path.join(REPO, 'modelos', 'hombro-formas.glb')], check=True)

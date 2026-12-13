@@ -29,6 +29,7 @@ import { createHash } from 'node:crypto';
 import { MODELOS_3D } from '../../data/modelo3d.js';
 import { MOVIMIENTOS_3D } from '../../data/movimientos3d.js';
 import { girosHombro } from '../../lib/movimiento3d.js';
+import { nombreFormaHombro } from '../../lib/modelo3d.js';
 import { GEO } from './cartilago.mjs';
 import { posar, rejillaDentro, enRejilla, FASCIAS } from './medir-hombro.mjs';
 import { HUESOS_SEGMENTO, RIGIDAS } from './hombro-esqueleto.mjs';
@@ -36,8 +37,14 @@ import { HUESOS_SEGMENTO, RIGIDAS } from './hombro-esqueleto.mjs';
 const { sub, dot, pt, cruz, rejilla, cercaTri, normales } = GEO;
 // Ángulos de las formas de un movimiento: cada 10° desde 20 hasta el final de su rango (paso 3c: la flexión y la abducción
 // coronal llegan a 130°)
-export const angulosFormas = mov => { const r = []; for (let a = 20; a <= mov.rango[1] + 1e-9; a += 10) if (a > mov.rango[0]) r.push(a); return r; };
+export const angulosFormas = mov => { const r = [];
+  // las rotaciones (paso 4): cada 10° de su rango, sin la referencia salvo con el brazo separado (ya parte de una postura con forma)
+  if (mov.hombro?.rotacion) { for (let a = Math.ceil(mov.rango[0] / 10) * 10; a <= mov.rango[1] + 1e-9; a += 10) if (a !== mov.referencia || mov.hombro.rotacion.brazo === 'separado') r.push(a); return r; }
+  for (let a = 20; a <= mov.rango[1] + 1e-9; a += 10) if (a > mov.rango[0]) r.push(a); return r; };
 export const ANGULOS = angulosFormas({ rango: [14, 120] });   // los de la elevación en el plano de la escápula
+// Paso 4: las piezas rígidas blandas que también llevan formas (el visor las pone igual en una malla sin piel)
+export const FORMAS_RIGIDAS = ['rodete_glenoideo', 'coracoacromial', 'escapular_transverso_sup', 'lig_humeral_transverso', 'vaina_intertubercular'];
+export const PASADAS_HUESO = 3, ATRAPADO_MM = 8;
 export const MARGEN_HUESO_MM = 0.5, MARGEN_FASCIA_MM = 1.5, ALCANCE_FASCIA_MM = 15, VUELTAS_SUAVE = 6, MINIMO_MM = 0.05;
 const H = MODELOS_3D.hombro, INFO = Object.fromEntries(H.piezas.map(p => [p.id, p]));
 const HUESOS = { humero: ['humero', 'cartilago_humero'], escapula: ['escapula', 'cartilago_glenoides'], clavicula: ['clavicula'], torax: HUESOS_SEGMENTO.torax };
@@ -119,7 +126,8 @@ function suavizar(D, pedido, V) {
 
 export function calcular(buffer, { log = console.log } = {}) {
   const L = leer(buffer), M = L.M, pts = { ...JSON.parse(readFileSync(new URL('../../' + H.puntos, import.meta.url), 'utf8')), ...JSON.parse(readFileSync(new URL('../../' + H.esqueleto, import.meta.url), 'utf8')).puntos };
-  const piel = Object.keys(M).filter(id => !M[id].rigida && !RIGIDA.has(id));
+  // paso 4: también las rígidas blandas de la escápula y del húmero (el rodete, que roza la cabeza; los ligamentos que van con su hueso)
+  const piel = Object.keys(M).filter(id => (!M[id].rigida && !RIGIDA.has(id)) || FORMAS_RIGIDAS.includes(id));
   const dentroH = {}, cercaH = {}; for (const ids of Object.values(HUESOS)) for (const id of ids) { dentroH[id] = rejillaDentro(M[id].P, M[id].idx); cercaH[id] = rejilla(Array.from(M[id].P), Array.from(M[id].idx), 0.004); }
   const segDe = {}; for (const [s, ids] of Object.entries(HUESOS)) for (const id of ids) segDe[id] = s;
   const V = Object.fromEntries(piel.map(id => [id, vecinos(M[id].idx, M[id].P.length / 3)]));
@@ -138,13 +146,24 @@ export function calcular(buffer, { log = console.log } = {}) {
   for (const mov of MOVIMIENTOS_3D.hombro) for (const ang of angulosFormas(mov)) {
     const { P, T } = posar(M, girosHombro(mov, ang, pts)), Q = posadas(P), D = {}, pedido = {}, cuenta = { hueso: 0, env: {} };
     for (const id of piel) { D[id] = new Float64Array(Q[id].length); pedido[id] = []; }
-    // 1. fuera del hueso
-    for (const id of piel) { const g = M[id], n = g.P.length / 3;
+    // ¿está el punto (del mundo) dentro de algún hueso que no sea `salvo`? → { h, punto (en su reposo), salida (su superficie más cercana, en el mundo) }
+    const dentroOtro = (T, pw, salvo) => { for (const h2 of Object.keys(dentroH)) { if (h2 === salvo) continue; const q2 = aplicar(inversa(T[segDe[h2]]), pw); if (enRejilla(dentroH[h2], q2) <= 0) continue;
+      const s2 = cercano(cercaH[h2], q2, 0.03); if (!s2) return null; return { h: h2, punto: pw, salida: aplicar(T[segDe[h2]], s2) }; } return null; };
+    // 1. fuera del hueso (paso 4: en PASADAS_HUESO pasadas; lo que una saca de un hueso y mete en otro, la siguiente lo vuelve a sacar)
+    for (let pasada = 0; pasada < PASADAS_HUESO; pasada++) { const E = {}, ped = {}; let algo = 0;
+    for (const id of piel) { const g = M[id], n = g.P.length / 3; ped[id] = [];
       for (let i = 0; i < n; i++) { if (enHuesoReposo[id][i]) continue; const p = pt(Q[id], i);
         for (const h of Object.keys(dentroH)) { const Ti = inversa(T[segDe[h]]), q = aplicar(Ti, p); if (enRejilla(dentroH[h], q) <= 0) continue;
           const s = cercano(cercaH[h], q, 0.03); if (!s) continue; const dir = sub(s, q), l = Math.hypot(...dir), u = dir.map(x => x / (l || 1)), objetivo = s.map((x, k) => x + u[k] * MARGEN_HUESO_MM / 1000);
-          const d = girar(T[segDe[h]].R, sub(objetivo, q)); pedido[id][i] = d; cuenta.hueso++; break; } } }
-    for (const id of piel) if (pedido[id].some(Boolean)) { D[id] = suavizar(D[id], pedido[id], V[id]); for (let i = 0; i < Q[id].length; i++) Q[id][i] += D[id][i]; }
+          let d = girar(T[segDe[h]].R, sub(objetivo, q));
+          // atrapado entre dos huesos (la cápsula entre la cabeza y la glenoides): si al salir de uno cae en otro, sale por la suma
+          // de las dos salidas, a pasos de 0,5 mm (hasta ATRAPADO_MM), hasta quedar fuera de los dos
+          const otro = dentroOtro(T, p.map((x, k) => x + d[k]), h);
+          if (otro) { const v = sub(otro.salida, otro.punto), lv = Math.hypot(...v), u2 = v.map(x => x / (lv || 1)), uh = girar(T[segDe[h]].R, u), w0 = uh.map((x, k) => x + u2[k]), lw = Math.hypot(...w0);
+            if (lw > 1e-9) { const w = w0.map(x => x / lw); for (let t = 0.0005; t <= ATRAPADO_MM / 1000 + 1e-9; t += 0.0005) { const c = p.map((x, k) => x + w[k] * t); if (!dentroOtro(T, c, null)) { d = w.map(x => x * (t + MARGEN_HUESO_MM / 1000)); break; } } } }
+          ped[id][i] = d; algo++; if (!pasada) cuenta.hueso++; break; } } }
+    for (const id of piel) if (ped[id].some(Boolean)) { E[id] = suavizar(new Float64Array(Q[id].length), ped[id], V[id]); for (let i = 0; i < Q[id].length; i++) { Q[id][i] += E[id][i]; D[id][i] += E[id][i]; } }
+    if (!algo) break; }
     // 2. bajo la fascia
     for (const [e, dentro, margen, alcance] of ENV) { if (!M[e]) continue; const R = rejillaRayos(dentro.map(id => [Q[id], M[id].idx])), N = normales(Array.from(Q[e]), Array.from(M[e].idx)), n = M[e].P.length / 3, ped = []; let c = 0;
       for (let i = 0; i < n; i++) { if (yaDaba[e][i]) continue; const d = [0, 1, 2].map(k => N[3 * i + k] * signo[e]), t = rayoMasLejos(R, pt(Q[e], i), d, alcance / 1000); if (t > 0) { ped[i] = d.map(x => x * (t + margen / 1000)); c++; } }
@@ -153,9 +172,9 @@ export function calcular(buffer, { log = console.log } = {}) {
     // 3. al reposo: d = (Σ w R) δ
     for (const id of piel) { const g = M[id], n = g.P.length / 3, d = new Float32Array(3 * n); let algo = false;
       for (let i = 0; i < n; i++) { const x = [D[id][3 * i], D[id][3 * i + 1], D[id][3 * i + 2]]; if (Math.hypot(...x) * 1000 < MINIMO_MM) continue;
-        const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let k = 0; k < 4; k++) { const w = g.W[4 * i + k]; if (!w) continue; const R = T[g.segs[g.J[4 * i + k]]].R; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[a][b] += w * R[a][b]; }
+        const A = g.rigida ? T[g.rigida].R.map(f => f.slice()) : [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; if (!g.rigida) for (let k = 0; k < 4; k++) { const w = g.W[4 * i + k]; if (!w) continue; const R = T[g.segs[g.J[4 * i + k]]].R; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[a][b] += w * R[a][b]; }
         const r = resolver3(A, x); d[3 * i] = r[0]; d[3 * i + 1] = r[1]; d[3 * i + 2] = r[2]; algo = true; }
-      (formas[id] ??= {})[`${mov.id}_${ang}`] = algo ? d : null; }
+      (formas[id] ??= {})[nombreFormaHombro(mov.id, ang)] = algo ? d : null; }
     informe.push(`${mov.id} ${ang}°: ${cuenta.hueso} vértices fuera del hueso; envolventes ${Object.entries(cuenta.env).filter(([, c]) => c).map(([e, c]) => `${e} ${c}`).join(', ')}`); log(informe.at(-1));
   }
   // solo las piezas con alguna forma no vacía; las vacías, a cero

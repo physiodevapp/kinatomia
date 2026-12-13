@@ -2620,6 +2620,19 @@ a los músculos de debajo con los pesos (`tools/modelo-3d/hombro-fascia-pesos.mj
 plano escapular y en la abducción. `medir-hombro.mjs` gana `--glb <ruta>` para medir un `.glb` antes de publicarlo. Decisiones,
 criterio y el cierre de las elevaciones: `docs/hombro/inventario.md`, «Paso 3e» y «Cierre de las elevaciones».
 
+### Hombro, paso 4: las rotaciones, la cápsula como bandas y formas en piezas rígidas (kinatomia, 2026-12-13; pendiente de revisión del usuario)
+
+Dos movimientos nuevos del hombro (tanda ii), `rotacion_0` (brazo al lado, codo a 90°) y `rotacion_90` (a 82° de elevación en un
+plano de 13°), con los datos de Henninger 2025 (ERaR y ERa90). En el motor, `hombro.rotacion`: el valor es la rotación «clínica»
+del antebrazo (`rotacionClinica()`), la escápula se cuenta desde `ritmo.reposo` y, con el brazo separado, el húmero va a la
+elevación y el plano de las tablas (`humeroRotacion()`); `problemasHombro()` lo comprueba. Las formas por ángulo admiten ángulos
+negativos («m40») y una forma en la referencia (`pesosFormasHombro()` y `nombreFormaHombro()` de `lib/modelo3d.js`; en las
+elevaciones da lo mismo que antes). En el visor, tres cambios pequeños: las formas del hombro también se ponen en mallas sin piel
+(el rodete y las demás rígidas blandas: `cargarFormasHombro` y `hombroConFormas` ya no piden `isSkinnedMesh`), el nombre de una
+forma puede llevar «m», y el valor de una rotación del hombro dice «ext.»/«int.» como el test de rotación de la rodilla. La rodilla
+no cambia. Las bandas (`tools/modelo-3d/hombro-bandas.mjs`), las formas, el criterio y las fuentes: `docs/hombro/inventario.md`,
+«Paso 4».
+
 ### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)
 
 Los músculos que cruzan la rodilla no tienen hoy estiramiento en el visor. Calcularlo con el modelo de OpenSim de
