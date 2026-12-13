@@ -2593,6 +2593,14 @@ salir del movimiento, a cero. Las mallas de la rodilla no entran (sus formas se 
 `ponerFormas`). La herramienta de medir las aplica igual y lo comprueba contra el visor real (0 mm). El resto (deslizamiento
 escapulotorácico, rotación axial de Kolz 2021, criterio antes y después): `docs/hombro/inventario.md`, «Paso 3b».
 
+### Hombro, paso 3c: flexión y abducción coronal (kinatomia, 2026-12-13; pendiente de revisión del usuario)
+
+Sin cambios en el visor: los dos movimientos nuevos (`elevacion_flexion` y `elevacion_abduccion`, de 14 a 130°) entran en la
+lista de `MOVIMIENTOS_3D.hombro` y el visor los mezcla con sus formas como la elevación en el plano de la escápula. En el motor,
+`rotacionAxial.secuencia` admite `'YXY'` (la de la ISB para el húmero; `axialHumero()`), porque X-Z'-Y'' es singular hacia los
+90° de flexión; sin `secuencia`, X-Z'-Y'' como antes. Fuente (los datos crudos de Henninger 2025 en Zenodo), deslizamiento,
+formas, criterio y peso: `docs/hombro/inventario.md`, «Paso 3c».
+
 ### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)
 
 Los músculos que cruzan la rodilla no tienen hoy estiramiento en el visor. Calcularlo con el modelo de OpenSim de
