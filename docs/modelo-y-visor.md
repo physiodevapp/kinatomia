@@ -2584,3 +2584,11 @@ enfoca la cabeza humeral al entrar y dice «arrastra el húmero». Los huesos `s
 `matrizGiros()` de siempre (los intermedios los calcula el motor, no `fraccionTibia`). Criterio, herramienta de medir,
 pesos, fuentes y límites: `docs/hombro/inventario.md`, «Paso 3».
 
+### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)
+
+Los músculos que cruzan la rodilla no tienen hoy estiramiento en el visor. Calcularlo con el modelo de OpenSim de
+Rajagopal 2016 (licencia MIT, ya usado para la rótula) durante la flexión y colorear cada músculo como los ligamentos,
+como longitud musculotendinosa normalizada respecto a una postura de referencia, no en mm absolutos (los huesos no son
+los suyos). Lo mismo para el hombro con Seth 2016/2019 (`docs/hombro/inventario.md`, «Pendiente del paso 3»). Sin cifras
+todavía.
+

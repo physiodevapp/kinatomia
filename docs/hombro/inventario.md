@@ -1283,3 +1283,9 @@ por el mismo camino (la rama nueva solo se toma con `hombro`), y las unitarias y
    2012 como única cifra leída, y la lesión de h8); los tests; los ligamentos con inserciones; los tendones que envuelven
    la cabeza; el contacto del cartílago en movimiento por encima de 120°.
 6. La rodilla con el motor no bisagra (rodadura): sigue aparcada.
+7. **Pendiente: estiramiento muscular desde OpenSim** (petición del usuario, 2026-12-13; sin implementar). Calcular el
+   estiramiento de cada músculo durante el movimiento con un modelo musculoesquelético de OpenSim (en el hombro, el
+   toracoescapular de Seth 2016/2019) y colorearlo en el visor como los ligamentos. Como longitud musculotendinosa
+   normalizada respecto a una postura de referencia, no en mm absolutos (los huesos no son los suyos). Antes de usarlo,
+   comprobar la licencia del modelo (SimTK; en el paso 3 no se pudo leer: la red de la sesión no llega a simtk.org) y, con
+   la decisión 9, que su cinemática no sustituya a la in vivo. Sin cifras todavía.
