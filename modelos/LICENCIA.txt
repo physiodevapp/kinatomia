@@ -107,6 +107,9 @@ en Z-Anatomy y se derivan de su geometría, así que también son obra derivada 
     y una capa cerrada entre ella y lo de debajo.
 11. `hombro-puntos.json` guarda además cuatro zonas que Z-Anatomy no rotula (espacio subacromial, intervalo de los
     rotadores, receso axilar y espacio escapulotorácico), situadas con la geometría del modelo.
+12. Esqueleto y piel virtual (paso 3 del hombro, 2026-12-13; `tools/modelo-3d/hombro-esqueleto.mjs`): `hombro.glb` lleva
+    un hueso por segmento (tórax, clavícula, escápula, húmero y sus intermedios) y pesos por vértice; las mallas no
+    cambian. `hombro-esqueleto.json` guarda puntos medidos en las mallas (centros articulares y puntos de la ISB).
 
 ## Cifras de movimiento del modelo de OpenSim (Rajagopal 2016)
 

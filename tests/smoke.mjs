@@ -81,9 +81,10 @@ async function pasada({ nombre, viewport, movil }) {
   await context.close();
 }
 
-// El hombro (paso 2 y 2b, 2026-12-12): solo explorar. Carga sin errores ni 404, entra en la capa 3 con todo lo de debajo
-// a la vista (la piel y el tejido subcutáneo, apagados, como en la rodilla), sin botón Movimiento; Capas llega a la piel
-// (capa 1: todo) y a los huesos y cartílagos (capa 9).
+// El hombro (paso 2 y 2b, 2026-12-12; paso 3, 2026-12-13). Carga sin errores ni 404, entra en la capa 3 con todo lo de
+// debajo a la vista (la piel y el tejido subcutáneo, apagados, como en la rodilla); Capas llega a la piel (capa 1: todo) y a
+// los huesos y cartílagos (capa 9); el botón Movimiento entra en la elevación en el plano de la escápula, el deslizador
+// llega a 120° y al salir el esqueleto vuelve al reposo.
 async function pasadaHombro({ nombre, viewport, movil }) {
   const H = MODELOS_3D.hombro;
   console.log(`\nHombro, ${nombre} (${viewport.width} × ${viewport.height})`);
@@ -100,7 +101,7 @@ async function pasadaHombro({ nombre, viewport, movil }) {
     const e0 = await estado();
     const n3 = H.piezas.filter(p => p.capa >= 3).length;
     comprobar(e0.visibles === n3 && e0.capa === 3, `entrada: ${n3} piezas (sin piel ni subcutáneo), en la capa 3`, { visibles: e0.visibles, capa: e0.capa });
-    comprobar(!e0.herramientas.includes('movimiento'), 'sin botón Movimiento', e0.herramientas);
+    comprobar(e0.herramientas.includes('movimiento'), 'con botón Movimiento', e0.herramientas);
     comprobar(/hombro derecho/.test(await page.textContent('h1')), 'el título dice hombro derecho');
     await page.evaluate(() => document.querySelector('.visor-3d').preparar({ capa: 1 }));
     const e1 = await estado();
@@ -108,6 +109,17 @@ async function pasadaHombro({ nombre, viewport, movil }) {
     await page.evaluate(() => document.querySelector('.visor-3d').preparar({ capa: 9 }));
     const e9 = await estado(), n9 = H.piezas.filter(p => p.capa === 9).length;
     comprobar(e9.capa === 9 && e9.visibles === n9, `capa 9: ${n9} huesos y cartílagos costales y articulares`, { capa: e9.capa, visibles: e9.visibles });
+    // Movimiento: entra, llega al final de su rango y sale
+    await page.click('.v3-herr [data-v3="movimiento"]');
+    await page.waitForTimeout(300);
+    const m0 = await estado();
+    comprobar(m0.movimiento?.id === 'elevacion_plano_escapular' && Math.round(m0.movimiento.angulo) === 14, 'Movimiento entra en la elevación en el plano de la escápula, a 14°', m0.movimiento);
+    await page.evaluate(() => document.querySelector('.visor-3d').movimiento('elevacion_plano_escapular', 120));
+    const m1 = await estado();
+    comprobar(m1.movimiento?.angulo === 120, 'el deslizador llega a 120°', m1.movimiento?.angulo);
+    await page.click('.v3-herr [data-v3="movimiento"]');
+    const m2 = await estado();
+    comprobar(!m2.movimiento, 'un segundo toque sale del movimiento', m2.movimiento);
   } catch (e) {
     comprobar(false, 'la pasada terminó', e.message);
   }

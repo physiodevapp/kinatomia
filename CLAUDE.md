@@ -9,7 +9,8 @@ módulos ES, three.js copiado en `lib/vendor/three/` y un modelo `.glb` derivado
 9 capas de tejidos, la flexión de 0 a 140° y 11 tests clínicos (Lachman, cajones, valgo y varo a 0 y 30°,
 rotaciones, deslizamiento de la rótula), 9 de ellos también con la rodilla lesionada. Cada cifra del movimiento lleva
 su fuente en el registro (`data/referencias.js`). En camino, el hombro derecho: exportado y abierto para explorar
-(`index.html?region=hombro`, 151 piezas: 145 de Z-Anatomy y 6 dibujadas, sin movimiento todavía; `docs/hombro/inventario.md`).
+(`index.html?region=hombro`, 151 piezas: 145 de Z-Anatomy y 6 dibujadas; desde el paso 3, con la elevación en el plano de la
+escápula de 14 a 120° y su ritmo escapulohumeral in vivo (Kai 2016); `docs/hombro/inventario.md`).
 
 Viene de «Entrena 3D» de physiq-assessment (trasladado de **physiq-assessment@4209bcc**, 2026-12-12; paso (a) de la
 migración). Entrena lo usará desde aquí (paso (b)) y el registro de referencias de lo 3D se irá de PhysiQ (paso (c)).
@@ -25,17 +26,17 @@ Mientras tanto, el código del visor se mantiene **igual que en Entrena** salvo 
 | `entrena-3d.js` | El visor: `montarVisor(raiz, region, opciones)` → `{ destruir, escena, test, lugar, … }`. Exporta también `THREE`, `ruta`, `CSS_VISOR`, `soporta3d`. |
 | `entrena-3d.css` | Su hoja. Solo variables `--v3-*`, con valores por defecto (tema claro) en `:where(:root)`; la página que lo usa las asigna desde su tema. Sus reglas generales (botones, párrafos) van sin peso (`:where`). |
 | `lib/modelo3d.js` | Lógica pura del visor: capas, sistemas, piezas visibles, ocultas, aislar, acierto de un toque, mallas del `.glb`. |
-| `lib/movimiento3d.js` | Motor de movimiento puro: poses de los huesos, acoplamientos, alargamiento de ligamentos y su color, rango de un test con lesión, `problemasMovimiento()` (valida un movimiento contra el modelo y el registro). |
+| `lib/movimiento3d.js` | Motor de movimiento puro: poses de los huesos, acoplamientos, alargamiento de ligamentos y su color, rango de un test con lesión, `problemasMovimiento()` (valida un movimiento contra el modelo y el registro). El hombro: `girosHombro()` (cadena tórax–clavícula–escápula–húmero con marcos de la ISB, ritmo de la escápula por tabla, contacto de la clavícula e intermedios de la piel). |
 | `data/modelo3d.js` | Los modelos (`rodilla`, `hombro`): piezas (id = nombre de malla del `.glb`), capas (las de la rodilla, `CAPAS_3D`, o las del modelo, `capas`), sistemas, zonas, vistas, envolventes y crédito. `idsModelo(region)`: el contrato de ids. |
 | `data/movimientos3d.js` | Movimientos y tests, con su fuente, marcas, lesión y freno secundario. |
 | `data/referencias.js` | Registro de las referencias que citan los dos archivos de datos. |
-| `modelos/` | `rodilla.glb` y sus JSON (puntos, inserciones, pliegue, cruzados, colateral, meniscos), `hombro.glb` y `hombro-puntos.json`, y `LICENCIA.txt` (CC BY-SA 4.0). |
+| `modelos/` | `rodilla.glb` y sus JSON (puntos, inserciones, pliegue, cruzados, colateral, meniscos), `hombro.glb`, `hombro-puntos.json` y `hombro-esqueleto.json` (puntos del esqueleto, con el SHA del `.glb`), y `LICENCIA.txt` (CC BY-SA 4.0). |
 | `lib/vendor/three/` | three.js 0.186.1 y el decodificador meshopt, sin cambios salvo la importación de `three` (ver su `LEEME.md`). |
-| `tools/modelo-3d/` | Exportador (Blender: `exportar.py`, la rodilla y el despacho por región; `exportar_hombro.py`, que llama a `hombro-dibujadas.mjs` para la piel, el subcutáneo, el cartílago, los cordones y las zonas sin rótulo; lo común en `exportar_comun.py`) y herramientas que regeneran el modelo y sus JSON; las que miden abren `index.html` en Playwright. |
+| `tools/modelo-3d/` | Exportador (Blender: `exportar.py`, la rodilla y el despacho por región; `exportar_hombro.py`, que llama a `hombro-dibujadas.mjs` para la piel, el subcutáneo, el cartílago, los cordones y las zonas sin rótulo, y a `hombro-esqueleto.mjs` para el esqueleto y los pesos; lo común en `exportar_comun.py`) y herramientas que regeneran el modelo y sus JSON; las que miden abren `index.html` en Playwright. Del hombro: `medir-hombro.mjs` (la medición), `criterio-hombro.mjs` (el «suficientemente bueno») y `hombro-contacto.mjs` (el giro de la clavícula por contacto). |
 | `tests/` | Pruebas (abajo), `dom-shim.mjs` (DOM mínimo para Node), `servidor.mjs` (servidor estático), `comparar-entrena.mjs`, `fixtures/ids-modelo3d.json`. |
 | `docs/modelo-y-visor.md` | Historia y decisiones del modelo, el motor y el visor (antes `docs/entrena-3d.md`). |
 | `docs/medicion-flexion.md` | Medición de la flexión y criterio de cierre de la rodilla (antes `docs/entrena-3d-medicion-flexion.md`). |
-| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b) y los músculos bajo la fascia (paso 2c). |
+| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b), los músculos bajo la fascia (paso 2c) y el movimiento (paso 3: criterio, herramienta, esqueleto, pesos y la primera elevación). |
 
 Todo lo que el visor carga (el `.glb`, los JSON, `LICENCIA.txt`, su CSS) se resuelve respecto a su propio módulo
 (`RAIZ = new URL('./', import.meta.url)`), así que funciona igual copiado en otra carpeta (`vendor/kinatomia/`).
@@ -78,7 +79,11 @@ venv/bin/python tools/modelo-3d/exportar.py <Startup.blend> . hombro   # el homb
 `Startup.blend` está en `Z-Anatomy.zip` de `Z-Anatomy/Models-of-human-anatomy` (commit bed2eb0). El hombro no tiene
 JSON derivados todavía (no se mueve). Para rehacer solo lo dibujado del hombro sin Blender (paso 2b; quita lo que ya hubiera):
 `descomprimir.mjs modelos/hombro.glb <tmp>` → `node tools/modelo-3d/hombro-dibujadas.mjs <tmp> <tmp2> --puntos
-modelos/hombro-puntos.json` → `comprimir.mjs <tmp2> modelos/hombro.glb`.
+modelos/hombro-puntos.json` → `hombro-esqueleto.mjs <tmp2> <tmp3> --json modelos/hombro-esqueleto.json` →
+`comprimir.mjs <tmp3> modelos/hombro.glb` → `hombro-esqueleto.mjs --sellar modelos/hombro.glb modelos/hombro-esqueleto.json`
+(dibujadas.mjs necesita el `.glb` sin esqueleto: el del paso 2c). Tras cambiar el `.glb` del hombro o su movimiento:
+`node tools/modelo-3d/hombro-contacto.mjs --comprobar` y `node tools/modelo-3d/medir-hombro.mjs --salida <carpeta fuera
+del repo> --visor` (el criterio, `docs/hombro/inventario.md`, «Paso 3»).
 
 El exportador escribe `modelos/rodilla.glb`, `rodilla-puntos.json` y `rodilla-inserciones.json` y llama a
 `ajustes.mjs`, `cartilago.mjs`, `envolventes.mjs`, `vasos-huecos.mjs` y `comprimir.mjs`. Los JSON que dependen del
@@ -114,6 +119,9 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
   fuera de su hueso y sin entrar en el de enfrente, los cordones fuera de hueso y vasos, la piel por fuera de todo y
   nada dentro del subcutáneo, y las cuatro zonas marcadas; los músculos bajo la fascia (paso 2c): ninguno por fuera de
   las fascias de la capa 3 ni más dentro de un hueso que antes.
+- `tests/unit/hombro-movimiento.mjs`: el movimiento del hombro (paso 3): puntos del esqueleto con el SHA del `.glb`,
+  esqueleto y piel virtual (rígidas, pesos que suman 1 y en su cadena), la elevación frente a Kai 2016 (cadena unida,
+  elevación pedida, escápula como en la tabla), el contacto escapulotorácico y los topes del criterio (no se suben).
 - `tests/unit/referencias.mjs`: toda cita «Autor Año» de los datos tiene entrada en el registro y toda entrada se cita.
 - El runner es síncrono: el cuerpo de un `test()` nunca es `async` (pasaría sin comprobar nada).
 - La CI (`.github/workflows/tests.yml`) corre unitarias y smoke en cada PR.

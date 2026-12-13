@@ -3,7 +3,7 @@
 // physiq-assessment@4209bcc (tests/unit/entrena-3d.mjs: solo lo del modelo y el motor). Lo ejecuta tests/unit.js.
 import { createHash } from 'node:crypto';
 import { assert, leer, test } from './comun.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const { MODELOS_3D, CAPAS_3D, SISTEMAS_3D, TIPOS_PIEZA } = await import('../../data/modelo3d.js');
 const L = await import('../../lib/modelo3d.js');
@@ -543,9 +543,11 @@ test('motor de movimiento: cada movimiento de data/movimientos3d.js está bien f
   assert(MV.problemasMovimiento({ ...PRUEBA, fuente: 'Nadie 2099', rango: [10, 0] }, { puntos: PUNTOS, huesos: HUESOS_R, registro: REFERENCIAS }).length === 2, 'detecta rango y fuente');
   for (const [region, lista] of Object.entries(MOVIMIENTOS_3D)) {
     assert(MODELOS_3D[region], `${region}: región sin modelo`);
-    const pts = JSON.parse(readFileSync(raiz + `modelos/${region}-puntos.json`, 'utf8'));
+    // el hombro (kinatomia, paso 3) añade los puntos de su esqueleto y aún no tiene ligamentos con inserciones
+    const esq = MODELOS_3D[region].esqueleto ? JSON.parse(readFileSync(raiz + MODELOS_3D[region].esqueleto, 'utf8')).puntos : {};
+    const pts = { ...JSON.parse(readFileSync(raiz + `modelos/${region}-puntos.json`, 'utf8')), ...esq };
     const hs = MODELOS_3D[region].piezas.filter(p => p.tipo === 'hueso').map(p => p.id);
-    const ins = JSON.parse(readFileSync(raiz + `modelos/${region}-inserciones.json`, 'utf8'));
+    const ins = existsSync(raiz + `modelos/${region}-inserciones.json`) ? JSON.parse(readFileSync(raiz + `modelos/${region}-inserciones.json`, 'utf8')) : {};
     for (const m of lista) { const p = MV.problemasMovimiento(m, { puntos: pts, huesos: hs, registro: REFERENCIAS, todos: lista, ligamentos: Object.keys(ins) }); assert(!p.length, `${region}/${m.id}: ${p.join('; ')}`); }
   }
 });

@@ -198,6 +198,9 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   const [gltf, puntos, topePliegue, cruzadosGuardados, colateralGuardado, meniscosGuardados] = await Promise.all([cargador().loadAsync(ruta(M.archivo)),
     fetch(ruta(M.puntos)).then(r => { if (!r.ok) throw new Error('puntos ' + r.status); return r.json(); }),
     derivado('-pliegue.json'), derivado('-cruzados.json'), derivado('-colateral.json'), derivado('-meniscos.json')]);
+  // Puntos del esqueleto del hombro (kinatomia, paso 3: modelos/hombro-esqueleto.json): se añaden a los de las zonas solo
+  // para el motor de movimiento (lib/movimiento3d.js, girosHombro). La rodilla no los tiene.
+  if (M.esqueleto) Object.assign(puntos, (await fetch(ruta(M.esqueleto)).then(r => { if (!r.ok) throw new Error('esqueleto ' + r.status); return r.json(); })).puntos);
   const mallas = {};
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
@@ -876,6 +879,8 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   // piel, pero ninguna fuente leída mide cuánto se estiran, así que no llevan escala (usuario, 2026-11-29:
   // la leyenda solo enseñaba ligamentos con otras estructuras a la vista).
   const NOMBRE_TIPO = { piel: 'Piel', hueso: 'Hueso', ligamento: 'Otros ligamentos', menisco: 'Menisco', capsula: 'Cápsula', sinovial: 'Sinovial', grasa: 'Grasa', bursa: 'Bursa', fascia: 'Fascia', musculo: 'Músculo', tendon: 'Tendón', nervio: 'Nervio', arteria: 'Arteria', vena: 'Vena' };
+  // El hueso que se arrastra en el movimiento (el hombro, kinatomia paso 3: el húmero)
+  const huesoArrastre = m => ({ rotula: 'la rótula', humero: 'el húmero' })[m.mueve[0]] || 'la tibia';
   const tiposVisibles = () => {
     const conTubo = new Set([...ligamentosMov().map(([l]) => l), ...resaltados()]), t = new Set();
     for (const p of M.piezas) { const m = mallas[p.id]; if (m?.visible && !m.userData.fondo && !conTubo.has(p.id)) t.add(p.tipo); }
@@ -888,6 +893,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     const est = raiz.querySelector('#v3EstadoLig'); if (est && E.elegida) est.textContent = (est.dataset.prefijo ?? '· ') + estadoLig(E.elegida);
   }
   async function entrarMovimiento(i = 0, { soloEsqueleto = false } = {}) {
+    if (!INSERCIONES && !M.inserciones) INSERCIONES = {};   // el hombro (kinatomia, paso 3): sin ligamentos con inserciones todavía
     if (!INSERCIONES) {
       INSERCIONES = await fetch(ruta(M.inserciones)).then(r => { if (!r.ok) throw new Error('inserciones ' + r.status); return r.json(); });
     }
@@ -904,7 +910,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     }
     MOV = { i, mov, angulo: mov.referencia, leyenda: MOV ? MOV.leyenda : false, lesion: false };   // leyenda plegada al entrar (usuario, 2026-12-04)
     pielAuto = false; pielTocada = false;
-    posarMovimiento(); enfocar(new THREE.Vector3(...ejeDesdePuntos(puntos, baseDe(mov).eje).pivote)); pintar();
+    posarMovimiento(); enfocar(new THREE.Vector3(...(mov.hombro ? puntos.centro_cabeza_humeral : ejeDesdePuntos(puntos, baseDe(mov).eje).pivote))); pintar();
   }
   function salirMovimiento() {
     if (!MOV) return;
@@ -961,7 +967,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
       <p class="v3-pop-nota">Los demás tejidos se mueven con piel virtual: cada parte reparte su movimiento entre los huesos que tiene cerca. Es un esquema, no su recorrido real. Capas y Tejidos los añaden; tocar un ligamento lo elige.</p>
       ${notas}
       ${ocultos(m).length ? `<p class="v3-pop-nota">${esc(baseDe(m).notaOcultar || m.notaOcultar || 'No se dibuja: ' + ocultos(m).map(nombreLig).join(', '))}</p>` : ''}
-      <p class="v3-pop-nota">Arrastra ${m.mueve[0] === 'rotula' ? 'la rótula' : 'la tibia'} con el dedo para moverla, o usa la barra de abajo; arrastrar lo demás gira la vista.</p>
+      <p class="v3-pop-nota">Arrastra ${huesoArrastre(m)} con el dedo para moverl${m.mueve[0] === 'humero' ? 'o' : 'a'}, o usa la barra de abajo; arrastrar lo demás gira la vista.</p>
       <p class="v3-pop-nota">Fuente: ${esc(m.fuenteTexto || m.fuente)}</p></details>
       <button class="v3-op v3-op-todos" data-v3="salir-movimiento"><span>Salir del movimiento</span></button>`;
   };
@@ -1275,7 +1281,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     const sel = movimientos.length > 1
       ? `<button class="v3-mov-etq v3-mov-sel" data-v3-menu="movimiento" aria-haspopup="true" aria-expanded="${menu === 'movimiento'}" title="Elegir movimiento o test; leyenda y fuentes"><span class="v3-mov-sel-txt">${esc(m.nombre)}</span><span class="v3-mov-sel-ind" aria-hidden="true">▾</span></button>`
       : `<button class="v3-mov-etq v3-mov-sel" data-v3-menu="movimiento" aria-haspopup="true" aria-expanded="${menu === 'movimiento'}" title="Leyenda y fuentes"><span class="v3-mov-sel-txt">${esc(m.nombre)}</span><span class="v3-mov-sel-ind" aria-hidden="true">▾</span></button>`;
-    return `<div class="v3-ficha v3-mov-pie${ancho ? ' v3-mov-panel' : ''}"><div class="v3-mov-cab">${sel} <span class="v3-mov-esq">esquema</span> <span class="v3-mov-esq">· arrastra ${m.mueve[0] === 'rotula' ? 'la rótula' : 'la tibia'}</span></div>
+    return `<div class="v3-ficha v3-mov-pie${ancho ? ' v3-mov-panel' : ''}"><div class="v3-mov-cab">${sel} <span class="v3-mov-esq">esquema</span> <span class="v3-mov-esq">· arrastra ${huesoArrastre(m)}</span></div>
         ${ancho ? '' : `<button class="v3-ficha-btn v3-ley-btn" data-v3="leyenda" aria-expanded="${MOV.leyenda}" aria-controls="v3MovChips" aria-label="Leyenda" title="${MOV.leyenda ? 'Ocultar la leyenda' : 'Ver la leyenda'}">${ICONO.leyenda}</button>`}
         <button class="v3-ficha-x" data-v3="salir-movimiento" aria-label="Salir del movimiento" title="Salir del movimiento">${ICONO.cerrar}</button>
         ${leyenda ? `<div class="v3-mov-chips" id="v3MovChips" role="group" aria-label="Leyenda">${chipsHTML()}${tiposHTML()}</div>` : ''}

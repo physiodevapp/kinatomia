@@ -2,7 +2,9 @@
 
 Estado: **decisiones aceptadas por el usuario** (las 11 de la sección 6, tal cual, 2026-12-12) · paso 2 (exportación)
 hecho, ver «Paso 2: exportación» · paso 2b (lo que Z-Anatomy no trae) hecho, pendiente de revisión del usuario, ver
-«Paso 2b» · paso 2c (los músculos bajo la fascia) hecho, ver «Paso 2c» al final · 2026-12-12
+«Paso 2b» · paso 2c (los músculos bajo la fascia) hecho, ver «Paso 2c» · paso 3 (el movimiento: criterio, herramienta,
+esqueleto, pesos y la elevación en el plano de la escápula) hecho en parte, pendiente de revisión del usuario, ver
+«Paso 3» al final · 2026-12-13
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -1130,3 +1132,154 @@ del modelo nuevo; pasa sin cambios.
   c4144845…, el mismo que en la comprobación del paso 2; «Bajo la fascia: 4779 vértices movidos» en las dos). El
   `.glb` publicado de la rodilla no se ha tocado.
 
+## Paso 3: el movimiento, primera tanda (2026-12-13; pendiente de revisión del usuario)
+
+Hecho con las decisiones 8, 9 y 11, en este orden: el criterio y la herramienta de medir (decisión 11, antes de ningún
+arreglo), las fuentes (decisión 9), el esqueleto y los pesos, el motor de la cadena y la primera elevación de la tanda (i)
+(decisión 8), medido; un arreglo (el contacto escapulotorácico), medido otra vez. **Solo la elevación en el plano de la
+escápula**: la flexión y la abducción coronal quedan pendientes, porque ninguna fuente leída da sus cifras por ángulo en
+una tabla (abajo, «Pendiente»). La rodilla no cambia (abajo).
+
+### Fuentes (decisión 9: in vivo primero, OpenSim solo para comparar)
+
+La búsqueda y la lectura las hicieron dos subagentes; las dos tablas que se usan las volví a leer yo en el XML de PMC
+(`eutils.ncbi.nlm.nih.gov`, texto completo). Europe PMC, SimTK y las webs de los editores no están permitidos en la red de
+la sesión.
+
+| Fuente | Qué es | Leído | Para qué |
+|---|---|---|---|
+| **Kai 2016** (J Phys Ther Sci 28(6):1876–1882, doi 10.1589/jpts.28.1876, PMC4932079) | 27 varones sanos, sensores electromagnéticos de superficie, puntos de la ISB palpados; escápula respecto al tórax (YXZ) cada 10° de elevación humerotorácica de 20 a 120°, en el plano de la escápula (30° por delante del coronal) | Entero (XML); tabla 1 transcrita y comprobada | **El ritmo de la escápula del movimiento** (en `data/referencias.js`). Licencia del artículo CC BY-NC-ND 4.0: se usan sus cifras, citadas |
+| **Kolz 2021** (J Biomech 117:110266, doi 10.1016/j.jbiomech.2021.110266, PMC7924070) | Fluoroscopia biplana, hombro derecho, plano escapular de 30° | Entero (XML); tabla 1 comprobada | Comparar (en el registro): escápula de principio a fin del movimiento, rotación lateral −14 → 32°, basculación −8 → −3°; por ángulo solo en figuras. Sus datos por sujeto están en Zenodo (CC BY 4.0), sin descargar |
+| Ludewig 2009 (JBJS 91(2):378–389, doi 10.2106/JBJS.G.01483, PMC2657311) | Pins óseos, 12 sujetos, tres planos | Parcial (PMC no da el XML; resumen por WebFetch): tabla I de reposo y cifras sueltas del texto | **No da tablas por ángulo** (figura 5). Sería la fuente de la flexión, la abducción y la clavícula |
+| Lawrence 2014, partes 1 y 2 (JOSPT 44(9), doi 10.2519/jospt.2014.5339 y .5556) | Los mismos sujetos que Ludewig 2009 | Parte 1 entera (XML), parte 2 por WebFetch | Confirma método y reposo; las cifras por ángulo están en figuras y en un suplemento que no se pudo descargar |
+| Massimini 2012 (J Orthop Surg Res 7:29, doi 10.1186/1749-799X-7-29) | Traslación de la cabeza, RM + fluoroscopia doble, 5 hombros, abducción coronal a 0, 45 y 90° | Entero (subagente) | Para la fase iv: solo tres ángulos y en el texto (la curva, en figuras) |
+| Seth 2016 (PLoS One 11(1):e0141028, doi 10.1371/journal.pone.0141028) | Modelo de OpenSim escapulotorácico (elipsoide, 4 GDL) | Entero (subagente) | Solo para comparar: no trae tablas ni ecuaciones del ritmo; su único número es un pico de 27° de rotación superior en la flexión máxima. La licencia del modelo (SimTK) no se pudo leer |
+| McClure 2001, Kozono 2017/2018, Kwon 2021, Graichen 2000, Sahara 2007 | — | Resúmenes o texto sin tablas | Nada se usa |
+
+### El criterio de «suficientemente bueno» (decisión 11; escrito antes del primer arreglo)
+
+`tools/modelo-3d/criterio-hombro.mjs`; una prueba unitaria fija sus topes (no se suben para que pase: se arregla, o se
+documenta el límite y lo aprueba el usuario). Dos mitades:
+
+- **Tiene que estar bien:** cada movimiento del hombro en todo su rango con fuente (hoy, 14–120° en el plano de la
+  escápula), en la vista de entrada (capa 3) y con piel, desde 12 direcciones.
+- **Se acepta como límite** (se mide y se informa, sin tope): lo que no se ve en esas vistas (cruces de músculos por
+  dentro, triángulos vueltos de los músculos), piezas aisladas, y lo que la fuente no da (rotación axial, traslación de
+  la cabeza, el giro de la clavícula).
+
+Los topes son los del cierre de la rodilla, la articulación que el usuario dio por buena, en la banda de ángulo
+equivalente: cero en «hueso o cartílago dentro de otro» y en «la escápula en el tórax»; la cabeza a no más de 1 mm más
+de la glenoides que en reposo; cápsula, ligamentos, rodete y discos dentro de un hueso, 6 vértices y 2 mm; una pieza
+por delante de su fascia 90 mm² hasta 90° y 280 hasta 120°; todo lo que asoma por la fascia 130/690/850/1270 mm² (hasta
+30/60/90/120°); pieza honda a la vista 85 mm²; cara de dentro 5/30 mm²; otra cosa por delante de la piel 2/10/35 mm²;
+triángulos vueltos de la piel 5/35/180/290; «pegado al hueso» 8 %; la pose de la herramienta igual a la del visor
+(0,05 mm).
+
+### La herramienta de medir (`tools/modelo-3d/medir-hombro.mjs`)
+
+Poses de tres grados de libertad (`movimiento@elevación/plano/rotación`; el plano y la rotación axial, solo para medir).
+La pose sale del motor del visor (`girosHombro`) y la piel lineal se aplica en Node con los pesos del `.glb` publicado;
+`--visor` lee vértices ya posados del visor real y compara (a 120°: 803 vértices de 8 piezas, **0,000 mm** de
+diferencia). Mide contra el reposo (lo que ya trae el modelo no cuenta): hueso o cartílago dentro de otro (cm², rejillas
+de 1 mm; 0,5 mm en los cartílagos articulares), hueco cabeza–glenoides, cada blando dentro de un hueso (vértices nuevos y
+mm), triángulos vueltos, y en 12 vistas con rayos paralelos de 1,5 mm lo que asoma por la fascia (a menos de 15 mm de
+ella), lo hondo a la vista, la cara de dentro y lo que asoma por la piel (a menos de 30 mm), **sin contar lo que se ve por
+las tapas de los cortes del recorte** (el brazo apunta a la cámara en muchas vistas y se le ve la sección); «pegado al
+hueso». 30 s las cinco poses.
+
+### Esqueleto y pesos (`tools/modelo-3d/hombro-esqueleto.mjs`)
+
+- **Puntos** (`modelos/hombro-esqueleto.json`, con el SHA-256 del `.glb`; no son zonas ni entran en el contrato de ids):
+  centro de la cabeza (esfera ajustada a su cartílago: radio 21,8 mm), eje del húmero, centros de la esternoclavicular y
+  la acromioclavicular (sus discos), y los puntos de la ISB: AA, TS, AI, IJ, PX (lo más bajo del cuerpo del esternón),
+  C7 y T8. Medidos en las mallas, no de una fuente.
+- **Reposo del modelo** en los ángulos de la ISB (del modelo, un sujeto): elevación humerotorácica 14,0°; escápula,
+  rotación interna 14,4°, rotación superior 16,5°, basculación anterior 9,6°; clavícula, retracción 33,9°, elevación
+  6,5°. Por eso se usa el **cambio** que da la fuente, no su postura (Kai 2016 a 20°: 21,9 / 3,7 / 3,7 anterior).
+- **Esqueleto:** `seg_torax` (raíz, quieto), `seg_clavicula`, `seg_escapula`, `seg_humero` y 12 intermedios (`a_b_pct`:
+  tórax–clavícula, tórax–escápula y clavícula–escápula al 50 %; tórax–húmero, clavícula–húmero y escápula–húmero al 25,
+  50 y 75 %), todos en el origen. Los huesos y lo que va entero con ellos (cartílagos, rodete, coracoacromial…) cuelgan
+  de su hueso sin piel; el tórax no se mueve.
+- **Pesos:** el método de la rodilla (paso 6c de `exportar.py`) en Node: por distancia a los cuatro segmentos (potencia 3,
+  banda 40 mm), suavizado en el espacio (gaussiana de 22 mm en una rejilla de 3 mm) salvo lo pegado al hueso (2–10 mm),
+  **un solo campo** para músculos, fascias, piel y subcutáneo (lección 6); cada vértice, en sus dos segmentos de más peso,
+  pasados a su cadena de intermedios. «Pegado al hueso»: 0,82 % (147 de 18 011 vértices).
+
+### El movimiento (`data/movimientos3d.js`, `hombro`)
+
+`elevacion_plano_escapular`, de 14° (el reposo del modelo) a 120° (lo último que mide la fuente; no se extrapola). El
+valor es la elevación humerotorácica. La escápula gira lo que dice Kai 2016 (tabla 1, elevación activa sin carga)
+alrededor de la acromioclavicular; el húmero, alrededor del centro de su cabeza, que sigue a la glenoides; la clavícula,
+alrededor de la esternoclavicular. **Sin cifra propia** (rotulado en la nota): de 14 a 20° la escápula no se mueve (la
+tabla empieza en 20°); el húmero no añade rotación axial y su cabeza no se traslada (fase iv).
+
+**Arreglo 1: el contacto escapulotorácico.** Ninguna fuente leída da el giro de la clavícula por ángulo en una tabla, y con
+la clavícula quieta la escápula se metía en las costillas: 13,4 cm² a 60° y 23,7 a 90°. `hombro-contacto.mjs` calcula, en
+cada ángulo de la tabla, el menor giro de la clavícula (retracción y elevación, mismo peso) con el que la escápula queda a
+2 mm o más del tórax y la clavícula no baja de 2 mm de la 1.ª costilla (en reposo, 3,7 y 3,0 mm). Es una cifra del
+modelo, como `separa` de los tests de la rodilla, rotulada en `hombro.contacto`. Sale: 0 hasta 30°, 5° y 4,75° a 60°,
+11,5° y 12,25° a 80°. **Desde 90° no hay giro de hasta 40° que la saque**: se queda el de 80° y la escápula entra en el
+tórax (límite). Para comparar, el texto de Ludewig 2009 (sin verificar) habla de unos 16° de retracción y 6° de elevación
+de la esternoclavicular en todo el recorrido. Lo que empeora: la acromioclavicular (0,5–1,9 cm² de clavícula y escápula
+una dentro de otra, por girar las dos), la cara de dentro a 120° (430 → 551 mm²), lo que asoma por la fascia a 90° y los triángulos vueltos de la piel a 60°.
+
+### Resultados del criterio (medición completa, antes → después del arreglo 1)
+
+| Regla (tope) | 30° | 60° | 90° | 120° |
+|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 | 13,4 → **0,5** ✗ | 23,7 → **3,9** ✗ | 19,8 → **22,3** ✗ |
+| Cabeza separada de la glenoides, mm (1) | 0,5 | 0,3 | 0,05 | 0 |
+| Cápsula/ligamento en hueso, vértices (6) · mm (2) | 17 · 4 ✗ | 45 · 4 ✗ | 97 · 5 ✗ | 144 · 6 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280 a 120°) | 95 ✗ | 259 → 239 ✗ | 369 → 594 ✗ | 529 → 785 ✗ |
+| Todo lo que asoma por la fascia, mm² (130 / 690 / 850 / 1270) | 572 ✗ | 2583 → 2213 ✗ | 4909 → 5262 ✗ | 7681 → 7560 ✗ |
+| Pieza honda a la vista, mm² (85) | 981 ✗ | 2324 → 2183 ✗ | 3355 → 3213 ✗ | 4093 → 4138 ✗ |
+| Cara de dentro a la vista, mm² (5; 30 a 120°) | 20 ✗ | 74 → 43 ✗ | 263 → 122 ✗ | 430 → 551 ✗ |
+| Otra cosa por delante de la piel, mm² (2 / 10 / 35) | 515 ✗ | 1523 → 848 ✗ | 2189 → 1836 ✗ | 2457 → 2313 ✗ |
+| Piel: triángulos vueltos (5 / 35 / 180 / 290) | 19 ✗ | 48 → 95 ✗ | 89 → 145 | 374 → 182 |
+| «Pegado al hueso», % (8) | 0,82 | 0,82 | 0,82 | 0,82 |
+| Pose de la herramienta = visor, mm (0,05) | 0 | 0 | 0 | 0 |
+
+**El criterio no se cumple**, y no se ha subido ningún tope. Dónde está lo peor (detalle en el informe de la medición):
+
+- **La escápula en el tórax desde 90°** (3,9 cm² a 90°, 22,3 a 120°): con el ritmo de Kai 2016 sobre los huesos de este
+  sujeto, el borde medial entra en las costillas 5–7, y ningún giro de la clavícula de hasta 40° lo evita.
+- **Cápsula glenohumeral en la escápula** (hasta 144 vértices y 6 mm a 120°), deltoides y supraespinoso en el húmero, bursas
+  subacromial y subdeltoidea en el acromion: la piel lineal no sirve para lo que envuelve la cabeza (lección 7 de la rodilla:
+  formas por ángulo calculadas fuera del visor).
+- **Asoma por la fascia** sobre todo el pectoral mayor (porción clavicular) y el deltoides clavicular; **por la piel**, el dorsal
+  ancho en la axila y el subcutáneo: el pliegue de la axila, que la técnica lineal no hace.
+- **«Pieza honda a la vista»** no mide bien en el hombro: al separar el brazo se destapa de verdad la pared del tórax
+  (serrato, fascia clavipectoral, capa 6). Contando solo las capas 7–9 (fila sin tope, que solo informa): 70–330 mm².
+  Cambiar la regla es una decisión del usuario.
+
+### Datos, visor, pruebas y peso
+
+- `data/movimientos3d.js`: `MOVIMIENTOS_3D.hombro`; `data/referencias.js`: Kai 2016 y Kolz 2021; `data/modelo3d.js`:
+  `esqueleto` del hombro. El contrato de ids no cambia (1.2.0).
+- Motor (`lib/movimiento3d.js`): `girosHombro()`, `transformacionesHombro()` (con `plano`, `rotacion` y `clavicula` solo
+  para medir), los marcos de la ISB, `contactoClavicula()` y `problemasHombro()`; `poseHuesos()` y `problemasMovimiento()`
+  llaman a la rama del hombro si el movimiento lleva `hombro`. Visor: cuatro cambios pequeños (`docs/modelo-y-visor.md`,
+  «Hombro, paso 3»).
+- Pruebas: `tests/unit/hombro-movimiento.mjs` (puntos y su SHA; esqueleto y pesos; el movimiento frente a la tabla de Kai
+  2016: cadena unida, elevación pedida a 0,05°, escápula a 0,01°; el contacto hasta 80° y el límite a 120°; los topes del
+  criterio); el smoke entra en el movimiento del hombro, llega a 120° y sale.
+- **`hombro.glb`: 2,25 MB** (antes 1,97): los pesos de la piel virtual. La prueba avisa desde 2,3 MB. Decisión 10 (un
+  `.glb` o dos) sigue siendo del usuario, y la medida en un móvil modesto (0.6), pendiente.
+
+**La rodilla no cambia:** `rodilla.glb` y sus JSON no se han tocado (`git diff` vacío en ellos); el motor de la rodilla va
+por el mismo camino (la rama nueva solo se toma con `hombro`), y las unitarias y el smoke de la rodilla pasan igual.
+
+### Pendiente del paso 3 (explícito)
+
+1. **Flexión y abducción coronal** (tanda i): faltan cifras por ángulo. Opciones para el usuario: permitir Europe PMC
+   (`ebi.ac.uk`) para leer Ludewig 2009 entero o el suplemento de Lawrence 2014; descargar los datos de Kolz 2021 de
+   Zenodo (solo plano escapular); o digitalizar las figuras de Ludewig 2009 (cifra leída de una figura, rotulada así).
+2. **La escápula en el tórax desde 90°** y la cápsula, el deltoides y las bursas en el hueso: formas por ángulo calculadas
+   fuera del visor (como cruzados, colateral y meniscos de la rodilla) y, para la escápula, el deslizamiento sobre el tórax
+   (un contacto que también mueva la escápula, no solo la clavícula).
+3. La axila (dorsal ancho y piel): pesos o formas por ángulo.
+4. Regla «pieza honda a la vista» para el hombro (decisión del usuario).
+5. Tandas ii (rotaciones), iii (aducción horizontal, mano a la espalda) y iv (traslación de la cabeza, con Massimini
+   2012 como única cifra leída, y la lesión de h8); los tests; los ligamentos con inserciones; los tendones que envuelven
+   la cabeza; el contacto del cartílago en movimiento por encima de 120°.
+6. La rodilla con el motor no bisagra (rodadura): sigue aparcada.

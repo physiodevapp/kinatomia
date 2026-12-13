@@ -2574,3 +2574,13 @@ sale byte a byte igual; el hombro usa la normal de la fascia de Z-Anatomy, mete 
 lo que queda más allá del borde de la fascia ni mete nada en un hueso. Sin cambios en el visor. Detalle, cifras y la
 comprobación de la rodilla: `docs/hombro/inventario.md`, «Paso 2c».
 
+### Hombro, paso 3: el movimiento (kinatomia, 2026-12-13; pendiente de revisión del usuario)
+
+El hombro se mueve: la elevación en el plano de la escápula (14–120°) con el ritmo de la escápula de Kai 2016. El motor
+gana una rama (`girosHombro()` en `lib/movimiento3d.js`; `poseHuesos()` y `problemasMovimiento()` la llaman si el
+movimiento lleva `hombro`), así que la rodilla sigue por el mismo camino de antes. El visor, cuatro cambios pequeños:
+añade los puntos de `M.esqueleto` a los de las zonas (solo para el motor), no pide inserciones si el modelo no las tiene,
+enfoca la cabeza humeral al entrar y dice «arrastra el húmero». Los huesos `seg_*` del hombro se posan con el mismo
+`matrizGiros()` de siempre (los intermedios los calcula el motor, no `fraccionTibia`). Criterio, herramienta de medir,
+pesos, fuentes y límites: `docs/hombro/inventario.md`, «Paso 3».
+
