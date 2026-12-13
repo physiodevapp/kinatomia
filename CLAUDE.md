@@ -14,7 +14,8 @@ escápula de 14 a 120° y su ritmo escapulohumeral in vivo (Kai 2016); desde el 
 rotación axial del húmero de Kolz 2021 y formas por ángulo; desde el 3c, con la flexión y la abducción coronal de 14 a 130°,
 con los datos crudos in vivo de Henninger 2025; desde el 3d, los tres movimientos con Henninger 2025 en el plano de elevación
 medido en los sujetos (34, 75 y 21°, en su nombre) y las formas por ángulo aparte, en `hombro-formas.glb`, que el visor pide al
-entrar en un movimiento; `docs/hombro/inventario.md`).
+entrar en un movimiento; desde el 3e, el plano escapular también hasta 130° y el cierre de las elevaciones, con su tabla del criterio y
+sus límites aceptados; `docs/hombro/inventario.md`).
 
 Viene de «Entrena 3D» de physiq-assessment (trasladado de **physiq-assessment@4209bcc**, 2026-12-12; paso (a) de la
 migración). Entrena lo usará desde aquí (paso (b)) y el registro de referencias de lo 3D se irá de PhysiQ (paso (c)).
@@ -37,11 +38,11 @@ Mientras tanto, el código del visor se mantiene **igual que en Entrena** salvo 
 | `modelos/` | `rodilla.glb` y sus JSON (puntos, inserciones, pliegue, cruzados, colateral, meniscos), `hombro.glb`, `hombro-formas.glb` (las formas por ángulo, aparte desde el paso 3d, con el SHA del `.glb` con el que casan), `hombro-puntos.json` y `hombro-esqueleto.json` (puntos del esqueleto y huella de las formas, con el SHA del `.glb`), y `LICENCIA.txt` (CC BY-SA 4.0). |
 | `lib/vendor/three/` | three.js 0.186.1 y el decodificador meshopt, sin cambios salvo la importación de `three` (ver su `LEEME.md`). |
 | `tools/modelo-3d/` | Exportador (Blender: `exportar.py`, la rodilla y el despacho por región; `exportar_hombro.py`, que llama a `hombro-dibujadas.mjs` para la piel, el subcutáneo, el cartílago, los cordones y las zonas sin rótulo, y a `hombro-esqueleto.mjs` para el esqueleto y los pesos; lo común en `exportar_comun.py`) y herramientas que regeneran el modelo y sus JSON; las que miden abren `index.html` en Playwright. Del hombro: `medir-hombro.mjs` (la medición), `criterio-hombro.mjs` (el «suficientemente bueno»), `hombro-contacto.mjs` (el deslizamiento escapulotorácico), `hombro-formas.mjs` (formas por ángulo), `kolz2021-axial.py` (la rotación axial de los datos de Kolz 2021), `henninger-ritmo.py` (el ritmo de la escápula y la rotación
-axial de los tres movimientos y su plano medido, de los datos de Henninger 2025), `separar-formas.mjs` (pasa las formas por ángulo del `.glb` comprimido a `hombro-formas.glb`, sin pérdida; paso 3d), `medir-carga.mjs` (la carga en un móvil emulado) y `capturas-hombro.mjs` (capturas del visor real). |
+axial de los tres movimientos y su plano medido, de los datos de Henninger 2025), `separar-formas.mjs` (pasa las formas por ángulo del `.glb` comprimido a `hombro-formas.glb`, sin pérdida; paso 3d), `hombro-fascia-pesos.mjs` (la prueba descartada del paso 3e: la fascia braquial con los pesos de los músculos de debajo; no está en la cadena), `medir-carga.mjs` (la carga en un móvil emulado) y `capturas-hombro.mjs` (capturas del visor real). |
 | `tests/` | Pruebas (abajo), `dom-shim.mjs` (DOM mínimo para Node), `servidor.mjs` (servidor estático), `comparar-entrena.mjs`, `fixtures/ids-modelo3d.json`. |
 | `docs/modelo-y-visor.md` | Historia y decisiones del modelo, el motor y el visor (antes `docs/entrena-3d.md`). |
 | `docs/medicion-flexion.md` | Medición de la flexión y criterio de cierre de la rodilla (antes `docs/entrena-3d-medicion-flexion.md`). |
-| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b), los músculos bajo la fascia (paso 2c), el movimiento (paso 3: criterio, herramienta, esqueleto, pesos y la primera elevación) y sus arreglos (paso 3b: deslizamiento, Kolz 2021, formas); la flexión y la abducción coronal (paso 3c: Henninger 2025); las formas aparte y los tres movimientos con Henninger 2025 en el plano medido (paso 3d). |
+| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b), los músculos bajo la fascia (paso 2c), el movimiento (paso 3: criterio, herramienta, esqueleto, pesos y la primera elevación) y sus arreglos (paso 3b: deslizamiento, Kolz 2021, formas); la flexión y la abducción coronal (paso 3c: Henninger 2025); las formas aparte y los tres movimientos con Henninger 2025 en el plano medido (paso 3d); el plano escapular hasta 130°, la prueba de la fascia braquial con pesos (descartada) y el cierre de las elevaciones (paso 3e). |
 
 Todo lo que el visor carga (el `.glb`, los JSON, `LICENCIA.txt`, su CSS) se resuelve respecto a su propio módulo
 (`RAIZ = new URL('./', import.meta.url)`), así que funciona igual copiado en otra carpeta (`vendor/kinatomia/`).
@@ -88,7 +89,7 @@ modelos/hombro-puntos.json` → `hombro-esqueleto.mjs <tmp2> <tmp3> --json model
 `hombro-formas.mjs <tmp3> <tmp4> --json modelos/hombro-esqueleto.json` → `comprimir.mjs <tmp4> <tmp5>` → `separar-formas.mjs <tmp5> modelos/hombro.glb modelos/hombro-formas.glb` → `hombro-esqueleto.mjs --sellar modelos/hombro.glb modelos/hombro-esqueleto.json`
 (dibujadas.mjs necesita el `.glb` sin esqueleto: el del paso 2c). Tras cambiar el `.glb` del hombro o su movimiento:
 `node tools/modelo-3d/hombro-contacto.mjs --comprobar` (los tres movimientos) y `node tools/modelo-3d/medir-hombro.mjs --salida <carpeta fuera
-del repo> --visor` (el criterio, `docs/hombro/inventario.md`, «Paso 3» a «Paso 3d»). Si cambia el movimiento del hombro,
+del repo> --visor` (el criterio, `docs/hombro/inventario.md`, «Paso 3» a «Paso 3e» y «Cierre de las elevaciones»; `--glb <ruta>` mide otro `.glb` antes de publicarlo). Si cambia el movimiento del hombro,
 rehaz también sus formas por ángulo (una prueba compara su huella): `descomprimir.mjs modelos/hombro.glb <tmp>` (desde el paso
 3d `hombro.glb` ya no lleva formas) → `node tools/modelo-3d/hombro-formas.mjs <tmp> <tmp2> --json modelos/hombro-esqueleto.json`
 → `comprimir.mjs <tmp2> <tmp3>` → `separar-formas.mjs <tmp3> modelos/hombro.glb modelos/hombro-formas.glb` →

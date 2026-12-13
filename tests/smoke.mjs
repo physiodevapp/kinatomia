@@ -84,7 +84,7 @@ async function pasada({ nombre, viewport, movil }) {
 // El hombro (paso 2 y 2b, 2026-12-12; paso 3, 2026-12-13). Carga sin errores ni 404, entra en la capa 3 con todo lo de
 // debajo a la vista (la piel y el tejido subcutáneo, apagados, como en la rodilla); Capas llega a la piel (capa 1: todo) y a
 // los huesos y cartílagos (capa 9); el botón Movimiento entra en la elevación en el plano de la escápula, el deslizador
-// llega a 120° y al salir el esqueleto vuelve al reposo.
+// llega a 130° (paso 3e; antes, 120°) y al salir el esqueleto vuelve al reposo.
 async function pasadaHombro({ nombre, viewport, movil }) {
   const H = MODELOS_3D.hombro;
   console.log(`\nHombro, ${nombre} (${viewport.width} × ${viewport.height})`);
@@ -114,9 +114,9 @@ async function pasadaHombro({ nombre, viewport, movil }) {
     await page.waitForTimeout(300);
     const m0 = await estado();
     comprobar(m0.movimiento?.id === 'elevacion_plano_escapular' && Math.round(m0.movimiento.angulo) === 14, 'Movimiento entra en la elevación en el plano de la escápula, a 14°', m0.movimiento);
-    await page.evaluate(() => document.querySelector('.visor-3d').movimiento('elevacion_plano_escapular', 120));
+    await page.evaluate(() => document.querySelector('.visor-3d').movimiento('elevacion_plano_escapular', 130));
     const m1 = await estado();
-    comprobar(m1.movimiento?.angulo === 120, 'el deslizador llega a 120°', m1.movimiento?.angulo);
+    comprobar(m1.movimiento?.angulo === 130, 'el deslizador llega a 130°', m1.movimiento?.angulo);
     // la flexión y la abducción coronal (paso 3c): entran y llegan a 130°
     for (const id of ['elevacion_flexion', 'elevacion_abduccion']) {
       await page.evaluate(id => document.querySelector('.visor-3d').movimiento(id, 130), id);

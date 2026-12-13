@@ -3,8 +3,8 @@
 // tools/modelo-3d/medir-hombro.mjs y dice qué reglas se cumplen. No la carga la app.
 //
 // Las dos mitades (inventario, «Paso 3», «Criterio»):
-//   · Tiene que estar bien: cada movimiento del hombro en todo su rango con fuente (hoy, la elevación en el plano de la
-//     escápula de 14 a 120°, y la flexión y la abducción coronal de 14 a 130°), en la vista de entrada (desde la fascia, capa 3) y con piel, desde 12 direcciones.
+//   · Tiene que estar bien: cada movimiento del hombro en todo su rango con fuente (hoy, los tres, de 14 a 130°:
+//     la elevación en el plano de la escápula, hasta 120° hasta el paso 3d), en la vista de entrada (desde la fascia, capa 3) y con piel, desde 12 direcciones.
 //   · Se acepta como límite (se mide y se informa, sin tope): lo que no se ve en esas dos vistas (cruces entre músculos
 //     por dentro, triángulos vueltos de los músculos), piezas aisladas, y lo que la fuente no da (rotación axial, la
 //     traslación de la cabeza, la clavícula quieta).
@@ -32,7 +32,8 @@ export const CRITERIO = {
   pegadoAlHueso: { que: '«Pegado al hueso»: % de vértices con piel a menos de 2 mm de un hueso con menos de 0,8 de peso en él', topes: [[180, 8]] },
   poseVisor: { que: 'La pose de la herramienta y la del visor real: mayor diferencia de un vértice (mm)', topes: [[180, 0.05]] },
 };
-// Más allá de la última banda (la flexión y la abducción coronal llegan a 130°, paso 3c), vale la última: el mismo tope, no uno nuevo.
+// Más allá de la última banda (los tres movimientos llegan a 130°: la flexión y la abducción desde el paso 3c, el plano de la
+// escápula desde el 3e), vale la última: el mismo tope, no uno nuevo.
 const tope = (regla, a) => { const t = CRITERIO[regla].topes; return t.find(([hasta]) => a <= hasta)?.[1] ?? t.at(-1)?.[1] ?? null; };
 
 // Lo que mide cada regla en cada pose: { regla: { 'mov@ángulo': { valor, donde, angulo } } }

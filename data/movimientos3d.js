@@ -232,8 +232,9 @@ export const MOVIMIENTOS_3D = {
       id: 'elevacion_plano_escapular', alias: ['scaption', 'scapular plane elevation', 'elevación en el plano de la escápula'], plano: 'frontal', nombre: 'Elevación (plano escapular, 34°)', articulacion: 'hombro',
       mueve: ['humero', 'escapula', 'clavicula'],
       // El valor es la elevación humerotorácica (ISB). 14° es el reposo del modelo (brazo al lado; medido en
-      // modelos/hombro-esqueleto.json); 120°, lo último que mide la fuente.
-      rango: [14, 120], referencia: 14,
+      // modelos/hombro-esqueleto.json); 130°, lo último que cubren los 20 sujetos de la fuente (paso 3e, decisión 3 del usuario:
+      // ampliado de 120 a 130° con la escápula de Henninger 2025, como la flexión y la abducción).
+      rango: [14, 130], referencia: 14,
       hombro: {
         // Plano de elevación medido en los datos (Henninger 2025, SA: 34,2° de media de 30 a 130°, los 20 sujetos; instruido a
         // 30°, el de Kai 2016 y Kolz 2021). De 14 a 30° el plano del húmero pasa en línea recta del de reposo del modelo (−45°)
@@ -243,13 +244,13 @@ export const MOVIMIENTOS_3D = {
           fuente: 'Henninger 2025',
           // Henninger 2025 (Zenodo 10.5281/zenodo.17632996, v1.2, CC BY 4.0), SA (abducción en el plano de la escápula):
           // escápula respecto al tórax (marcos de la ISB hechos con sus puntos; secuencia Y-X'-Z''), fase de subida, media de 20
-          // hombros a cada 10° de elevación humerotorácica de 30 a 120° (los 20 cubren de 30 a 130°; el rango no pasa de 120°,
-          // decisión 5 del paso 3c). Calculado con tools/modelo-3d/henninger-ritmo.py. Se usa el cambio, no la postura.
-          angulos: [30, 40, 50, 60, 70, 80, 90, 100, 110, 120],
+          // hombros a cada 10° de elevación humerotorácica de 30 a 130° (lo que cubren los 20; hasta el paso 3d se usaba hasta
+          // 120°). Calculado con tools/modelo-3d/henninger-ritmo.py. Se usa el cambio, no la postura.
+          angulos: [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130],
           escapula: {
-            rotacionInterna: [31.8, 31.61, 31.34, 31.2, 31.18, 31.11, 31.05, 30.96, 30.83, 30.67],
-            rotacionSuperior: [7.52, 11.02, 14.5, 17.99, 21.34, 24.65, 27.93, 31.29, 34.8, 38.32],
-            basculacionPosterior: [-8.04, -6.7, -5.26, -3.96, -2.66, -1.28, 0.1, 1.65, 3.49, 5.48],
+            rotacionInterna: [31.8, 31.61, 31.34, 31.2, 31.18, 31.11, 31.05, 30.96, 30.83, 30.67, 29.99],
+            rotacionSuperior: [7.52, 11.02, 14.5, 17.99, 21.34, 24.65, 27.93, 31.29, 34.8, 38.32, 41.97],
+            basculacionPosterior: [-8.04, -6.7, -5.26, -3.96, -2.66, -1.28, 0.1, 1.65, 3.49, 5.48, 7.87],
           },
         },
         // Rotación axial humerotorácica (Henninger 2025, SA): tercer ángulo de Y-X'-Y'' (la de la ISB para el húmero, la de los
@@ -258,8 +259,8 @@ export const MOVIMIENTOS_3D = {
         // rotación axial de Euler cambia mucho con la secuencia, y Y-X'-Y'' da casi lo mismo que la «verdadera» (inventario, «Paso 3c»).
         rotacionAxial: {
           fuente: 'Henninger 2025', secuencia: 'YXY',
-          angulos: [30, 40, 50, 60, 70, 80, 90, 100, 110, 120],
-          externa: [-137.63, -136.78, -135.44, -134.18, -133.63, -133.55, -133.25, -133.09, -132.25, -131.03],
+          angulos: [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130],
+          externa: [-137.63, -136.78, -135.44, -134.18, -133.63, -133.55, -133.25, -133.09, -132.25, -131.03, -129.61],
         },
         // El deslizamiento escapulotorácico (pasos 3b y 3d; tools/modelo-3d/hombro-contacto.mjs --comprobar). Con el ritmo de la fuente
         // sobre los huesos de este sujeto la escápula entra en las costillas; esto es lo que se aparta la postura, lo menos
@@ -267,13 +268,13 @@ export const MOVIMIENTOS_3D = {
         // respecto a la fuente (rotación interna, rotación superior, basculación posterior), separación de la acromioclavicular
         // (mm)]. Del modelo, no de una fuente.
         deslizamiento: {
-          tabla: [[14,0,0,0,0,0,0,0], [30,1.5,0,0,0,0,0,0.3], [40,1,0,0,0,0,0,0], [50,2,1.5,1.25,0,0,0,0], [60,2,3,0.75,0,0,-1.5,0.3], [70,4,4.75,7,0,0.5,-0.25,0.5], [80,2.75,3.25,4.75,0,0,-6.75,0], [90,5,4.75,8,0,0,-4,0.6], [100,5,4,6.5,0,0,-4,1.5], [110,5,3.5,12.5,0,0,-4.5,1], [120,4,2.75,12.25,0,0,-4,1.7]],
-          nota: 'Deslizamiento escapulotorácico calculado con los huesos del modelo (sin cifra de fuente): la postura más cercana a la de Henninger 2025 con la que la escápula queda a 2 mm o más del tórax, la clavícula no se acerca a las costillas ni se mete en el esternón más que en reposo, y la acromioclavicular no se mete una en otra. Para ello gira la clavícula (hasta 5° de retracción, 4,75° de elevación y 12,5° de rotación posterior), la escápula se aparta de la fuente hasta 0,5° de rotación superior y 6,75° de basculación anterior (como mucho 6,75° del todo; con Kai 2016, en los pasos 3b y 3c, hasta 11,5°), y la acromioclavicular se separa hasta 1,7 mm.',
+          tabla: [[14,0,0,0,0,0,0,0], [30,1.5,0,0,0,0,0,0.3], [40,1,0,0,0,0,0,0], [50,2,1.5,1.25,0,0,0,0], [60,2,3,0.75,0,0,-1.5,0.3], [70,4,4.75,7,0,0.5,-0.25,0.5], [80,2.75,3.25,4.75,0,0,-6.75,0], [90,5,4.75,8,0,0,-4,0.6], [100,5,4,6.5,0,0,-4,1.5], [110,5,3.5,12.5,0,0,-4.5,1], [120,4,2.75,12.25,0,0,-4,1.7], [130,3.75,3.75,12,0,-1,-3.75,2.6]],
+          nota: 'Deslizamiento escapulotorácico calculado con los huesos del modelo (sin cifra de fuente): la postura más cercana a la de Henninger 2025 con la que la escápula queda a 2 mm o más del tórax, la clavícula no se acerca a las costillas ni se mete en el esternón más que en reposo, y la acromioclavicular no se mete una en otra. Para ello gira la clavícula (hasta 5° de retracción, 4,75° de elevación y 12,5° de rotación posterior), la escápula se aparta de la fuente hasta 1° de rotación superior (0,5° hacia arriba a 70°, 1° hacia abajo a 130°) y 6,75° de basculación anterior (como mucho 6,75° del todo; con Kai 2016, en los pasos 3b y 3c, hasta 11,5°), y la acromioclavicular se separa hasta 2,6 mm (a 130°; hasta 120°, 1,7 mm).',
         },
       },
       fuente: 'Henninger 2025',
       fuenteTexto: 'Henninger 2025 (datos crudos in vivo de Kolz 2021 y de Aliaj y cols., Gait Posture 88:28–36: fluoroscopia biplana, 20 hombros sanos, Zenodo, CC BY 4.0) · para comparar: Kai 2016 (sensores electromagnéticos, 27 hombros) y Kolz 2021',
-      nota: 'La escápula gira lo que mide Kai 2016 (tabla 1, elevación activa sin carga) desde la postura de reposo del modelo, alrededor de la acromioclavicular; el húmero gira alrededor del centro de su cabeza hasta la elevación humerotorácica pedida. Sin cifra propia (no se inventa): de 14 a 20° la escápula no se mueve (la tabla empieza en 20°); ninguna fuente leída da el giro de la clavícula por ángulo en una tabla, y con el ritmo de Kai 2016 sobre los huesos de este sujeto la escápula entra en las costillas: un deslizamiento escapulotorácico calculado con el modelo gira la clavícula y aparta la escápula de Kai 2016 lo mínimo para que no entre (hasta 11,5° del todo desde 90°; ver «deslizamiento»); la rotación axial del húmero sigue a Kolz 2021 (sus datos por sujeto, de Zenodo: media de 20 hombros, de 30 a 120°; de 14 a 30°, sin rotación añadida) y la cabeza no se traslada sobre la glenoides (fase iv). Lo que la piel lineal no sabe hacer (la cápsula, las bursas y el deltoides junto al acromion; los músculos bajo su fascia) lo corrigen formas por ángulo calculadas fuera del visor (tools/modelo-3d/hombro-formas.mjs). Para comparar, Kolz 2021 (fluoroscopia biplana, 9 hombros de menos de 35 años) mide de principio a fin del movimiento una rotación lateral de la escápula de −14 a 32° y una basculación de −8 a −3°.',
+      nota: 'Elevación en el plano de la escápula, en el plano en que la hicieron los sujetos: 34° por delante del coronal (0° = abducción coronal, 90° = flexión; instruido a 30°). La escápula gira lo que miden los datos de Henninger 2025 (20 hombros sanos, fluoroscopia biplana; media calculada aquí con los marcos de la ISB) desde la postura de reposo del modelo, alrededor de la acromioclavicular; el húmero gira alrededor del centro de su cabeza hasta la elevación humerotorácica pedida, en ese plano, con la rotación axial de los mismos datos (unos 8° hacia externa de 30 a 130°). Hasta 130°, lo que cubren los 20 sujetos (hasta el paso 3d, 120°). Sin cifra propia (no se inventa): de 14 a 30° la escápula no se mueve, el húmero no añade rotación axial y su plano pasa en línea recta del de reposo del modelo (−45°) al de 34°; la clavícula solo gira lo que pide el deslizamiento (los datos no la traen) y la cabeza no se traslada sobre la glenoides (fase iv). Lo que la piel lineal no sabe hacer (la cápsula, las bursas y el deltoides junto al acromion; los músculos bajo su fascia) lo corrigen formas por ángulo calculadas fuera del visor (tools/modelo-3d/hombro-formas.mjs). Para comparar (pasos 3 a 3c): Kai 2016 (sensores electromagnéticos, 27 hombros, de 20 a 120°) da una rotación superior de 7,4 → 35,3° de 30 a 120° (estos datos, 7,5 → 38,3°), más basculación posterior (−2,4 → 22,6°, frente a −8,0 → 5,5°) y menos rotación interna (22,1 → 13,8°, frente a 31,8 → 30,7°); la rotación axial de Kolz 2021 era X-Z\'-Y\'\' (+40,5° de 30 a 120°).',
     },
     {
       id: 'elevacion_flexion', alias: ['flexion', 'forward elevation', 'flexión de hombro'], plano: 'sagital', nombre: 'Flexión (plano de 75°)', articulacion: 'hombro',

@@ -51,12 +51,12 @@ test('hombro, paso 3: esqueleto del .glb (un hueso por segmento y sus intermedio
   assert.ok(deformadas >= 90, `${deformadas} piezas con piel`);
 });
 
-test('hombro, pasos 3 y 3d: la elevación en el plano de la escápula, sin problemas y con su fuente leída (Henninger 2025; Kai 2016 y Kolz 2021, para comparar)', () => {
+test('hombro, pasos 3, 3d y 3e: la elevación en el plano de la escápula, sin problemas y con su fuente leída (Henninger 2025; Kai 2016 y Kolz 2021, para comparar)', () => {
   assert.deepEqual(MV.problemasMovimiento(MOV, { puntos: PTS, registro: REFERENCIAS }), []);
   assert.ok(REFERENCIAS['Kai 2016'].doi === '10.1589/jpts.28.1876' && REFERENCIAS['Kolz 2021'], 'Kai 2016 y Kolz 2021 siguen en el registro (para comparar)');
-  assert.deepEqual(MOV.rango, [14, 120], 'el rango del plano escapular no se amplía (decisión 5 del paso 3c)');
-  assert.deepEqual(MOV.hombro.ritmo.angulos, [30, 40, 50, 60, 70, 80, 90, 100, 110, 120]);
-  assert.ok(MV.problemasMovimiento({ ...MOV, rango: [14, 130] }, { puntos: PTS, registro: REFERENCIAS }).some(x => /pasa de lo que mide la fuente/.test(x)), 'no se extrapola más allá de la tabla');
+  assert.deepEqual(MOV.rango, [14, 130], 'el plano escapular, hasta 130° (decisión 3 del paso 3e: lo que cubren los 20 sujetos de Henninger 2025)');
+  assert.deepEqual(MOV.hombro.ritmo.angulos, [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]);
+  assert.ok(MV.problemasMovimiento({ ...MOV, rango: [14, 140] }, { puntos: PTS, registro: REFERENCIAS }).some(x => /pasa de lo que mide la fuente/.test(x)), 'no se extrapola más allá de la tabla');
   assert.ok(MV.problemasMovimiento({ ...MOV, rango: [20, 120], referencia: 20 }, { puntos: PTS, registro: REFERENCIAS }).some(x => /reposo del modelo/.test(x)), 'la referencia es el reposo del modelo');
 });
 
@@ -67,7 +67,7 @@ test('hombro, pasos 3c y 3d: los tres movimientos con Henninger 2025, en el plan
   assert.ok(leer('modelos', 'LICENCIA.txt').includes('10.5281/zenodo.17632996'), 'atribución CC BY 4.0 de los datos en LICENCIA.txt');
   const T = MV.reposoHombro(PTS).T, col = k => [T[0][k], T[1][k], T[2][k]], d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], u0 = [0, 1, 2].map(i => PTS.eje_humero_distal[i] - PTS.centro_cabeza_humeral[i]);
   // planos medidos en los datos (henninger-ritmo.py, media de los 20 en el rango que cubren todos): SA 34,2°, FE 74,9°, CA 20,8°
-  for (const [id, plano, desde, hasta] of [['elevacion_plano_escapular', 34, 30, 120], ['elevacion_flexion', 75, 40, 130], ['elevacion_abduccion', 21, 30, 130]]) {
+  for (const [id, plano, desde, hasta] of [['elevacion_plano_escapular', 34, 30, 130], ['elevacion_flexion', 75, 40, 130], ['elevacion_abduccion', 21, 30, 130]]) {
     const m = MOVIMIENTOS_3D.hombro.find(x => x.id === id), H = m.hombro;
     assert.deepEqual(MV.problemasMovimiento(m, { puntos: PTS, registro: REFERENCIAS }), [], id);
     assert.equal(H.planoElevacion, plano, `${id}: el plano medido`); assert.ok(m.nombre.includes(`${plano}°)`) && m.nombre.length <= 32, `${id}: el plano en el nombre, que cabe en el móvil («${m.nombre}»)`);

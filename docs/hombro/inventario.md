@@ -8,7 +8,9 @@ del 2026-12-13: deslizamiento escapulotorácico, rotación axial de Kolz 2021, f
 hecho, pendiente de revisión del usuario, ver «Paso 3b» · paso 3c (decisiones del usuario del 2026-12-13 sobre los
 pendientes del 3b; la flexión y la abducción coronal con los datos de Henninger 2025) hecho, pendiente de revisión del usuario, ver
 «Paso 3c» · paso 3d (decisiones del usuario del 2026-12-13 sobre los pendientes del 3c: formas aparte, los tres movimientos con
-Henninger 2025 en el plano medido, el tríceps) hecho, pendiente de revisión del usuario, ver «Paso 3d» al final · 2026-12-13
+Henninger 2025 en el plano medido, el tríceps) hecho, pendiente de revisión del usuario, ver «Paso 3d» · paso 3e (decisiones del
+usuario del 2026-12-13 sobre los pendientes del 3d: el plano escapular hasta 130°, la fascia braquial con pesos, probada y
+descartada) y el cierre de las elevaciones, pendientes de revisión del usuario, ver «Paso 3e» y «Cierre de las elevaciones» al final · 2026-12-13
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -1861,3 +1863,205 @@ abducción, casi igual (asoma por la fascia 2 034 → 2 088 mm² a 120°).
    dos. ¿Se amplía? (decisión 5 del paso 3c: no sin fuente de la escápula; ahora la hay).
 4. **De 14° al primer ángulo de la tabla** el plano del húmero gira de −45° al del movimiento (del modelo): ¿bien así?
 5. Siguen: la axila (decisión 4 del 3c), las rotaciones (tanda ii).
+
+## Paso 3e: el plano escapular hasta 130°, la fascia braquial con pesos (descartada) y el cierre de las elevaciones (2026-12-13; pendiente de revisión del usuario)
+
+### Decisiones del usuario (2026-12-13), sobre los pendientes del paso 3d
+
+1. **El troquíter bajo el acromion en la abducción** (plano de 21°) queda como **límite**, igual que en el plano escapular, hasta
+   tener fuente de la traslación de la cabeza (tanda iv).
+2. **El tríceps que queda y el dorsal ancho por dentro en la axila:** probar **una vez** que la fascia braquial (y la piel y el
+   subcutáneo de la axila, si procede) siga a los músculos de debajo con los pesos. Si el criterio no mejora sin empeorar otra
+   cosa, se descarta y queda como límite.
+3. **Ampliar el plano escapular hasta 130°** con Henninger 2025 (ya hay fuente de la escápula).
+4. **Aceptado** el paso de 14° al primer ángulo de la tabla (el plano del húmero, de −45° al del movimiento; cifra del modelo,
+   rotulada).
+
+Reglas que siguen valiendo: criterio medido antes y después; ningún tope se sube; ninguna cifra sin fuente leída; la rodilla no
+cambia; las formas, en su archivo aparte (peso y carga medidos como en el 3d).
+
+### Decisiones 1 y 4: anotadas
+
+Nada que hacer en el código: el troquíter en la abducción entra en la lista de límites aceptados (abajo, «Cierre») y las notas de los
+tres movimientos ya rotulan el plano de 14° al primer ángulo como «del modelo, sin cifra propia».
+
+### Decisión 3: el plano escapular hasta 130°
+
+- **La fuente:** `henninger-ritmo.py` con los datos de Zenodo (v1.2, descargados otra vez el 2026-12-13, CC BY 4.0) da para SA las
+  mismas cifras que en el paso 3d de 30 a 120° y, a **130° con los 20 sujetos**: rotación interna 29,99°, rotación superior 41,97°,
+  basculación posterior 7,87° (Y-X'-Z'') y rotación axial humerotorácica −129,61° (Y-X'-Y''; +8,0° hacia externa de 30 a 130°). A
+  140° ya solo llegan 19: no se pasa de 130°. El plano medio de 30 a 130° sigue siendo 34,2° (el del nombre).
+- **El movimiento:** `rango: [14, 130]`, la fila de 130° en `ritmo` y `rotacionAxial`; la nota del movimiento, reescrita (aún
+  describía la fuente del paso 3c, Kai 2016).
+- **Deslizamiento** (`hombro-contacto.mjs`): de 14 a 120° sale idéntico; a 130°, la clavícula 3,75° de retracción, 3,75° de elevación
+  y 12° de rotación posterior, la escápula 1° menos de rotación superior y 3,75° de basculación anterior respecto a la fuente (3,9° del
+  todo; el máximo sigue siendo 6,75° a 80°) y la acromioclavicular separada **2,6 mm** (hasta 120°, 1,7). `--comprobar` pasa en los
+  tres movimientos.
+- **Formas:** rehechas (`hombro-formas.mjs`, 3 min): las mismas 46 piezas, ahora 36 formas cada una (12 + 12 + 12). Con
+  `separar-formas.mjs` (sin pérdida, comprobado byte a byte). `hombro.glb` se recomprime (2 252 288 → 2 252 096 bytes) aunque sus
+  mallas no cambian: diferencias de ruido en el criterio de la flexión y la abducción (la cabeza, ≤ 0,2 mm; la piel, ±6 triángulos).
+
+Criterio del plano escapular, `main` (paso 3d, hasta 120°) → paso 3e (`medir-hombro.mjs --visor`; la pose de la herramienta = visor
+real, 0 mm en 803 vértices a 130°). A 125 y 130° no había nada antes. Ningún tope se ha subido.
+
+| Regla (tope) | PE 30° | PE 60° | PE 90° | PE 120° | PE 125° | PE 130° |
+|---|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 | 0 | 0,21 ✗ | 0,16 ✗ | **0** | **0** |
+| Cabeza separada de la glenoides, mm (1) | 0,57 → 0,38 | 0,26 | 0,1 → 0 | 0,1 → 0,04 | 0 | 0 |
+| Cápsula/ligamento en hueso, vértices (6) | 14 ✗ | 12 ✗ | 13 ✗ | 15 ✗ | 25 ✗ | 23 ✗ |
+| … mm (2) | 2 | 3 ✗ | 3 ✗ | 3 ✗ | 4 ✗ | 4 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 130,5 ✗ | 306 ✗ | 319,5 ✗ | 447,8 ✗ | 486 ✗ | 492,8 ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 480,2 ✗ | 937,3 ✗ | 1 374 ✗ | 2 047,3 ✗ | 2 193,3 ✗ | 2 357,6 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 126 ✗ | 139,5 ✗ | 198 ✗ | 258,8 ✗ | 288 ✗ | 312,8 ✗ |
+| Cara de dentro, mm² (5; 30) | 20,3 ✗ | 33,8 ✗ | 126 ✗ | 913,5 ✗ | 839,3 ✗ | 650,3 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 299,3 ✗ | 906,8 ✗ | 1 271,3 ✗ | 1 640,3 ✗ | 1 770,8 ✗ | 1 876,5 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 54 ✗ | 96 → 94 ✗ | 143 | 177 → 169 | 177 | 192 |
+
+Entre ángulos (20, 45, 75, 105, 115 y 125°, con las formas interpoladas), lo mismo, sin picos; el troquíter, 0,32 cm² a 105° y 0,07 a
+115°, y **desaparece desde 125°** (el húmero, con la rotación externa de los datos, lo saca de debajo del acromion). De 120 a 130° crece
+lo que ya fallaba a 120° (la axila: el dorsal ancho por la fascia y la piel; la cápsula y el coracohumeral, 23–25 vértices y 4 mm) y la
+cara de dentro baja (914 → 650 mm²).
+
+### Decisión 2: la fascia braquial con los pesos de los músculos de debajo (probada una vez y descartada)
+
+- **Qué se probó** (`tools/modelo-3d/hombro-fascia-pesos.mjs`, sobre el `.glb` publicado sin comprimir, antes de las formas): cada vértice
+  de la fascia braquial toma los pesos de piel virtual del vértice más cercano de un músculo o tendón (del todo hasta 5 mm, mezclados
+  con los suyos hasta 15 mm; los 780 vértices tienen uno a menos de 15 mm: bíceps 310, tríceps 343, braquial 40, deltoides 60, dorsal
+  ancho 26). Variante B: además, la piel y el subcutáneo que tienen debajo, a menos de 30 mm, el dorsal ancho, el redondo mayor, la
+  porción larga del tríceps, el coracobraquial o la porción corta del bíceps (2 294 vértices de piel y 4 753 de subcutáneo; el pectoral
+  no, para no arrastrar la piel del pecho). Formas rehechas encima de cada una y medidas con `medir-hombro.mjs --glb` (opción nueva).
+- **Medido** (paso 3e → solo la fascia → fascia, piel y subcutáneo; mm², 12 vistas):
+
+| | PE 90° | PE 120° | PE 130° | F 90° | F 120° | F 130° | AC 90° | AC 120° | AC 130° |
+|---|---|---|---|---|---|---|---|---|---|
+| Todo lo que asoma por la fascia | 1 374 → **1 883** | 2 047 → **3 013** | 2 358 → **3 085** | 1 497 → 1 246 | 2 209 → 1 966 | 2 745 → 2 286 | 1 296 → **1 588** | 2 088 → **2 689** | 2 437 → **3 319** |
+| … de ello, la porción larga del tríceps | 48 → 594 | 77 → 1 053 | 99 → 696 | 272 → 270 | 610 → 475 | 849 → 599 | 45 → 304 | 61 → 639 | 61 → 835 |
+| Una pieza por delante de su fascia | 320 → 317 | 448 → 446 | 493 → 533 | 203 → 158 | 218 → 171 | 225 → 182 | 322 → 333 | 380 → 410 | 446 → 486 |
+| Otra cosa por delante de la piel | 1 271 → 1 370 → **2 828** | 1 640 → 1 697 → **4 516** | 1 877 → 1 877 → **5 024** | 1 771 → 1 793 → **2 970** | 2 752 → 2 747 → **5 776** | 3 076 → 3 101 → **6 822** | 1 415 → 1 528 → **2 556** | 1 886 → 1 924 → **3 965** | 2 095 → 2 095 → **4 538** |
+| Piel: triángulos vueltos | 143 → 143 → 229 | 169 → 169 → 423 | 192 → 192 → 488 | 632 → 632 → 655 | 706 → 706 → 840 | 736 → 736 → 891 | 92 → 92 → 173 | 134 → 134 → 414 | 182 → 182 → 499 |
+
+  La cara de dentro del dorsal ancho, casi igual (≤ 4 %: es su propia malla la que se retuerce en la axila, no la fascia). Hueso en hueso,
+  cabeza, cápsula y «pieza honda», sin cambios.
+- **Por qué:** en la flexión la fascia sigue mejor a la porción larga del tríceps (lo que asoma baja un 11–17 %), pero en el plano
+  escapular y la abducción los vértices de la fascia sobre el tríceps toman los pesos del bíceps o de la cabeza lateral (los más
+  cercanos), se despegan de la porción larga y esta asoma 6–14 veces más. Con la piel y el subcutáneo, la piel sigue al dorsal ancho y
+  deja ver el subcutáneo y los músculos de alrededor: lo de por delante de la piel crece de 1,7 a 2,8 veces y la piel vuelta, hasta el
+  triple en el plano escapular y la abducción.
+- **Descartada** (la regla de la decisión: mejora la flexión pero empeora los otros dos). El `.glb` publicado no lleva nada de esta prueba;
+  la herramienta se queda (fuera de la cadena del exportador) para poder repetirla. **El tríceps que queda (95–200 mm² en una vista en la
+  flexión, bajo el tope desde 115°) y el dorsal ancho en la axila quedan como límite**, con la axila (decisión 4 del paso 3c).
+
+### Peso y carga (formas aparte, como en el 3d)
+
+`medir-carga.mjs`, el mismo perfil de «móvil de gama media» de Lighthouse emulado (CPU 4×, 1,6 Mbit/s, 150 ms), sin caché, mediana de 3:
+
+| | Lo que se descarga al abrir | Hasta el visor listo | Entrar en el primer movimiento | Entrar en los demás · posar |
+|---|---|---|---|---|
+| Hombro, `main` (paso 3d) | 2,25 MB (+ 1,72 MB al entrar) | 28,8 s | 10,8 s | 0,69–0,75 s · 0,72–0,73 s |
+| **Hombro, paso 3e** | **2,25 MB** (+ **1,79 MB** al entrar) | **29,0 s** | **11,1 s** | 0,66–0,71 s · 0,69–0,74 s |
+
+Las formas de 130° del plano escapular suman 69 kB (la prueba vigila `hombro-formas.glb` < 2,5 MB). Las diferencias de tiempo son del
+orden del ruido de la máquina.
+
+### Datos, herramientas, pruebas y la rodilla
+
+- `data/movimientos3d.js`: el plano escapular hasta 130° (fila de 130° de la escápula, la rotación axial y el deslizamiento; la nota,
+  al día). `data/referencias.js`: Henninger 2025 dice que el plano escapular se usa hasta 130°. `modelos/hombro.glb` (recomprimido),
+  `modelos/hombro-formas.glb` y `modelos/hombro-esqueleto.json` (huella de las formas y SHA del `.glb`).
+- Herramientas: `medir-hombro.mjs --glb <ruta>` (mide un `.glb` antes de publicarlo); `hombro-fascia-pesos.mjs` (la prueba
+  descartada, fuera de la cadena); `criterio-hombro.mjs`, solo el comentario (los topes no cambian); `artefacto-visor.py`, la lista.
+- Pruebas: el plano escapular, de 14 a 130° con su tabla hasta 130° (y no más allá); el plano medido y el húmero en él, cada 10° hasta
+  130°; el smoke lleva el plano escapular a 130°. Unitarias (91) y smoke, en verde.
+- **La rodilla no cambia:** `rodilla.glb` y sus JSON sin tocar, `lib/` y el visor sin cambios; en `data/movimientos3d.js` solo cambia el
+  hombro.
+
+## Cierre de las elevaciones (2026-12-13; pendiente de revisión del usuario)
+
+Las tres elevaciones de la tanda (i), en su estado final: la elevación en el plano de la escápula (34°), la flexión (75°) y la
+abducción (21°), de 14 a 130° con los datos in vivo de Henninger 2025 (20 hombros; la escápula, la rotación axial y el plano medidos en
+los sujetos), el deslizamiento escapulotorácico (del modelo) y las formas por ángulo (aparte, al entrar en un movimiento). Medido con
+`medir-hombro.mjs --visor` sobre el `.glb` publicado (la pose de la herramienta = visor real, 0 mm). Los topes son los del criterio del
+paso 3 (tomados del cierre de la rodilla); **ninguno se ha subido** en los pasos 3 a 3e. «Pegado al hueso»: 0,82 % (tope 8) y pose =
+visor: 0 mm (tope 0,05), en todas.
+
+### La tabla del criterio
+
+✓ = dentro del tope; ✗ = por encima. Entre paréntesis, lo peor y dónde.
+
+| Regla (tope) | PE 30° | PE 60° | PE 90° | PE 120° | PE 130° |
+|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 ✓ | 0 ✓ | 0,21 ✗ (troquíter) | 0,16 ✗ (troquíter) | 0 ✓ |
+| Cabeza separada de la glenoides, mm (1) | 0,38 ✓ | 0,26 ✓ | 0 ✓ | 0,04 ✓ | 0 ✓ |
+| Cápsula/ligamento en hueso, vértices (6) | 14 ✗ (rodete) | 12 ✗ (rodete) | 13 ✗ (rodete) | 15 ✗ (rodete) | 23 ✗ (cápsula en el húmero) |
+| … mm (2) | 2 ✓ | 3 ✗ | 3 ✗ | 3 ✗ (cápsula EC) | 4 ✗ (coracohumeral) |
+| Una pieza por delante de su fascia, mm² (90; 280) | 131 ✗ | 306 ✗ | 320 ✗ | 448 ✗ | 493 ✗ (dorsal ancho, todas) |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 480 ✗ | 937 ✗ | 1 374 ✗ | 2 047 ✗ | 2 358 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 126 ✗ | 140 ✗ | 198 ✗ | 259 ✗ | 313 ✗ (la escápula, de lado) |
+| Cara de dentro, mm² (5; 30) | 20 ✗ | 34 ✗ | 126 ✗ | 914 ✗ | 650 ✗ (dorsal ancho) |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 299 ✗ | 907 ✗ | 1 271 ✗ | 1 640 ✗ | 1 877 ✗ (subcutáneo, luego dorsal ancho) |
+| Piel: triángulos vueltos (5/35/180/290) | 54 ✗ | 94 ✗ | 143 ✓ | 169 ✓ | 192 ✓ |
+
+| Regla (tope) | F 30° | F 60° | F 90° | F 120° | F 130° |
+|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| Cabeza separada de la glenoides, mm (1) | 0,37 ✓ | 0,48 ✓ | 0,39 ✓ | 0,33 ✓ | 0,45 ✓ |
+| Cápsula/ligamento en hueso, vértices (6) | 17 ✗ (rodete) | 9 ✗ | 16 ✗ (cápsula) | 10 ✗ | 13 ✗ (rodete) |
+| … mm (2) | 2 ✓ | 3 ✗ | 3 ✗ | 3 ✗ | 3 ✗ (cápsula EC) |
+| Una pieza por delante de su fascia, mm² (90; 280) | 126 ✗ | 189 ✗ | 203 ✗ (dorsal ancho) | 218 ✓ | 225 ✓ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 480 ✗ | 1 232 ✗ | 1 497 ✗ | 2 209 ✗ | 2 745 ✗ (tríceps, dorsal ancho, bíceps) |
+| Pieza honda (capas 7–9), mm² (85) | 122 ✗ | 101 ✗ | 140 ✗ | 203 ✗ | 214 ✗ (escápula; desde 115°, la cápsula por debajo) |
+| Cara de dentro, mm² (5; 30) | 25 ✗ | 452 ✗ | 1 136 ✗ | 1 478 ✗ | 1 141 ✗ (dorsal ancho) |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 295 ✗ | 1 260 ✗ | 1 771 ✗ | 2 752 ✗ | 3 076 ✗ (subcutáneo) |
+| Piel: triángulos vueltos (5/35/180/290) | 52 ✗ | 508 ✗ | 632 ✗ | 706 ✗ | 736 ✗ |
+
+| Regla (tope) | AC 30° | AC 60° | AC 90° | AC 120° | AC 130° |
+|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 ✓ | 0 ✓ | 1,67 ✗ (troquíter) | 1,28 ✗ (troquíter) | 0,44 ✗ (troquíter) |
+| Cabeza separada de la glenoides, mm (1) | 0,45 ✓ | 0,23 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| Cápsula/ligamento en hueso, vértices (6) | 18 ✗ | 13 ✗ | 16 ✗ | 16 ✗ | 28 ✗ (rodete) |
+| … mm (2) | 2 ✓ | 3 ✗ | 3 ✗ | 4 ✗ | 6 ✗ (disco EC en la clavícula) |
+| Una pieza por delante de su fascia, mm² (90; 280) | 99 ✗ | 263 ✗ | 322 ✗ | 380 ✗ | 446 ✗ (dorsal ancho, todas) |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 437 ✗ | 933 ✗ | 1 296 ✗ | 2 088 ✗ | 2 437 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 119 ✗ | 153 ✗ | 234 ✗ | 259 ✗ | 277 ✗ (arteria braquial en la axila; a 30°, la escápula) |
+| Cara de dentro, mm² (5; 30) | 20 ✗ | 41 ✗ | 106 ✗ | 311 ✗ | 353 ✗ (dorsal ancho; abajo, la vena basílica) |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 261 ✗ | 936 ✗ | 1 415 ✗ | 1 886 ✗ | 2 095 ✗ (subcutáneo, luego dorsal ancho) |
+| Piel: triángulos vueltos (5/35/180/290) | 50 ✗ | 64 ✗ | 92 ✓ | 134 ✓ | 182 ✓ |
+
+### Qué pasa
+
+- **Hueso en hueso:** 0 en la flexión en todo el rango; en el plano escapular, 0 salvo el troquíter de 90 a 115° (0,07–0,32 cm²); en
+  la abducción, 0 hasta 60°. **La escápula ya no entra en el tórax** en ningún movimiento ni ángulo (era hasta 23,7 cm² en el paso 3):
+  lo quita el deslizamiento escapulotorácico, que se aparta de la fuente como mucho 6,75° (plano escapular) y 5,5–7° (flexión y
+  abducción).
+- **La cabeza en la glenoides:** a menos de 0,6 mm más que en reposo en todas (tope 1 mm).
+- **La piel lineal es la de la herramienta:** la pose del visor real = la de la herramienta (0 mm); «pegado al hueso» 0,82 %.
+- **El ritmo de la escápula, la rotación axial y el plano** son los medidos en los sujetos (Henninger 2025), los tres con la misma
+  cuenta; ninguna cifra cinemática sin fuente (lo del modelo, rotulado: el deslizamiento, el plano de 14° al primer ángulo, las formas).
+- **La piel vuelta** en el plano escapular y la abducción desde 90°, y **una pieza por fascia** en la flexión desde 115°.
+
+### Qué no pasa, y por qué
+
+| Lo que falla | Dónde | Es | Estado |
+|---|---|---|---|
+| Troquíter bajo el acromion | PE 90–115° (≤ 0,32 cm²), AC 90–130° (≤ 1,67 cm²) | la cabeza no se traslada (fase iv, sin fuente) | **Límite aceptado** (decisión 3 del 3c y 1 del 3e) |
+| Dorsal ancho por la fascia, cara de dentro del dorsal ancho, lo de por delante de la piel y la piel vuelta en la flexión | la axila, en los tres | el pliegue piel con piel y el dorsal ancho retorcido: ni la piel lineal ni las formas por rayos lo hacen | **Límite aceptado** (decisión 4 del 3c; decisión 2 del 3e: la prueba con pesos, descartada) |
+| Porción larga del tríceps por la fascia braquial | flexión, 95–200 mm² en una vista (600–850 sumadas las vistas, de 115 a 130°) | la fascia con el campo suave de pesos | **Límite aceptado** (decisión 2 del 3e) |
+| Cápsula, rodete y ligamentos en el hueso | todos, 9–28 vértices y 2–6 mm | el rodete va rígido con la escápula y roza la cabeza; la cápsula y el disco esternoclaviculares en el manubrio y la 1.ª costilla al girar la clavícula (deslizamiento); el coracohumeral a 125–130° | **Sin decidir** (no es límite aceptado) |
+| Pieza honda (capas 7–9) a la vista | todos, 100–313 mm² | sobre todo la escápula vista de lado entre el deltoides y el trapecio; en la abducción, la arteria braquial en la axila; en la flexión desde 115°, la cápsula por debajo | **Sin decidir**: lo de la axila es la axila; la escápula de lado, sin estudiar |
+| Lo que asoma por la fascia fuera de la axila | pectoral mayor (clavicular y esternocostal) y trapecio, 60–300 mm² sumadas | la fascia pectoral y la cervical con el campo suave | **Sin decidir** |
+| Lo de por delante de la piel a 30–60° | 260–1 260 mm² (tope 2–10) | el subcutáneo por la piel ya a 30°, en la axila | parte de la axila; **sin decidir** si se acepta desde 30° |
+| Piel vuelta a 30–60° | PE y AC, 50–94 (tope 5/35) | la axila | parte de la axila |
+
+**El criterio no se cumple.** Con los límites aceptados fuera, lo que queda sin decidir es la cápsula, el rodete y los ligamentos en el
+hueso (en todas las poses), la escápula a la vista de lado y lo que asoma por la fascia pectoral y la cervical. Las elevaciones quedan
+**cerradas como tanda (i) con estos límites**, pendiente de que el usuario decida qué hacer con lo «sin decidir».
+
+### Pendiente y decisiones para el usuario
+
+1. **La cápsula, el rodete y los ligamentos en el hueso** (9–28 vértices, 2–6 mm, tope 6 y 2): ¿límite, o atacarlo? Opciones: que el
+   rodete deje de ir rígido con la escápula (con piel y formas, como la cápsula), y que el deslizamiento vigile también la cápsula y el
+   disco esternoclaviculares.
+2. **La escápula vista de lado** entre el deltoides y el trapecio (la «pieza honda», 100–313 mm²): ¿lo estudio o es límite?
+3. **Lo que asoma por la fascia pectoral y la cervical** (pectoral mayor y trapecio, fuera de la axila): ¿límite o arreglo?
+4. **Lo que se ve a través de la piel ya a 30°** (el subcutáneo en la axila): ¿se cuenta como la axila?
+5. Siguen: la axila (contacto piel con piel), las rotaciones (tanda ii), la traslación de la cabeza (tanda iv: el troquíter).
