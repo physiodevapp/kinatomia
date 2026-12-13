@@ -4,7 +4,7 @@
 //
 // Las dos mitades (inventario, «Paso 3», «Criterio»):
 //   · Tiene que estar bien: cada movimiento del hombro en todo su rango con fuente (hoy, la elevación en el plano de la
-//     escápula de 14 a 120°), en la vista de entrada (desde la fascia, capa 3) y con piel, desde 12 direcciones.
+//     escápula de 14 a 120°, y la flexión y la abducción coronal de 14 a 130°), en la vista de entrada (desde la fascia, capa 3) y con piel, desde 12 direcciones.
 //   · Se acepta como límite (se mide y se informa, sin tope): lo que no se ve en esas dos vistas (cruces entre músculos
 //     por dentro, triángulos vueltos de los músculos), piezas aisladas, y lo que la fuente no da (rotación axial, la
 //     traslación de la cabeza, la clavícula quieta).
@@ -32,7 +32,8 @@ export const CRITERIO = {
   pegadoAlHueso: { que: '«Pegado al hueso»: % de vértices con piel a menos de 2 mm de un hueso con menos de 0,8 de peso en él', topes: [[180, 8]] },
   poseVisor: { que: 'La pose de la herramienta y la del visor real: mayor diferencia de un vértice (mm)', topes: [[180, 0.05]] },
 };
-const tope = (regla, a) => CRITERIO[regla].topes.find(([hasta]) => a <= hasta)?.[1] ?? null;
+// Más allá de la última banda (la flexión y la abducción coronal llegan a 130°, paso 3c), vale la última: el mismo tope, no uno nuevo.
+const tope = (regla, a) => { const t = CRITERIO[regla].topes; return t.find(([hasta]) => a <= hasta)?.[1] ?? t.at(-1)?.[1] ?? null; };
 
 // Lo que mide cada regla en cada pose: { regla: { 'mov@ángulo': { valor, donde, angulo } } }
 export function indicadores(m) {
@@ -66,11 +67,14 @@ export function evaluar(m) {
   return { ok: filas.every(f => f.ok), filas };
 }
 
+// Nombre corto de una pose en la tabla: el ángulo, y delante el movimiento si hay más de uno
+const CORTO = { elevacion_plano_escapular: 'PE', elevacion_flexion: 'F', elevacion_abduccion: 'AC' };
+const etiqueta = (p, poses) => { const [mov, a] = p.split('@'); return new Set(poses.map(x => x.split('@')[0])).size > 1 ? `${CORTO[mov] || mov} ${a}°` : `${a}°`; };
 export function tablaCriterio(m) {
   const { ok, filas } = evaluar(m), poses = [...new Set(filas.map(f => f.pose))];
   const L = ['## Criterio del hombro (tools/modelo-3d/criterio-hombro.mjs)', '',
     ok ? '**Se cumple.**' : '**NO se cumple:** ' + filas.filter(f => !f.ok).map(f => `${f.regla} en ${f.pose} (${f.valor} > ${f.tope}${f.donde ? '; ' + f.donde : ''})`).join(' · '), '',
-    'Medido (tope); «—» = sin tope; ✗ = por encima.', '', `| Regla | ${poses.map(p => p.replace(/^.*@/, '') + '°').join(' | ')} |`, `|---|${poses.map(() => '---').join('|')}|`];
+    'Medido (tope); «—» = sin tope; ✗ = por encima. PE = plano de la escápula, F = flexión, AC = abducción coronal.', '', `| Regla | ${poses.map(p => etiqueta(p, poses)).join(' | ')} |`, `|---|${poses.map(() => '---').join('|')}|`];
   for (const regla of Object.keys(CRITERIO)) { const fs = Object.fromEntries(filas.filter(f => f.regla === regla).map(f => [f.pose, f]));
     L.push(`| ${CRITERIO[regla].que} | ${poses.map(p => fs[p] ? `${Math.round(fs[p].valor * 100) / 100} (${fs[p].tope ?? '—'})${fs[p].ok ? '' : ' ✗'}` : '').join(' | ')} |`); }
   return L.join('\n') + '\n';

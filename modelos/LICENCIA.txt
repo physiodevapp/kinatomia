@@ -149,3 +149,18 @@ https://creativecommons.org/licenses/by/4.0/. Datos del artículo Kolz y cols., 
 Cambios: de los cuaterniones de 20 sujetos se calcula la rotación axial humerotorácica (X-Z'-Y'') en la fase de subida
 de la abducción en el plano de la escápula, interpolada a cada 10° de elevación y promediada. Los datos no se copian
 en este repositorio.
+
+## Cifras de movimiento de los datos de Henninger (Zenodo, v1.2, CC BY 4.0)
+
+El ritmo de la escápula y la rotación axial del húmero de la «Flexión» y la «Abducción en el plano coronal» del hombro
+(`data/movimientos3d.js`, `hombro.ritmo` y `hombro.rotacionAxial`) son la media, calculada aquí
+(`tools/modelo-3d/henninger-ritmo.py`), de los datos por sujeto de:
+
+Henninger HB. «Shoulder kinematics derived from radiographic and optical motion analysis» (v1.2). Henninger Lab,
+University of Utah. Zenodo, 2025. doi:10.5281/zenodo.17632996. Licencia Creative Commons Attribution 4.0 International
+(CC BY 4.0), https://creativecommons.org/licenses/by/4.0/. Datos de los estudios de Kolz y cols. (J Biomech
+2021;117:110266) y Aliaj y cols. (Gait Posture 2021;88:28-36).
+Cambios: de las posiciones por fotograma de los puntos óseos (fluoroscopia biplana) y de los marcadores del tórax de 20
+sujetos se construyen los marcos de la ISB y se calculan la orientación de la escápula respecto al tórax (Y-X'-Z'') y la
+rotación axial humerotorácica (Y-X'-Y'') en la fase de subida de la elevación hacia delante (FE) y de la abducción en el
+plano coronal (CA), interpoladas a cada 10° de elevación y promediadas. Los datos no se copian en este repositorio.
