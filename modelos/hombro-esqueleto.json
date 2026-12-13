@@ -1,6 +1,6 @@
 {
  "nota": "Puntos del esqueleto del hombro, medidos en el modelo (tools/modelo-3d/hombro-esqueleto.mjs); glb: SHA-256 del .glb publicado.",
- "glb": "f4b7aef251d0253499f2bb25fb261e74a5a08c688c8c013abd5f8724a268c31f",
+ "glb": "2f002c788ff95cda584fc88f015c183c2da47cf4e6e08d687b2f56286975e28e",
  "radioCabezaMm": 21.8,
  "puntos": {
   "centro_cabeza_humeral": [

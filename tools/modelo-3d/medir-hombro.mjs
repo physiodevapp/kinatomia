@@ -36,6 +36,7 @@ import { MOVIMIENTOS_3D } from '../../data/movimientos3d.js';
 import { girosHombro, aplicarGiros, segmentosHombro, INTERMEDIOS_HOMBRO } from '../../lib/movimiento3d.js';
 import { pesosFormasHombro } from '../../lib/modelo3d.js';
 import { descomprimir } from './descomprimir.mjs';
+import { juntarFormas } from './separar-formas.mjs';
 import { GEO } from './cartilago.mjs';
 import { HUESOS_SEGMENTO } from './hombro-esqueleto.mjs';
 import { CORTES } from './hombro-dibujadas.mjs';
@@ -53,8 +54,9 @@ export const VISTAS = { anterior: [0, 0, 1], posterior: [0, 0, -1], lateral: [-1
 const { sub, dot, pt, cruz } = GEO;
 
 // ───────── el modelo publicado: mallas, pesos y de qué hueso cuelga cada rígida ─────────
-export async function cargarModelo(ruta = path.join(RAIZ, H.archivo)) {
-  const b = await descomprimir(fs.readFileSync(ruta)), lj = b.readUInt32LE(12), J = JSON.parse(b.subarray(20, 20 + lj)), bin = b.subarray(28 + lj);
+// Desde el paso 3d las formas van aparte (H.formas; separar-formas.mjs): si está su archivo (al lado del .glb), se juntan.
+export async function cargarModelo(ruta = path.join(RAIZ, H.archivo), rutaFormas = path.join(path.dirname(ruta), path.basename(H.formas))) {
+  const b = fs.existsSync(rutaFormas) ? await juntarFormas(fs.readFileSync(ruta), fs.readFileSync(rutaFormas)) : await descomprimir(fs.readFileSync(ruta)), lj = b.readUInt32LE(12), J = JSON.parse(b.subarray(20, 20 + lj)), bin = b.subarray(28 + lj);
   const acc = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], k = { VEC3: 3, VEC4: 4, SCALAR: 1 }[a.type], tam = { 5126: 4, 5125: 4, 5123: 2, 5121: 1 }[a.componentType], paso = v.byteStride || tam * k;
     const dv = new DataView(bin.buffer, bin.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0)), fn = { 5126: 'getFloat32', 5125: 'getUint32', 5123: 'getUint16', 5121: 'getUint8' }[a.componentType], n = a.normalized ? { 5121: 255, 5123: 65535 }[a.componentType] : 1;
     return Float64Array.from({ length: a.count * k }, (_, q) => dv[fn](Math.floor(q / k) * paso + (q % k) * tam, true) / n); };

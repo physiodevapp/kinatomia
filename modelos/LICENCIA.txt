@@ -1,6 +1,6 @@
 # Licencia de los modelos 3D
 
-`rodilla.glb`, `rodilla-puntos.json`, `rodilla-inserciones.json`, `hombro.glb` y `hombro-puntos.json` son una **obra derivada** y se distribuyen bajo la licencia
+`rodilla.glb`, `rodilla-puntos.json`, `rodilla-inserciones.json`, `hombro.glb`, `hombro-formas.glb` (sus formas por ángulo, aparte desde el paso 3d) y `hombro-puntos.json` son una **obra derivada** y se distribuyen bajo la licencia
 **Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**:
 https://creativecommons.org/licenses/by-sa/4.0/deed.es
 
@@ -110,6 +110,10 @@ en Z-Anatomy y se derivan de su geometría, así que también son obra derivada 
 12. Esqueleto y piel virtual (paso 3 del hombro, 2026-12-13; `tools/modelo-3d/hombro-esqueleto.mjs`): `hombro.glb` lleva
     un hueso por segmento (tórax, clavícula, escápula, húmero y sus intermedios) y pesos por vértice; las mallas no
     cambian. `hombro-esqueleto.json` guarda puntos medidos en las mallas (centros articulares y puntos de la ISB).
+13. Formas por ángulo (pasos 3b y 3c del hombro; `tools/modelo-3d/hombro-formas.mjs`): desplazamientos por vértice, para
+    cada movimiento y cada 10°, que sacan del hueso y meten bajo su fascia lo que la piel lineal deja mal. Desde el paso 3d
+    (2026-12-13) van en su propio archivo, `hombro-formas.glb` (`tools/modelo-3d/separar-formas.mjs`), que el visor pide al
+    entrar en un movimiento; la misma licencia que `hombro.glb`.
 
 ## Cifras de movimiento del modelo de OpenSim (Rajagopal 2016)
 

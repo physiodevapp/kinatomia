@@ -312,7 +312,25 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   } };
   // Formas por ángulo del hombro (kinatomia, paso 3b; tools/modelo-3d/hombro-formas.mjs): «<movimiento>_<ángulo>», las dos
   // más cercanas a la elevación. Sin movimiento (o con otro), a cero.
-  const conFormasHombro = conPiel.filter(m => !conFormas.includes(m) && nombresFormas(m).some(n => /_\d+$/.test(n) && !/^(flexion|aislado)_/.test(n)));
+  const hombroConFormas = () => conPiel.filter(m => !conFormas.includes(m) && nombresFormas(m).some(n => /_\d+$/.test(n) && !/^(flexion|aislado)_/.test(n)));
+  let conFormasHombro = hombroConFormas();
+  // Desde el paso 3d (decisión del usuario, 2026-12-13) las formas del hombro no van en el .glb: van en su propio archivo
+  // (M.formas; tools/modelo-3d/separar-formas.mjs), que se pide la primera vez que se entra en un movimiento del hombro, así
+  // el modelo abre antes. Es un glTF sin mallas: sus accesores y, en extras.formas, por pieza, los nombres de sus formas y el
+  // accesor de cada una. Se ponen en la geometría como las pondría GLTFLoader (relativas), y en la copia de dentro, que
+  // comparte geometría. Mientras llegan, el movimiento va sin formas.
+  let formasHombro = null;
+  const cargarFormasHombro = () => formasHombro ??= (async () => {
+    const buf = await fetch(ruta(M.formas)).then(r => { if (!r.ok) throw new Error('formas ' + r.status); return r.arrayBuffer(); });
+    const f = await cargador().parseAsync(buf, ''), X = f.parser.json.extras?.formas || {};
+    for (const [id, x] of Object.entries(X)) {
+      const m = mallas[id]; if (!m?.isSkinnedMesh) continue;
+      const g = m.geometry; g.morphAttributes.position = await Promise.all(x.accesores.map(a => f.parser.getDependency('accessor', a))); g.morphTargetsRelative = true;
+      for (const o of [m, m.userData.dentro]) if (o) { o.updateMorphTargets(); o.morphTargetDictionary = Object.fromEntries(x.nombres.map((n, k) => [n, k])); }
+    }
+    conFormasHombro = hombroConFormas();
+    if (MOV?.mov.hombro) ponerFormasHombro(MOV.mov, MOV.angulo);
+  })().catch(err => { formasHombro = null; console.warn('formas del hombro', err); });
   const ponerFormasHombro = (mov, grados) => { for (const m of conFormasHombro) { const w = mov ? pesosFormasHombro(nombresFormas(m), mov.id, grados, mov.referencia) : nombresFormas(m).map(() => 0);
     for (const x of [m, m.userData.dentro]) if (x?.morphTargetInfluences) w.forEach((p, k) => { x.morphTargetInfluences[k] = p; }); } };
   const conPliegue = mat => {
@@ -915,6 +933,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
       if (E.elegida && !esHueso(pieza(M, E.elegida))) E.elegida = null;
     }
     MOV = { i, mov, angulo: mov.referencia, leyenda: MOV ? MOV.leyenda : false, lesion: false };   // leyenda plegada al entrar (usuario, 2026-12-04)
+    if (mov.hombro && M.formas) cargarFormasHombro();   // no se espera: llegan y se ponen
     pielAuto = false; pielTocada = false;
     posarMovimiento(); enfocar(new THREE.Vector3(...(mov.hombro ? puntos.centro_cabeza_humeral : ejeDesdePuntos(puntos, baseDe(mov).eje).pivote))); pintar();
   }
@@ -1870,7 +1889,9 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   // banda del colateral usa lo guardado; y, por cada uno de `puntos` tramos de la forma de un ligamento recto,
   // cuánto le falta para quedar por fuera de cada pieza de `obstaculos` (m; negativo, la holgura): desde 30 mm por
   // fuera de cada vértice se mira hacia dentro y se toma la primera superficie.
-  caja.movimiento = async (id, valor) => { const i = movimientos.findIndex(m => m.id === id); if (i < 0) return false; if (!MOV || MOV.i !== i) await entrarMovimiento(i); if (valor != null) ponerValor(valor); return true; };
+  caja.movimiento = async (id, valor) => { const i = movimientos.findIndex(m => m.id === id); if (i < 0) return false; if (!MOV || MOV.i !== i) await entrarMovimiento(i); if (MOV.mov.hombro && M.formas) await cargarFormasHombro(); if (valor != null) ponerValor(valor); return true; };
+  // Piezas del hombro con sus formas por ángulo ya puestas (0 hasta entrar en un movimiento; paso 3d)
+  caja.formasHombro = () => conFormasHombro.map(m => m.name);
   caja.colateralGuardado = () => !!colateralDatos;
   // Extremo anclado: cuánto se apartan de su sitio sobre el hueso los vértices de la huella (m) y cuántos son
   caja.anclaDesvio = lig => {

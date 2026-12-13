@@ -149,14 +149,18 @@ test('hombro, paso 3c: la rotación axial de la flexión y la abducción coronal
 });
 
 const F = await import('../../tools/modelo-3d/hombro-formas.mjs');
-test('hombro, paso 3b: formas por ángulo del .glb calculadas con el movimiento de ahora', () => {
-  const { json: J } = glbPlano(new Uint8Array(glb));
-  const con = J.nodes.filter(n => n.mesh !== undefined && J.meshes[n.mesh].primitives[0].targets?.length);
+test('hombro, pasos 3b y 3d: formas por ángulo (aparte, en su archivo) calculadas con el movimiento de ahora', () => {
+  const { json: J } = glbPlano(new Uint8Array(glb)), bf = readFileSync(join(RAIZ, H.formas)), JF = JSON.parse(bf.subarray(20, 20 + bf.readUInt32LE(12)));
+  assert.ok(!J.meshes.some(m => m.primitives.some(p => p.targets?.length)), 'el .glb ya no lleva formas (paso 3d): van en ' + H.formas);
+  assert.equal(JF.extras?.glb, createHash('sha256').update(glb).digest('hex'), 'las formas son de otro .glb: tools/modelo-3d/separar-formas.mjs');
   assert.equal(ESQ.formas?.huella, F.huella(MOVIMIENTOS_3D.hombro), 'el movimiento del hombro ha cambiado: rehacer las formas (tools/modelo-3d/hombro-formas.mjs --json)');
-  assert.deepEqual(con.map(n => n.name).sort(), [...ESQ.formas.piezas].sort(), 'las piezas con formas son las que dice hombro-esqueleto.json');
+  const con = Object.keys(JF.extras.formas), nodo = Object.fromEntries(J.nodes.filter(n => n.mesh !== undefined).map(n => [n.name, n]));
+  assert.deepEqual([...con].sort(), [...ESQ.formas.piezas].sort(), 'las piezas con formas son las que dice hombro-esqueleto.json');
   assert.ok(con.length >= 20, `${con.length} piezas con formas`);
-  for (const n of con) { const nombres = J.meshes[n.mesh].extras?.targetNames || [];
-    assert.equal(n.skin, 0, `${n.name}: formas sin piel`);
-    assert.deepEqual(nombres, MOVIMIENTOS_3D.hombro.flatMap(m => F.angulosFormas(m).map(a => `${m.id}_${a}`)), `${n.name}: nombres de las formas`); }
+  for (const id of con) { const x = JF.extras.formas[id], n = nodo[id];
+    assert.ok(n, `${id}: no está en el .glb`); assert.equal(n.skin, 0, `${id}: formas sin piel`);
+    const base = J.accessors[J.meshes[n.mesh].primitives[0].attributes.POSITION].count;
+    assert.ok(x.accesores.every(a => JF.accessors[a]?.count === base && JF.accessors[a].type === 'VEC3'), `${id}: formas con tantos vértices como la malla`);
+    assert.deepEqual(x.nombres, MOVIMIENTOS_3D.hombro.flatMap(m => F.angulosFormas(m).map(a => `${m.id}_${a}`)), `${id}: nombres de las formas`); }
   assert.deepEqual(F.angulosFormas(MOVIMIENTOS_3D.hombro[1]), [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]);
 });

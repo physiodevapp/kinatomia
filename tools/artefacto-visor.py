@@ -75,6 +75,12 @@ for f in sorted(modulos(['entrena-3d.js', 'data/modelo3d.js', 'data/movimientos3
 with open(os.path.join(SALIDA, 'modelos', f'{REGION}-glb.txt'), 'w') as t:
     t.write(base64.b64encode(open(os.path.join(REPO, 'modelos', f'{REGION}.glb'), 'rb').read()).decode())
 sustituir(os.path.join(SALIDA, 'data', 'modelo3d.js'), f"archivo: 'modelos/{REGION}.glb'", f"archivo: 'modelos/{REGION}-glb.txt'")
+if REGION == 'hombro':   # paso 3d: las formas por ángulo van aparte y se piden al entrar en un movimiento; igual, como texto
+    with open(os.path.join(SALIDA, 'modelos', 'hombro-formas-glb.txt'), 'w') as t:
+        t.write(base64.b64encode(open(os.path.join(REPO, 'modelos', 'hombro-formas.glb'), 'rb').read()).decode())
+    sustituir(os.path.join(SALIDA, 'data', 'modelo3d.js'), "formas: 'modelos/hombro-formas.glb'", "formas: 'modelos/hombro-formas-glb.txt'")
+    sustituir(os.path.join(SALIDA, 'entrena-3d.js'), "if (!r.ok) throw new Error('formas ' + r.status); return r.arrayBuffer(); })",
+              "if (!r.ok) throw new Error('formas ' + r.status); return r.text(); }).then(t => Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer)")
 sustituir(os.path.join(SALIDA, 'entrena-3d.js'), 'cargador().loadAsync(ruta(M.archivo))',
           "fetch(ruta(M.archivo)).then(r => { if (!r.ok) throw new Error('modelo ' + r.status); return r.text(); })"
           ".then(t => { const b = Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)); "

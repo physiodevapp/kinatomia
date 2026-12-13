@@ -45,7 +45,9 @@
 #      hombro-puntos.json (tools/modelo-3d/hombro-dibujadas.mjs).
 #   7d. El esqueleto y los pesos (paso 3: el movimiento; tools/modelo-3d/hombro-esqueleto.mjs), que escribe también
 #      modelos/hombro-esqueleto.json; las formas por ángulo del movimiento (paso 3b; tools/modelo-3d/hombro-formas.mjs, que
-#      escribe su huella en ese JSON). Después, la compresión meshopt (comprimir.mjs) y el sello del .glb en ese JSON.
+#      escribe su huella en ese JSON). Después, la compresión meshopt (comprimir.mjs), las formas a su propio archivo
+#      (paso 3d; separar-formas.mjs: modelos/hombro-formas.glb, que el visor pide al entrar en un movimiento) y el sello del
+#      .glb en ese JSON.
 #      Tras reexportar: tools/modelo-3d/hombro-contacto.mjs --comprobar y medir-hombro.mjs (docs/hombro/inventario.md, «Paso 3»).
 #
 # TRAPECIO: en Z-Anatomy, «Descending part of trapezius muscle» es la porción de abajo (z 1,12–1,41, hasta T12) y
@@ -421,7 +423,9 @@ def exportar(BLEND, REPO):
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-esqueleto.mjs'), dibujado, con_esqueleto, '--json', ruta_esqueleto], check=True)
     con_formas = os.path.join(tmp, 'hombro-formas.glb')
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-formas.mjs'), con_esqueleto, con_formas, '--json', ruta_esqueleto], check=True)
-    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'comprimir.mjs'), con_formas, salida], check=True)
+    comprimido = os.path.join(tmp, 'hombro-comprimido.glb')
+    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'comprimir.mjs'), con_formas, comprimido], check=True)
+    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'separar-formas.mjs'), comprimido, salida, os.path.join(REPO, 'modelos', 'hombro-formas.glb')], check=True)
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-esqueleto.mjs'), '--sellar', salida, ruta_esqueleto], check=True)
     tot = sum(len(o.data.polygons) for o in creados.values())
     print(f'Sin comprimir: {os.path.getsize(sin_comprimir) / 1e6:.2f} MB')
