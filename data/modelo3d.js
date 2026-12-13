@@ -496,6 +496,9 @@ export const MODELOS_3D = {
     // Puntos del esqueleto (paso 3: el movimiento; tools/modelo-3d/hombro-esqueleto.mjs): el visor los añade a los de
     // las zonas solo para el motor (no son zonas ni entran en el contrato de ids).
     esqueleto: 'modelos/hombro-esqueleto.json',
+    // Formas por ángulo (pasos 3b–3c; tools/modelo-3d/hombro-formas.mjs): aparte desde el paso 3d (tools/modelo-3d/
+    // separar-formas.mjs). El visor las pide al entrar en un movimiento del hombro.
+    formas: 'modelos/hombro-formas.glb',
     piezas: PIEZAS_HOMBRO,
     zonas: ZONAS_HOMBRO,
     vistas: VISTAS_HOMBRO,

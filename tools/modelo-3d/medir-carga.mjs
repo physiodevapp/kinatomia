@@ -7,7 +7,7 @@
 // Perfil «móvil de gama media» de Lighthouse: CPU 4 veces más lenta (Emulation.setCPUThrottlingRate) y red de 1,6 Mbit/s de
 // bajada, 0,75 de subida y 150 ms de latencia (Network.emulateNetworkConditions), pantalla de 390 × 844 a 3×. Mide, sin
 // caché: la descarga del .glb, el tiempo hasta que el visor está listo (`.visor-3d`.estado) y, en el hombro, lo que tarda en
-// entrar en cada movimiento y en posarlo en 10 ángulos (ms por pose). Es una emulación en esta máquina, no un móvil de verdad.
+// entrar en cada movimiento (el primero incluye la descarga de las formas, paso 3d) y en posarlo en 10 ángulos (ms por pose). Es una emulación en esta máquina, no un móvil de verdad.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,7 +22,9 @@ try {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
     await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     if (emular) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 0.75e6 / 8 }); }
-    let glb = null; page.on('requestfinished', async r => { if (/\.glb$/.test(r.url())) { const t = r.timing(); glb = { ms: t.responseEnd, kb: ((await r.sizes()).responseBodySize / 1024) }; } });
+    // el .glb del modelo y, desde el paso 3d, el de las formas del hombro (se pide al entrar en el primer movimiento: su
+    // descarga entra en el «entrar» de ese movimiento)
+    let glb = null, formas = null; page.on('requestfinished', async r => { if (/\.glb$/.test(r.url())) { const t = r.timing(), x = { ms: t.responseEnd, kb: ((await r.sizes()).responseBodySize / 1024) }; if (/-formas\.glb$/.test(r.url())) formas = x; else glb = x; } });
     const t0 = Date.now();
     await page.goto(srv.url + `index.html${region === 'hombro' ? '?region=hombro' : ''}`, { waitUntil: 'load', timeout: 300000 });
     await page.waitForFunction(() => document.querySelector('.visor-3d')?.estado, null, { timeout: 300000, polling: 100 });
@@ -35,9 +37,9 @@ try {
         for (let i = 1; i <= 10; i++) { t = performance.now(); await c.movimiento(id, a + (z - a) * i / 10); await r(); ms.push(performance.now() - t); }
         return { entrar: Math.round(entrar), pose: Math.round(ms.reduce((s, x) => s + x, 0) / ms.length) }; }, [id, a, z]);
     }
-    filas.push(fila); await ctx.close();
+    fila.formas = formas; filas.push(fila); await ctx.close();
   }
   console.log(JSON.stringify({ raiz, region, emular, veces, filas }, null, 1));
-  console.log(`Mediana: listo en ${(med(filas.map(f => f.listo)) / 1000).toFixed(1)} s; .glb ${filas[0].glb ? filas[0].glb.kb.toFixed(0) + ' kB' : '?'}`
+  console.log(`Mediana: listo en ${(med(filas.map(f => f.listo)) / 1000).toFixed(1)} s; .glb ${filas[0].glb ? filas[0].glb.kb.toFixed(0) + ' kB' : '?'}${filas[0].formas ? `; formas ${filas[0].formas.kb.toFixed(0)} kB` : ''}`
     + (region === 'hombro' ? '; ' + Object.keys(filas[0].movs).map(id => `${id}: entrar ${med(filas.map(f => f.movs[id].entrar))} ms, pose ${med(filas.map(f => f.movs[id].pose))} ms`).join(' · ') : ''));
 } finally { await b.close(); srv.cerrar?.(); }

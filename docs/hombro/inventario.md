@@ -7,7 +7,8 @@ esqueleto, pesos y la elevación en el plano de la escápula) hecho en parte, ve
 del 2026-12-13: deslizamiento escapulotorácico, rotación axial de Kolz 2021, formas por ángulo, nueva regla «pieza honda»)
 hecho, pendiente de revisión del usuario, ver «Paso 3b» · paso 3c (decisiones del usuario del 2026-12-13 sobre los
 pendientes del 3b; la flexión y la abducción coronal con los datos de Henninger 2025) hecho, pendiente de revisión del usuario, ver
-«Paso 3c» al final · 2026-12-13
+«Paso 3c» · paso 3d (decisiones del usuario del 2026-12-13 sobre los pendientes del 3c: formas aparte, los tres movimientos con
+Henninger 2025 en el plano medido, el tríceps) hecho, pendiente de revisión del usuario, ver «Paso 3d» al final · 2026-12-13
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -1676,3 +1677,187 @@ entrar en un movimiento: se podrían pedir entonces, unos 2,4 MB del total).
    antes y después en la revisión): ¿de acuerdo?
 6. Siguen: la axila (decisión 4), el troquíter en el plano escapular (decisión 3), las rotaciones (tanda ii).
 
+## Paso 3d: formas aparte, los tres movimientos con Henninger 2025 y el plano medido (2026-12-13; pendiente de revisión del usuario)
+
+### Decisiones del usuario (2026-12-13), sobre los pendientes del paso 3c
+
+1. **Peso:** cargar las formas por ángulo aparte, solo al entrar en un movimiento, para bajar el peso inicial del hombro. La
+   rodilla no cambia. Medir antes y después con `medir-carga.mjs` y que el visor siga coincidiendo con la herramienta.
+2. **El tríceps** que asoma por la fascia braquial en la flexión desde ~115° (lo introdujeron las formas): arreglarlo.
+3. **Planos medidos:** usar los planos de elevación medidos en los datos (flexión ~75°, abducción ~21°) y rotular el nombre de
+   cada movimiento con su plano real.
+4. **Plano escapular también con Henninger 2025** y rotación axial en Y-X'-Y'', por coherencia entre los tres movimientos; Kai
+   2016 y Kolz 2021 quedan como comparación (documentado).
+5. **Aceptado** el cambio del deslizamiento que vigila la esternoclavicular (paso 3c).
+
+Reglas que siguen valiendo: criterio medido antes y después de cada arreglo; ningún tope se sube; ninguna cifra sin fuente
+leída (lo del modelo, rotulado así); la rodilla no cambia.
+
+### Decisión 1: las formas en su propio archivo (`tools/modelo-3d/separar-formas.mjs`)
+
+- **Qué es:** `modelos/hombro-formas.glb`, un glTF sin mallas ni escena con los accesores de las formas y, en `extras.formas`,
+  por pieza, los nombres de sus formas y el accesor de cada una; `extras.glb` es el SHA-256 del `.glb` con el que casan (una
+  prueba lo vigila). `hombro.glb` ya no lleva formas.
+- **Cómo se hace:** sobre el `.glb` ya comprimido, al final de la cadena (`exportar_hombro.py` lo llama tras `comprimir.mjs`).
+  gltfpack reordena los vértices de cada malla, así que las formas solo casan si salen de la misma compresión; por eso no se vuelve a
+  pasar nada por gltfpack: los bloques comprimidos sin formas se copian tal cual, y el bloque de las posiciones (gltfpack mete en
+  él las posiciones y las formas de todas las mallas) se decodifica **sin deshacer su filtro** y se codifica otra vez en dos, con el
+  mismo modo y filtro: sin pérdida. Al final se decodifica todo y se compara con la entrada, byte a byte. El codificador es el de
+  meshoptimizer 1.1.1 (MIT, el mismo autor y versión que el decodificador de `lib/vendor/three`); no es dependencia: se instala en
+  una caché con npm la primera vez, como gltfpack con npx.
+- **El visor** (`entrena-3d.js`, `cargarFormasHombro`): la primera vez que se entra en un movimiento del hombro pide el archivo, lo
+  lee con el mismo GLTFLoader (con el decodificador meshopt) y pone las formas en la geometría como las pondría el cargador
+  (relativas), también en la copia de dentro, que comparte geometría. No se espera: el movimiento se puede usar mientras llegan, y
+  al llegar se aplican al ángulo de ese momento. `caja.movimiento` sí las espera (herramientas y smoke); `caja.formasHombro()`
+  dice qué piezas las tienen. La rodilla no cambia (no tiene `formas` en `data/modelo3d.js`).
+- **Herramientas:** `medir-hombro.mjs` (y con ella `hombro-contacto.mjs`) junta las dos (`juntarFormas`) y lee lo mismo que
+  antes. Para rehacer las formas ya no hace falta partir del `.glb` de antes de ellas: `hombro.glb` no las lleva.
+- **Comprobado:** con el mismo movimiento (antes de las decisiones 3 y 4), el criterio sale **idéntico** al de `main` en las 16
+  poses medidas y la pose de la herramienta = visor real (0 mm en 803 vértices a 130°, con piezas que llevan formas: cápsula,
+  deltoides, supraespinoso).
+
+**Peso y carga** (`medir-carga.mjs`, Chromium con el perfil de «móvil de gama media» de Lighthouse: CPU 4× más lenta, 1,6 Mbit/s
+y 150 ms; sin caché, mediana de 3; es una emulación en esta máquina, no un móvil de verdad):
+
+| | Lo que se descarga al abrir | Hasta el visor listo | Entrar en el primer movimiento | Entrar en los demás · posar |
+|---|---|---|---|---|
+| Rodilla (`main` → paso 3d) | 1,49 MB | 27,2 → 26,5 s | — | — |
+| Hombro, `main` (paso 3c) | 4,26 MB | **41,3 s** | 0,7 s | 0,6 s · 0,65 s |
+| Hombro, formas aparte (decisión 1, mismo movimiento) | 2,26 MB (+ 1,97 MB al entrar) | 28,3 s | 11,9 s | 0,6 s · 0,6 s |
+| **Hombro, paso 3d** (con los movimientos nuevos) | **2,25 MB** (+ 1,72 MB al entrar) | **28,6 s** | **11,0 s** | 0,57 s · 0,6 s |
+
+El modelo abre **13 s antes** (31 % menos); a cambio, la primera vez que se entra en un movimiento las formas tardan unos 11 s en
+llegar con esa red (8,8 s la descarga); mientras, el movimiento ya se puede usar, sin formas (se ve lo de antes del paso 3b: la
+cápsula en la glenoides y más músculo por la fascia), y al llegar se ponen solas. Con las formas nuevas (46 piezas en vez de 61)
+el archivo de formas baja de 1,97 a 1,72 MB. Los tiempos por pose no sirven para comparar (Chromium sin pantalla dibuja por
+software). La rodilla, igual (lo que cambia es ruido de la máquina).
+
+### Decisiones 3 y 4: los tres movimientos con Henninger 2025, en el plano medido
+
+- **Fuente única:** los tres salen de los datos de Henninger 2025 con la misma cuenta (`henninger-ritmo.py`, rehecho ahora con
+  los 20 sujetos: da para FE y CA las mismas cifras que en el paso 3c). **Plano escapular (SA):** los 20 cubren de 30 a 130°; se
+  usa de 30 a 120° (el rango no se amplía, decisión 5 del paso 3c). Escápula (Y-X'-Z''): rotación interna 31,8 → 30,7°, rotación
+  superior 7,5 → 38,3°, basculación posterior −8,0 → 5,5° de 30 a 120°; rotación axial humerotorácica (Y-X'-Y''): +6,6° de 30 a 120°
+  (hacia externa).
+- **Kai 2016 y Kolz 2021, para comparar** (en la nota del movimiento y en el registro): Kai 2016 da de 30 a 120° una rotación
+  superior de 7,4 → 35,3° (estos datos, 7,5 → 38,3°), más basculación posterior (−2,4 → 22,6°, frente a −8,0 → 5,5°: sensores de
+  piel frente a fluoroscopia) y menos rotación interna (22,1 → 13,8°, frente a 31,8 → 30,7°). La rotación axial de Kolz 2021 era
+  X-Z'-Y'' (+40,5° de 30 a 120°; con estos datos y esa secuencia, +58,6°); en Y-X'-Y'' y en la rotación «verdadera» de Aliaj 2021,
+  +3–4° de 60 a 120° (paso 3c). `kolz2021-axial.py` y su atribución se quedan.
+- **Planos medidos** (media de los 20 en el rango que cubren todos): **SA 34,2°, FE 74,9°, CA 20,8°** (0° = abducción coronal,
+  90° = flexión; instruidos: 30, 90 y 0°). El motor usa 34, 75 y 21°. Para que el nombre diga el plano real, el húmero va **en ese
+  plano** desde el primer ángulo de la tabla (`planoDesde`, como la flexión del paso 3c): de 14° a ese ángulo el plano pasa en línea
+  recta del de reposo del modelo (−45°) al del movimiento (del modelo, sin cifra propia). Antes, en el plano escapular y la
+  abducción el húmero subía alrededor de un eje fijo y no iba exactamente en su plano (en la abducción, a −10° a 90°). Comprobado
+  en el modelo: el plano del húmero es el del nombre, a 0,05° (una prueba lo vigila cada 10°).
+- **Nombres:** «Elevación (plano escapular, 34°)», «Flexión (plano de 75°)» y «Abducción (plano de 21°)» (ya no «en el plano
+  coronal»: no lo es). Cortos para que el plano se vea en el móvil (a 390 px, «Elevación en el plano de la escápula (plano de 34°)»
+  se cortaba antes del plano; una prueba lo vigila: 32 caracteres como mucho). Los ids no cambian.
+- **Deslizamiento** (`hombro-contacto.mjs`): el de la flexión y la abducción sale igual que en el 3c (solo depende de la escápula,
+  y su tabla no cambia). El del plano escapular se rehace con la escápula de Henninger: **se aparta mucho menos de la fuente**,
+  como mucho 6,75° (basculación anterior a 80°; con Kai 2016, 11,5°), con la clavícula hasta 5° de retracción, 4,75° de elevación
+  y 12,5° de rotación posterior (con Kai, 7,5 · 9,5 · 32,75°) y la acromioclavicular separada hasta 1,7 mm. `--comprobar` pasa en
+  los tres.
+- **Formas** rehechas con los tres movimientos nuevos: 46 piezas (antes 61), 35 formas cada una.
+
+### Criterio: `main` (paso 3c) → movimientos nuevos sin arreglos → solo deslizamiento → después
+
+`medir-hombro.mjs --visor` (pose de la herramienta = visor real: 0 mm en 803 vértices a 130°, con las formas cargadas aparte).
+«main» es el paso 3c (otros planos y, en el plano escapular, otra fuente): la comparación que importa es la de la última columna
+con la de `main`. Ningún tope se ha subido.
+
+| Regla (tope) | PE 30° | PE 60° | PE 90° | PE 120° |
+|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 | 0 → 12,56 → 0 → 0 | 1,29 → 14,32 → 0,21 → 0,21 ✗ | 2,11 → 8,07 → 0,16 → 0,16 ✗ |
+| Cabeza separada de la glenoides, mm (1) | 0,54 → 0,61 → 0,61 → 0,57 | 0,32 → 0,31 → 0,3 → 0,26 | 0 → 0 → 0 → 0,1 | 0 → 0,06 → 0,08 → 0,1 |
+| Cápsula/ligamento en hueso, vértices (6) | 17 → 14 → 14 → 14 ✗ | 14 → 67 → 67 → 12 ✗ | 13 → 118 → 124 → 13 ✗ | 15 → 163 → 167 → 15 ✗ |
+| … mm (2) | 2 | 3 → 4 → 4 → 3 ✗ | 3 → 5 → 5 → 3 ✗ | 4 → 6 → 6 → 3 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 83,3 → 114,8 → 123,8 → 130,5 ✗ | 238,5 → 274,5 → 270 → 306 ✗ | 299,3 → 384,8 → 357,8 → 319,5 ✗ | 339,8 → 454,5 → 420,8 → 447,8 ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 383,2 → 977,9 → 1054,2 → 480,2 ✗ | 934,7 → 2737,2 → 2642,8 → 937,3 ✗ | 1382,9 → 4249,7 → 4090,3 → 1374 ✗ | 2603,2 → 5831,6 → 5510,3 → 2047,3 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 74,3 → 108 → 126 → 126 ✗ | 162 → 132,8 → 139,5 → 139,5 ✗ | 222,8 → 171 → 211,5 → 198 ✗ | 292,5 → 249,8 → 330,8 → 258,8 ✗ |
+| Cara de dentro, mm² (5; 30) | 18 → 27 → 20,3 → 20,3 ✗ | 42,8 → 36 → 33,8 → 33,8 ✗ | 110,3 → 114,8 → 126 → 126 ✗ | 495 → 319,5 → 321,8 → 913,5 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 193,5 → 339,8 → 299,3 → 299,3 ✗ | 789,8 → 1062 → 909 → 906,8 ✗ | 1379,3 → 1802,3 → 1271,3 → 1271,3 ✗ | 2272,5 → 2142 → 1640,3 → 1640,3 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 19 → 55 → 55 → 54 ✗ | 68 → 94 → 94 → 96 ✗ | 93 → 129 → 143 → 143 | 368 → 208 → 176 → 177 |
+
+| Regla (tope) | F 30° | F 60° | F 90° | F 115° | F 120° | F 130° |
+|---|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 | 0 → 0,79 → 0 → 0 | 0 → 9,33 → 0 → 0 | 0 → 13,09 → 0 → 0 | 0 → 13,48 → 0 → 0 | 0 → 12,15 → 0 → 0 |
+| Cabeza separada de la glenoides, mm (1) | 0,63 → 0,6 → 0,6 → 0,56 | 0,32 → 0,53 → 0,53 → 0,48 | 0,29 → 0,38 → 0,39 → 0,35 | 0,44 → 0,32 → 0,34 → 0,39 | 0,45 → 0,46 → 0,46 → 0,42 | 0,47 → 0,45 → 0,52 → 0,53 |
+| Cápsula/ligamento en hueso, vértices (6) | 19 → 17 → 17 → 17 ✗ | 6 → 33 → 33 → 9 ✗ | 10 → 59 → 54 → 16 ✗ | 17 → 98 → 98 → 14 ✗ | 15 → 109 → 107 → 10 ✗ | 10 → 132 → 131 → 13 ✗ |
+| … mm (2) | 3 → 2 → 2 → 2 | 3 → 4 → 4 → 3 ✗ | 3 → 4 → 4 → 3 ✗ | 3 → 4 → 4 → 3 ✗ | 3 → 5 → 5 → 3 ✗ | 3 → 5 → 5 → 3 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 162 → 114,8 → 117 → 126 ✗ | 384,8 → 274,5 → 283,5 → 189 ✗ | 382,5 → 364,5 → 380,3 → 202,5 ✗ | 1147,5 → 488,3 → 499,5 → 218,3 | 1876,5 → 522 → 526,5 → 218,3 | 2353,5 → 558 → 585 → 225 |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 498,3 → 932,4 → 969,1 → 480,2 ✗ | 2732,9 → 2406,9 → 2478,7 → 1231,9 ✗ | 3118 → 3599,7 → 3731,9 → 1497,4 ✗ | 5845,1 → 4987,1 → 5516,6 → 2069,7 ✗ | 8517,9 → 5307,3 → 5838,3 → 2209,2 ✗ | 10 991,2 → 6045,4 → 6761,3 → 2744,6 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 123,8 → 105,8 → 121,5 → 121,5 ✗ | 135 → 103,5 → 101,3 → 101,3 ✗ | 139,5 → 234 → 135 → 139,5 ✗ | 101,3 → 321,8 → 195,8 → 195,8 ✗ | 96,8 → 366,8 → 202,5 → 202,5 ✗ | 186,8 → 411,8 → 213,8 → 213,8 ✗ |
+| Cara de dentro, mm² (5; 30) | 58,5 → 22,5 → 24,8 → 24,8 ✗ | 128,3 → 492,8 → 452,3 → 452,3 ✗ | 589,5 → 771,8 → 1136,3 → 1136,3 ✗ | 1028,3 → 625,5 → 1336,5 → 1336,5 ✗ | 1201,5 → 396 → 1478,3 → 1478,3 ✗ | 1521 → 382,5 → 1145,3 → 1140,8 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 369 → 310,5 → 294,8 → 294,8 ✗ | 1030,5 → 1424,3 → 1392,8 → 1260 ✗ | 1356,8 → 2065,5 → 1914,8 → 1770,8 ✗ | 1725,8 → 2837,3 → 2785,5 → 2549,3 ✗ | 1638 → 2997 → 2981,3 → 2751,8 ✗ | 1847,3 → 3456 → 3332,3 → 3075,8 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 54 → 51 → 52 → 53 ✗ | 740 → 508 → 511 → 510 ✗ | 905 → 622 → 635 → 634 ✗ | 1027 → 681 → 685 → 686 ✗ | 1038 → 688 → 699 → 700 ✗ | 1081 → 744 → 731 → 734 ✗ |
+
+| Regla (tope) | AC 30° | AC 60° | AC 90° | AC 120° | AC 130° |
+|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 | 0 → 8,02 → 0 → 0 | 0 → 10,78 → 1,67 → 1,67 ✗ | 0 → 4,34 → 1,28 → 1,28 ✗ | 0 → 2,75 → 0,44 → 0,44 ✗ |
+| Cabeza separada de la glenoides, mm (1) | 0,3 → 0,6 → 0,6 → 0,54 | 0,3 → 0,33 → 0,33 → 0,24 | 0,15 → 0 → 0 → 0 | 0 | 0 → 0,01 → 0 → 0 |
+| Cápsula/ligamento en hueso, vértices (6) | 20 → 18 → 18 → 18 ✗ | 14 → 55 → 55 → 13 ✗ | 7 → 110 → 115 → 16 ✗ | 9 → 161 → 157 → 16 ✗ | 7 → 182 → 189 → 28 ✗ |
+| … mm (2) | 3 → 2 → 2 → 2 | 3 → 4 → 4 → 3 ✗ | 3 → 5 → 5 → 3 ✗ | 4 → 6 → 6 → 4 ✗ | 6 → 5 → 6 → 6 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 83,3 → 114,8 → 123,8 → 99 ✗ | 159,8 → 270 → 249,8 → 263,3 ✗ | 265,5 → 371,3 → 373,5 → 321,8 ✗ | 351 → 459 → 470,3 → 380,3 ✗ | 409,5 → 524,3 → 528,8 → 445,5 ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 378,8 → 792,8 → 937,1 → 437,2 ✗ | 820,2 → 2649,7 → 2597,7 → 932,8 ✗ | 1324,1 → 4450,3 → 4486,2 → 1295,5 ✗ | 2033,8 → 6434,8 → 6468,7 → 2088,2 ✗ | 2365 → 7431,2 → 7465,6 → 2436,6 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 69,8 → 105,8 → 119,3 → 119,3 ✗ | 130,5 → 139,5 → 153 → 153 ✗ | 191,3 → 218,3 → 234 → 234 ✗ | 283,5 → 247,5 → 256,5 → 258,8 ✗ | 312,8 → 267,8 → 276,8 → 276,8 ✗ |
+| Cara de dentro, mm² (5; 30) | 20,3 → 18 → 20,3 → 20,3 ✗ | 51,8 → 38,3 → 40,5 → 40,5 ✗ | 121,5 → 99 → 105,8 → 105,8 ✗ | 423 → 324 → 310,5 → 310,5 ✗ | 654,8 → 650,3 → 360 → 353,3 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 153 → 247,5 → 261 → 261 ✗ | 886,5 → 1012,5 → 938,3 → 936 ✗ | 1521 → 1685,3 → 1415,3 → 1415,3 ✗ | 1926 → 2142 → 1885,5 → 1885,5 ✗ | 2137,5 → 2225,3 → 2094,8 → 2094,8 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 20 → 49 → 50 → 49 ✗ | 59 → 53 → 64 → 65 ✗ | 71 → 98 → 89 → 95 | 84 → 172 → 134 → 139 | 111 → 318 → 181 → 182 |
+
+Cabeza separada de la glenoides: 0–0,6 mm en todas (tope 1). «Pegado al hueso»: 0,82 %.
+
+**Lo que mejora** respecto a `main`: el plano escapular, en todo (hueso en hueso 2,11 → 0,16 cm² a 120°: el troquíter casi
+desaparece; lo que asoma por la fascia 2 603 → 2 047 mm²; por delante de la piel 2 273 → 1 640; piel vuelta 368 → 177); la flexión
+en la fascia (8 518 → 2 209 mm² a 120°, y una pieza, 1 877 → 218: pasa su tope desde 115°) y la piel vuelta (1 038 → 700); la
+abducción, casi igual (asoma por la fascia 2 034 → 2 088 mm² a 120°).
+**Lo que empeora:**
+- **El troquíter bajo el acromion aparece en la abducción** (0 → 1,67 cm² a 90°, 1,28 a 120°, 0,44 a 130°): a 21° del coronal el
+  húmero va casi como en el plano escapular, donde ya pasaba (decisión 3 del paso 3c: límite aceptado hasta tener fuente de la
+  traslación de la cabeza). Medido: lo que entra está a ~29 mm del centro de la cabeza y a ~16 mm de la acromioclavicular. En el
+  coronal (0°) no tocaba por la rotación externa de los datos.
+- **La cara de dentro del dorsal ancho** (la axila): en la flexión, 590 → 1 136 mm² a 90° (1 202 → 1 478 a 120°), y en el plano escapular a 120°, 322 →
+  914 por las formas (la regla «fuera del hueso» lo saca del húmero en el pliegue). Es la axila (decisión 4 del paso 3c: límite).
+- **Pieza honda (capas 7–9) en la flexión a 115–130°** (97 → 203 mm² a 120°) y algo más de cápsula en el hueso en la abducción a
+  130° (7 → 28 vértices).
+
+### Decisión 2: el tríceps por la fascia braquial
+
+- **Antes** (`main`, flexión en el plano de 90°): la porción larga del tríceps asomaba por la fascia braquial hasta 1 877 mm² a
+  120° y 2 354 a 130° en una vista; las formas la sacaban del hueso (regla 1) y la dejaban más allá del borde de la fascia.
+- **Con el plano medido (75°)** la porción larga ya no entra en el hueso y las formas **no la mueven** (ya no está entre las piezas
+  con formas). Sin formas asoma 167–311 mm² (de 90 a 130°: es la piel lineal); con ellas, **95–200 mm²** (la fascia sale por encima
+  de él con la regla 2). Por pieza y vista, la flexión pasa su tope desde 115° (218 mm², tope 280; el peor ya es el bíceps corto); a
+  90° no (203 mm², tope 90: el dorsal ancho en la axila, y luego el bíceps corto, 151, y el tríceps, 95).
+- **Probado y descartado:** repetir la regla «bajo la fascia» en pasadas (hasta 4) con la fascia ya movida, porque el reparto a los
+  vecinos lleva vértices de la fascia braquial por dentro del tríceps (rayos que lo cortan a 5–15 mm). Medido: **mucho peor**
+  (lo que asoma por la fascia en la flexión 2 209 → 6 885 mm² a 120°; tríceps 610 → 3 816 y dorsal ancho 374 → 1 733, sumadas
+  las vistas): la segunda pasada lleva la fascia fuera de su sitio. Se ha vuelto a las formas de una pasada.
+- **Queda:** el tríceps a 95–200 mm² (bajo el tope desde 115°). Arreglarlo del todo pediría que la fascia braquial siga al tríceps
+  en la piel (pesos) o formas de la fascia por contacto, no por rayos.
+
+### Datos, visor, pruebas y la rodilla
+
+- `data/movimientos3d.js`: los tres movimientos con `fuente: 'Henninger 2025'`, `planoElevacion` medido, `planoDesde` en los
+  tres, nombres con el plano; el deslizamiento del plano escapular, rehecho. `data/modelo3d.js`: `hombro.formas`.
+  `data/referencias.js`: Kai 2016 y Kolz 2021, «para comparar»; Henninger 2025 da los tres. `modelos/LICENCIA.txt`:
+  `hombro-formas.glb` y la atribución de los datos (Kolz 2021, ya no usado en el modelo).
+- Motor: sin cambios (`planoDesde` ya existía). Visor: `cargarFormasHombro` (arriba). Herramientas: `separar-formas.mjs` (nueva),
+  `medir-hombro.mjs` (`juntarFormas`), `medir-carga.mjs` (mide también el archivo de las formas), `exportar_hombro.py` (la
+  separa), `artefacto-visor.py` (las formas también como texto).
+- Pruebas: los tres movimientos con Henninger 2025 en el plano medido, con el plano en el nombre y el húmero en ese plano; la
+  rotación axial de los tres en Y-X'-Y''; las formas en su archivo (sin formas en `hombro.glb`, SHA del `.glb`, vértices por pieza
+  y nombres); el peso: `hombro.glb` < 2,3 MB y `hombro-formas.glb` < 2,5 MB.
+- **La rodilla no cambia:** `rodilla.glb` y sus JSON sin tocar (`git diff` vacío respecto a `main`), `lib/` sin cambios, en
+  `data/movimientos3d.js` solo cambia la sección del hombro; unitarias y smoke de la rodilla pasan; carga de la rodilla: 27,2 → 26,5 s hasta listo (mediana de 3, ruido de la máquina).
+
+### Pendiente y decisiones para el usuario
+
+1. **El troquíter en la abducción a 21°** (hasta 1,67 cm² a 90°), que en el coronal no salía: ¿límite, como en el plano escapular
+   (decisión 3 del paso 3c)?
+2. **El tríceps que queda** (95–200 mm², bajo el tope desde 115°) y el dorsal ancho por dentro en la axila: ¿límite por ahora, o
+   probar que la fascia braquial siga a los músculos de debajo con los pesos?
+3. **El plano escapular hasta 130°:** con Henninger 2025 hay fuente de la escápula hasta 130° (los 20 sujetos), como en los otros
+   dos. ¿Se amplía? (decisión 5 del paso 3c: no sin fuente de la escápula; ahora la hay).
+4. **De 14° al primer ángulo de la tabla** el plano del húmero gira de −45° al del movimiento (del modelo): ¿bien así?
+5. Siguen: la axila (decisión 4 del 3c), las rotaciones (tanda ii).

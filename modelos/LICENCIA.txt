@@ -1,6 +1,6 @@
 # Licencia de los modelos 3D
 
-`rodilla.glb`, `rodilla-puntos.json`, `rodilla-inserciones.json`, `hombro.glb` y `hombro-puntos.json` son una **obra derivada** y se distribuyen bajo la licencia
+`rodilla.glb`, `rodilla-puntos.json`, `rodilla-inserciones.json`, `hombro.glb`, `hombro-formas.glb` (sus formas por ángulo, aparte desde el paso 3d) y `hombro-puntos.json` son una **obra derivada** y se distribuyen bajo la licencia
 **Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**:
 https://creativecommons.org/licenses/by-sa/4.0/deed.es
 
@@ -110,6 +110,10 @@ en Z-Anatomy y se derivan de su geometría, así que también son obra derivada 
 12. Esqueleto y piel virtual (paso 3 del hombro, 2026-12-13; `tools/modelo-3d/hombro-esqueleto.mjs`): `hombro.glb` lleva
     un hueso por segmento (tórax, clavícula, escápula, húmero y sus intermedios) y pesos por vértice; las mallas no
     cambian. `hombro-esqueleto.json` guarda puntos medidos en las mallas (centros articulares y puntos de la ISB).
+13. Formas por ángulo (pasos 3b y 3c del hombro; `tools/modelo-3d/hombro-formas.mjs`): desplazamientos por vértice, para
+    cada movimiento y cada 10°, que sacan del hueso y meten bajo su fascia lo que la piel lineal deja mal. Desde el paso 3d
+    (2026-12-13) van en su propio archivo, `hombro-formas.glb` (`tools/modelo-3d/separar-formas.mjs`), que el visor pide al
+    entrar en un movimiento; la misma licencia que `hombro.glb`.
 
 ## Cifras de movimiento del modelo de OpenSim (Rajagopal 2016)
 
@@ -139,8 +143,10 @@ THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Cifras de movimiento de los datos de Kolz 2021 (Zenodo, CC BY 4.0)
 
-La rotación axial del húmero de la «Elevación en el plano de la escápula» del hombro (`data/movimientos3d.js`,
-`hombro.rotacionAxial`) es la media, calculada aquí (`tools/modelo-3d/kolz2021-axial.py`), de los datos por sujeto de:
+En los pasos 3b y 3c, la rotación axial del húmero de la «Elevación en el plano de la escápula» del hombro
+(`data/movimientos3d.js`, `hombro.rotacionAxial`) era la media, calculada aquí (`tools/modelo-3d/kolz2021-axial.py`), de
+los datos por sujeto de los que sigue. Desde el paso 3d (2026-12-13) ya no se usa en el modelo (esa rotación sale de los
+datos de Henninger, abajo); la atribución se queda porque la herramienta y la comparación siguen en el repositorio:
 
 Kolz CW, Sulkar HS, Aliaj K, Tashjian RZ, Chalmers PN, Qiu Y, Zhang Y, Foreman KB, Anderson AE, Henninger HB.
 «Age-related humerothoracic, scapulothoracic, and glenohumeral kinematics during elevation and rotation motions».
@@ -152,8 +158,9 @@ en este repositorio.
 
 ## Cifras de movimiento de los datos de Henninger (Zenodo, v1.2, CC BY 4.0)
 
-El ritmo de la escápula y la rotación axial del húmero de la «Flexión» y la «Abducción en el plano coronal» del hombro
-(`data/movimientos3d.js`, `hombro.ritmo` y `hombro.rotacionAxial`) son la media, calculada aquí
+El ritmo de la escápula, la rotación axial del húmero y el plano de elevación de los tres movimientos del hombro
+(«Elevación en el plano de la escápula» desde el paso 3d, «Flexión» y «Abducción»; `data/movimientos3d.js`,
+`hombro.ritmo`, `hombro.rotacionAxial` y `hombro.planoElevacion`) son la media, calculada aquí
 (`tools/modelo-3d/henninger-ritmo.py`), de los datos por sujeto de:
 
 Henninger HB. «Shoulder kinematics derived from radiographic and optical motion analysis» (v1.2). Henninger Lab,
@@ -162,5 +169,6 @@ University of Utah. Zenodo, 2025. doi:10.5281/zenodo.17632996. Licencia Creative
 2021;117:110266) y Aliaj y cols. (Gait Posture 2021;88:28-36).
 Cambios: de las posiciones por fotograma de los puntos óseos (fluoroscopia biplana) y de los marcadores del tórax de 20
 sujetos se construyen los marcos de la ISB y se calculan la orientación de la escápula respecto al tórax (Y-X'-Z'') y la
-rotación axial humerotorácica (Y-X'-Y'') en la fase de subida de la elevación hacia delante (FE) y de la abducción en el
-plano coronal (CA), interpoladas a cada 10° de elevación y promediadas. Los datos no se copian en este repositorio.
+rotación axial humerotorácica (Y-X'-Y'') en la fase de subida de la elevación hacia delante (FE), de la abducción en el
+plano coronal (CA) y de la abducción en el plano de la escápula (SA), interpoladas a cada 10° de elevación y promediadas,
+y el plano de elevación medio de cada actividad. Los datos no se copian en este repositorio.

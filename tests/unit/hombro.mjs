@@ -158,7 +158,7 @@ test('hombro: vistas unitarias, crédito y licencia', () => {
   for (const v of H.vistas) assert.ok(Math.abs(Math.hypot(...v.dir) - 1) < 1e-3, v.id);
   assert.ok(H.credito.includes('Z-Anatomy') && H.credito.includes('BodyParts3D') && H.credito.includes('CC BY-SA'));
   const lic = leer('modelos', 'LICENCIA.txt');
-  assert.ok(lic.includes('hombro.glb') && lic.includes('exportar_hombro.py'), 'LICENCIA.txt describe el hombro');
+  assert.ok(lic.includes('hombro.glb') && lic.includes('hombro-formas.glb') && lic.includes('exportar_hombro.py'), 'LICENCIA.txt describe el hombro');
 });
 
 test('hombro: peso del .glb publicado (decisión 10, pendiente del usuario con esta cifra)', () => {
@@ -169,9 +169,12 @@ test('hombro: peso del .glb publicado (decisión 10, pendiente del usuario con e
   // el movimiento esté cerrado. Si crece, que sea a propósito. 4,26 MB con la flexión y la abducción coronal (paso 3c,
   // 2026-12-13; 61 piezas × 35 formas). Decisión 6 del paso 3c: 2,85 MB aceptado; medido en móvil emulado al cerrar las
   // elevaciones (tools/modelo-3d/medir-carga.mjs: 40 s hasta listo frente a 32 s con 2,85 MB y 26,5 s la rodilla, mediana de 3); si pesa
-  // demasiado, las formas irán aparte: lo decide el usuario (inventario, «Paso 3c»).
-  const mb = statSync(join(RAIZ, H.archivo)).size / 1e6;
-  assert.ok(mb < 4.3, `hombro.glb pesa ${mb.toFixed(2)} MB`);
+  // demasiado, las formas irán aparte: lo decide el usuario (inventario, «Paso 3c»). Paso 3d (decisión del usuario,
+  // 2026-12-13): las formas van aparte (modelos/hombro-formas.glb, que el visor pide al entrar en un movimiento): el .glb que
+  // se carga al abrir vuelve a 2,26 MB. Avisa si pasa de 2,3 MB (el que se carga al abrir) o si las formas pasan de 2,5 MB.
+  const mb = statSync(join(RAIZ, H.archivo)).size / 1e6, mbf = statSync(join(RAIZ, H.formas)).size / 1e6;
+  assert.ok(mb < 2.3, `hombro.glb pesa ${mb.toFixed(2)} MB`);
+  assert.ok(mbf < 2.5, `hombro-formas.glb pesa ${mbf.toFixed(2)} MB`);
 });
 
 // ---------- Paso 2b: lo dibujado (tools/modelo-3d/hombro-dibujadas.mjs) ----------

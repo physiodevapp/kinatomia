@@ -36,10 +36,11 @@ LISTA = """<details class="revisar" open>
     <li><b>«Oreja» delante y arriba del cuello:</b> ¿se ve rara o sobra?</li>
     <li><b>Tórax:</b> ¿baja recto bajo las costillas?</li>
     <li><b>Músculos bajo la fascia (capa 3):</b> que no asome ninguno, sobre todo deltoides y brazo; 245 triángulos girados donde el músculo rodea el borde de la fascia.</li>
-    <li><b>Movimiento (pasos 3 y 3b):</b> botón Movimiento → «Elevación en el plano de la escápula», de 14 a 120°. ¿La escápula gira y bascula como esperas (Kai 2016)? Con «Hueso» y capa 9: ya no entra en las costillas (deslizamiento escapulotorácico: la clavícula gira y la escápula se aparta de Kai 2016 hasta 12° desde 90°).</li>
+    <li><b>Movimiento (pasos 3 y 3b):</b> botón Movimiento → «Elevación (plano escapular, 34°)», de 14 a 120°. ¿La escápula gira y bascula como esperas? Con «Hueso» y capa 9: no entra en las costillas (deslizamiento escapulotorácico: la clavícula gira y la escápula se aparta de la fuente lo mínimo, hasta 6,75° desde el paso 3d).</li>
     <li><b>Cápsula y fascia al elevar (paso 3b):</b> capa 8 (cápsula junto a la glenoides) y capa 3 (menos músculo asomando por la fascia), con las formas por ángulo. El troquíter roza el acromion desde ~75° (límite).</li>
     <li><b>Piel y axila al elevar:</b> capa 1 a 90–120°; lo que asoma en la axila sigue siendo un límite medido.</li>
-    <li><b>Flexión y abducción coronal (paso 3c):</b> Movimiento → «Flexión» o «Abducción en el plano coronal», de 14 a 130° (datos in vivo de Henninger 2025, 20 hombros). Con «Hueso» y capa 9: ritmo de la escápula y la escápula sobre las costillas; capa 3: en la flexión, el tríceps asoma por la fascia braquial desde ~115° (pendiente).</li>
+    <li><b>Flexión y abducción (paso 3c):</b> Movimiento → «Flexión (plano de 75°)» o «Abducción (plano de 21°)», de 14 a 130° (datos in vivo de Henninger 2025, 20 hombros). Con «Hueso» y capa 9: ritmo de la escápula y la escápula sobre las costillas.</li>
+    <li><b>Paso 3d:</b> los tres movimientos con Henninger 2025, en el plano medido en los sujetos (escápula 34°, flexión 75°, abducción 21°; va en el nombre). Las formas por ángulo se cargan aparte al entrar en el primer movimiento (unos segundos). Capa 3 en la flexión: el tríceps ya casi no asoma por la fascia braquial. En la abducción, el troquíter roza el acromion desde ~90° (como en el plano escapular).</li>
   </ol>
   <p>Capas 1–9, cartílago humeral y glenoideo y las 4 zonas nuevas se pueden abrir desde el propio visor. La lista con capturas y casillas está en el artifact «Revisión visor hombro».</p>
 </details>
@@ -75,6 +76,12 @@ for f in sorted(modulos(['entrena-3d.js', 'data/modelo3d.js', 'data/movimientos3
 with open(os.path.join(SALIDA, 'modelos', f'{REGION}-glb.txt'), 'w') as t:
     t.write(base64.b64encode(open(os.path.join(REPO, 'modelos', f'{REGION}.glb'), 'rb').read()).decode())
 sustituir(os.path.join(SALIDA, 'data', 'modelo3d.js'), f"archivo: 'modelos/{REGION}.glb'", f"archivo: 'modelos/{REGION}-glb.txt'")
+if REGION == 'hombro':   # paso 3d: las formas por ángulo van aparte y se piden al entrar en un movimiento; igual, como texto
+    with open(os.path.join(SALIDA, 'modelos', 'hombro-formas-glb.txt'), 'w') as t:
+        t.write(base64.b64encode(open(os.path.join(REPO, 'modelos', 'hombro-formas.glb'), 'rb').read()).decode())
+    sustituir(os.path.join(SALIDA, 'data', 'modelo3d.js'), "formas: 'modelos/hombro-formas.glb'", "formas: 'modelos/hombro-formas-glb.txt'")
+    sustituir(os.path.join(SALIDA, 'entrena-3d.js'), "if (!r.ok) throw new Error('formas ' + r.status); return r.arrayBuffer(); })",
+              "if (!r.ok) throw new Error('formas ' + r.status); return r.text(); }).then(t => Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer)")
 sustituir(os.path.join(SALIDA, 'entrena-3d.js'), 'cargador().loadAsync(ruta(M.archivo))',
           "fetch(ruta(M.archivo)).then(r => { if (!r.ok) throw new Error('modelo ' + r.status); return r.text(); })"
           ".then(t => { const b = Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)); "
