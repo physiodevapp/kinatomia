@@ -6,7 +6,8 @@ hecho, ver «Paso 2: exportación» · paso 2b (lo que Z-Anatomy no trae) hecho,
 esqueleto, pesos y la elevación en el plano de la escápula) hecho en parte, ver «Paso 3» · paso 3b (decisiones del usuario
 del 2026-12-13: deslizamiento escapulotorácico, rotación axial de Kolz 2021, formas por ángulo, nueva regla «pieza honda»)
 hecho, pendiente de revisión del usuario, ver «Paso 3b» · paso 3c (decisiones del usuario del 2026-12-13 sobre los
-pendientes del 3b; la flexión y la abducción coronal, en busca de fuente) ver «Paso 3c» al final · 2026-12-13
+pendientes del 3b; la flexión y la abducción coronal con los datos de Henninger 2025) hecho, pendiente de revisión del usuario, ver
+«Paso 3c» al final · 2026-12-13
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -1464,7 +1465,7 @@ Entre ángulos (45, 75, 105 y 115°, con las formas interpoladas): lo mismo, sin
 5. **Kolz 2021 para ampliar el plano de la escápula hasta 140°** (sus 20 sujetos llegan): la escápula seguiría siendo de Kai
    2016 hasta 120°; más allá haría falta otra fuente de la escápula o usar la de Kolz (que no es ISB).
 
-## Paso 3c: flexión y abducción coronal (2026-12-13; en curso)
+## Paso 3c: flexión y abducción coronal (2026-12-13; pendiente de revisión del usuario)
 
 ### Decisiones del usuario (2026-12-13), sobre los pendientes del paso 3b
 
@@ -1495,4 +1496,183 @@ La búsqueda la hicieron dos subagentes; lo de Lawrence 2014 lo comprobé yo en 
   classifications of trends»), no medias por ángulo. La parte 2 no tiene suplemento en PMC.
 - **No se ha leído ninguna cifra de una figura.** Se paró y se preguntó; el usuario eligió buscar otra fuente in vivo en acceso
   abierto con tabla o datos crudos por ángulo (abajo).
+
+### La fuente: los datos crudos de Henninger 2025 (Zenodo)
+
+La búsqueda la hicieron dos subagentes (uno en Europe PMC, unos 640 candidatos; otro en Zenodo); el registro, la licencia, el
+README y los datos los comprobé yo, y el cálculo es mío (`tools/modelo-3d/henninger-ritmo.py`).
+
+- **Depósito:** Henninger HB, «Shoulder kinematics derived from radiographic and optical motion analysis» (v1.2), Zenodo,
+  doi 10.5281/zenodo.17632996 (2025-11-17). **Licencia CC BY 4.0** (campo `license` del registro: `cc-by-4.0`); atribución en
+  `modelos/LICENCIA.txt`; los datos no se copian al repo. Es la versión corregida (sincronía de la fluoroscopia con el Vicon y
+  colisiones cerca de 90°) del depósito de Aliaj y cols. (10.5281/zenodo.7542486), del mismo laboratorio que Kolz 2021.
+- **Qué trae:** los mismos 20 sujetos sanos de Kolz 2021 (10 de 22–33 años y 10 de 47–66), hombro derecho, sentados;
+  fluoroscopia biplana a 100 Hz con modelos de TC. Por sujeto y actividad, un ensayo con la posición por fotograma (mm) de los
+  puntos de la escápula (GC, TS, IA, PLA, AC), del húmero (HHC, LE, ME y otros) y de los marcadores de piel del tórax (Sternal
+  Notch, Xyphoid, C7, T5, T10), todo en el marco de la fluoroscopia. Actividades: **FE** (elevación hacia delante: flexión),
+  **CA** (abducción en el plano coronal), SA (plano de la escápula), codo extendido y pulgar arriba. **No trae la clavícula.**
+- **Cálculo:** marcos de la ISB (Wu 2005) hechos con esos puntos: tórax con IJ, PX, C7 y **T10 en lugar de T8** (los datos no
+  tienen T8; el código del depósito hace lo mismo); escápula con AA (PLA), TS y AI, **la de la ISB** (no la del depósito, que usa
+  el centro de la glenoides: por eso en el paso 3b no se usó la de Kolz); húmero con HHC y los epicóndilos. Escápula respecto al
+  tórax en Y-X'-Z'' (la de Kai 2016 y del motor); rotación axial humerotorácica en **Y-X'-Y''** (abajo); fase de subida; cada
+  sujeto interpolado a cada 10° de elevación; media de los 20 donde llegan todos: **FE de 40 a 130°, CA de 30 a 130°**.
+- **Comprobaciones:**
+  - En SA, el mismo cálculo da un plano de elevación medio de **34°** (instruido a 30°) y una rotación superior de 7,5 → 38,3°
+    de 30 a 120° (Kai 2016: 7,4 → 35,3°). La basculación posterior sube menos (−8,0 → 5,5°; Kai 2016, −2,4 → 22,6°; Kolz 2021,
+    −8 → −3° de principio a fin) y la rotación interna apenas cambia (31,8 → 30,7°; Kai 2016, 22,1 → 13,8°): fluoroscopia
+    frente a sensores de piel. Solo se compara; el plano escapular sigue con Kai 2016.
+  - El tórax: los cinco marcadores de piel se mueven entre sí hasta 40 mm (el xifoides, sobre todo). Con un tórax de «cúmulo
+    rígido» (el giro que mejor lleva los cinco marcadores) o con T8 = punto medio de T5 y T10, los cambios de la escápula de 30 a
+    120° varían menos de 1° (`--torax cumulo`, `--t8 t5t10`).
+  - Planos medidos: FE **75°** de media (DE 7–10), CA **21°** (DE 12–15). El movimiento usa el **instruido** (90° y 0°), como el
+    plano escapular usa los 30° de Kai 2016.
+- **La rotación axial:** X-Z'-Y'' (la de Kolz 2021 en el paso 3b) es singular hacia los 90° de flexión (el segundo ángulo llega
+  a 90°): con ella, la DE entre sujetos en la flexión pasa de 15° (a 60°) a 40° (a 90°) y a 66–70° desde 100°. Y-X'-Y'' (la que recomienda la ISB para el húmero) es
+  estable en los tres planos y da casi lo mismo que la «rotación axial verdadera» de Aliaj 2021 (la integral de la velocidad
+  angular sobre el eje del húmero, que no depende de la secuencia): de 60 a 120°, con los 20, SA +3,9 / +3,1°, FE −7,1 / −6,0°,
+  CA +7,1 / +6,5° (verdadera / YXY). El cambio en Y-X'-Y'': **FE −5,8° de 40 a 130° (hacia interna), CA +17,1° de 30 a 130° (externa)**.
+  Ojo: en SA, X-Z'-Y'' con estos datos da +58,6° de 30 a 120° y los de Kolz 2021 (otro depósito, otro tórax), +40,5°: la rotación
+  axial de Euler cambia mucho con la secuencia y con el tórax. El plano escapular no se ha tocado (decisión para el usuario).
+- **Lo que no se usó:** Yabata 2022 (J Phys Ther Sci 34(7):478, PMC9246406, CC BY-NC-ND): tablas en flexión y abducción a 0, 30,
+  60, 90 y 120°, pero en ángulos respecto al laboratorio, no al tórax («absolute angles concerning the laboratory space»), con
+  marcadores de piel, solo varones, sin secuencia de Euler y con erratas en las tablas. Lee 2013 (PMC3654462): su tabla es una
+  imagen. Roldán-Jiménez 2015, Lang 2025, Herbst 2026, Hunter 2026: tablas que no son por ángulo. De la clavícula no hay tabla
+  abierta por ángulo en estos planos. No se ha leído ninguna figura.
+
+### El movimiento (`data/movimientos3d.js`, `hombro`)
+
+`elevacion_flexion` (plano 90°) y `elevacion_abduccion` (plano 0°), de **14° (el reposo del modelo) a 130°**, con el mismo motor:
+la escápula gira el **cambio** de los datos desde el reposo, alrededor de la acromioclavicular; el húmero, alrededor del centro
+de su cabeza; la rotación axial, el cambio de la tabla en Y-X'-Y'' (`rotacionAxial.secuencia: 'YXY'`; el giro sobre el eje largo
+cambia el tercer ángulo lo mismo que gira, así que se calcula directo). **Sin cifra propia** (rotulado en las notas): por debajo
+del primer ángulo de la tabla (40° en la flexión, 30° en la abducción) la escápula no se mueve y el húmero no añade rotación
+axial; la clavícula solo gira lo que pide el deslizamiento; la cabeza no se traslada (fase iv).
+
+**El plano del húmero en la flexión** (`planoDesde: 40`, del modelo): el brazo del modelo reposa en un plano de −45° (algo por
+detrás del coronal). El motor sube el húmero girando alrededor de un eje fijo perpendicular al plano del movimiento, y en la
+flexión el reposo no está en la rama que sube: a 14° el brazo saltaba 20°. Ahora, en la flexión, el húmero va con el giro más
+corto a la dirección pedida, en un plano que pasa en línea recta de −45° (a 14°) a 90° (a 40°). En los datos el plano también
+cambia abajo (70° a 30°, con 18 sujetos; 73° a 40°). En la abducción y el plano escapular, el eje fijo de siempre: a 90°, el plano
+real del húmero en la abducción es de −10° (por el reposo del modelo; no se ha tocado).
+
+### Arreglo 1: el deslizamiento de cada movimiento (`hombro-contacto.mjs`)
+
+El mismo método del paso 3b, para cada movimiento (`--comprobar` sin `--movimiento` comprueba los tres). **Restricción nueva: la
+esternoclavicular.** La holgura de la clavícula deja fuera sus 20 mm mediales (articulan con el esternón), y en la flexión a 120°
+la clavícula entraba 0,15 cm² en el manubrio. Ahora la búsqueda pide además que la clavícula y los huesos del tórax (a menos de
+40 mm de la esternoclavicular) no se metan uno en otro más que en reposo: la misma regla que «hueso en hueso» de
+`medir-hombro.mjs` (superficie de los centroides de los triángulos), con 1 mm² de tolerancia (contando centroides sin su área, el
+recuento sube y baja aunque no entre nada: los huesos ya se tocan en reposo). **Cambia también la tabla del plano escapular**
+(es la misma herramienta): el desvío de Kai 2016 desde 90° pasa de 12° a 11,5° del todo (ahora 7,5° de rotación interna, 8° de
+rotación superior y 8° de basculación anterior a 90–120°) y la clavícula sube hasta 9,5° de elevación y 32,75° de rotación posterior.
+
+| | Flexión | Abducción coronal | Plano escapular (paso 3b → 3c) |
+|---|---|---|---|
+| Clavícula: retracción · elevación · rotación posterior (máx.) | 6 · 9 · 17,75° | 3 · 6,5 · 16,5° | 7,5 · 7,75 · 29,75 → 7,5 · 9,5 · 32,75° |
+| Desvío de la escápula respecto a la fuente (máx., del todo) | 5,5° (basculación anterior) | 7° (basculación anterior) | 12 → 11,5° |
+| Separación de la acromioclavicular (máx.) | 1,5 mm | 1,8 mm | 2 → 1,9 mm |
+
+Todo, cifra del modelo, rotulada en `hombro.deslizamiento` (decisión 2: el desvío se acepta así).
+
+### Arreglo 2: formas por ángulo de los tres movimientos (`hombro-formas.mjs`)
+
+Las mismas reglas del paso 3b, cada 10° de cada movimiento (`angulosFormas()`: de 20 al final del rango, 130° en los nuevos),
+sobre el `.glb` del paso 3 (sin formas). **61 piezas** con formas (antes 47), 35 formas cada una (11 + 12 + 12).
+
+### Criterio: antes → solo deslizamiento → después (flexión y abducción)
+
+`medir-hombro.mjs`; «antes» = sin deslizamiento ni formas; la pose de la herramienta = visor real (0 mm en 803 vértices a 130°).
+El criterio vale hasta 130°: **lo que pasa de la última banda de un tope se compara con la última** (el mismo tope, no uno
+nuevo; antes no tenía tope). Ningún tope se ha subido.
+
+| Regla (tope) | F 30° | F 60° | F 90° | F 120° | F 130° |
+|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 | 0,79 → 0 → **0** | 9,33 → 0 → **0** | 13,48 → 0 → **0** | 12,15 → 0 → **0** |
+| Cápsula/ligamento en hueso, vértices (6) | 19 → 19 → 19 ✗ | 8 → 8 → **6** | 19 → 17 → **10** ✗ | 46 → 47 → **15** ✗ | 67 → 66 → **10** ✗ |
+| … mm (2) | 3 ✗ | 4 → 4 → 3 ✗ | 4 → 4 → 3 ✗ | 5 → 4 → 3 ✗ | 5 → 5 → 3 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 110 → 108 → 162 ✗ | 551 → 554 → 385 ✗ | 734 → 729 → 383 ✗ | 720 → 1 280 → **1 877** ✗ | 677 → 1 744 → **2 354** ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 1 007 → 1 066 → 498 ✗ | 3 244 → 3 264 → 2 733 ✗ | 4 945 → 5 433 → 3 118 ✗ | 7 503 → 11 495 → 8 518 ✗ | 8 473 → 13 712 → 10 991 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 108 → 124 → 124 ✗ | 122 → 135 → 135 ✗ | 95 → 135 → 140 ✗ | 410 → 185 → 97 ✗ | 500 → 200 → 187 ✗ |
+| Cara de dentro, mm² (5; 30) | 54 → 59 → 59 ✗ | 158 → 128 → 128 ✗ | 668 → 590 → 590 ✗ | 1 125 → 1 235 → 1 202 ✗ | 1 260 → 1 559 → 1 521 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 376 → 369 → 369 ✗ | 880 → 1 033 → 1 031 ✗ | 1 625 → 1 440 → 1 357 ✗ | 2 216 → 1 643 → 1 638 ✗ | 2 291 → 1 854 → 1 847 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 56 → 54 → 54 ✗ | 738 → 740 → 740 ✗ | 885 → 905 → 905 ✗ | 988 → 1 037 → 1 038 ✗ | 1 041 → 1 083 → 1 081 ✗ |
+
+| Regla (tope) | AC 30° | AC 60° | AC 90° | AC 120° | AC 130° |
+|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 | 8,02 → 0 → **0** | 10,78 → 0 → **0** | 4,34 → 0 → **0** | 2,75 → 0 → **0** |
+| Cápsula/ligamento en hueso, vértices (6) | 20 → 20 → 20 ✗ | 39 → 39 → **14** ✗ | 72 → 78 → **7** ✗ | 97 → 99 → **9** ✗ | 106 → 108 → **7** ✗ |
+| … mm (2) | 3 ✗ | 4 → 4 → 3 ✗ | 5 → 5 → 3 ✗ | 5 → 5 → 4 ✗ | 5 → 6 → 6 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 70 → 83 → 83 | 263 → 232 → 160 ✗ | 455 → 443 → 266 ✗ | 619 → 646 → 351 ✗ | 662 → 695 → 410 ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 471 → 634 → 379 ✗ | 1 898 → 1 527 → 820 ✗ | 3 883 → 3 222 → 1 324 ✗ | 6 183 → 5 837 → 2 034 ✗ | 7 268 → 7 021 → 2 365 ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 65 → 70 → 70 | 137 → 131 → 131 ✗ | 171 → 216 → 191 ✗ | 279 → 284 → 284 ✗ | 308 → 313 → 313 ✗ |
+| Cara de dentro, mm² (5; 30) | 18 → 20 → 20 ✗ | 72 → 52 → 52 ✗ | 133 → 122 → 122 ✗ | 513 → 430 → 423 ✗ | 729 → 682 → 655 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 142 → 153 → 153 ✗ | 1 022 → 887 → 887 ✗ | 1 721 → 1 526 → 1 521 ✗ | 2 185 → 1 926 → 1 926 ✗ | 2 268 → 2 138 → 2 138 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 21 → 20 → 20 ✗ | 54 → 59 → 59 ✗ | 68 → 71 → 71 | 106 → 81 → 84 | 236 → 108 → 111 |
+
+Cabeza separada de la glenoides (tope 1 mm): 0–0,63 mm en todas. «Pegado al hueso»: 0,82 %. Entre ángulos (flexión a 20, 45,
+75, 105, 115 y 125°; abducción a 45, 75, 105, 115 y 125°), lo mismo y **nada de hueso en hueso**.
+
+**El plano escapular, paso 3b → 3c** (tabla del deslizamiento nueva y formas rehechas): hueso en hueso 0 / 0 / 1,14 → 1,29 /
+2,18 → 2,11 cm² (a 30/60/90/120°; el troquíter bajo el acromion, decisión 3); cápsula 17 / 15 → 14 / 11 → 13 / 17 → 15 vértices;
+asoma por la fascia (total) 383 / 1 028 → 935 / 1 559 → 1 383 / 2 488 → 2 603 mm²; cara de dentro 18 / 43 / 162 → 110 / 529 → 495;
+por delante de la piel 194 / 810 → 790 / 1 944 → 1 379 / 2 291 → 2 273; piel, triángulos vueltos 19 / 66 → 68 / 88 → 93 / 423 → 368.
+
+**El criterio no se cumple** y no se ha subido ningún tope. Lo que queda:
+
+- **Hueso en hueso: 0 en la flexión y la abducción** en todos los ángulos medidos (la escápula en el tórax, de hasta 13,5 cm², la
+  quita el deslizamiento). Curiosamente, sin troquíter bajo el acromion en estos planos (en la abducción, por la rotación
+  externa de los datos; en la flexión, el troquíter va por delante).
+- **La porción larga del tríceps por la fascia braquial en la flexión desde ~115°** (826 → 1 877 mm² a 120° en una vista): las
+  formas la sacan del hueso (la regla 1) y queda fuera del borde de la fascia, donde la regla 2 no actúa. **Es lo único que las
+  formas empeoran**; pendiente.
+- **La piel en la flexión:** 740–1 080 triángulos vueltos desde 60° (la abducción, 59–111): el pliegue de delante de la axila al
+  llevar el brazo hacia delante y arriba. Es la axila (decisión 4: límite hasta cerrar el movimiento).
+- **La cara de dentro del dorsal ancho** en la flexión (hasta 1 521 mm²): retorcido en la axila, la misma causa.
+- Cápsula y ligamentos: 6–20 vértices y 3–6 mm (rodete y cápsula junto a la glenoides), como en el plano escapular.
+
+### Peso (decisión 6) y medida en un móvil modesto
+
+**`hombro.glb`: 4,26 MB** (antes 2,85): las formas de los dos movimientos nuevos y 14 piezas más con formas. Medido con
+`tools/modelo-3d/medir-carga.mjs` (nueva; no va en la CI), en Chromium con el perfil de «móvil de gama media» de Lighthouse (CPU 4×
+más lenta, 1,6 Mbit/s y 150 ms de latencia), sin caché, mediana de 3:
+
+| | `.glb` | Hasta el visor listo |
+|---|---|---|
+| Rodilla | 1,49 MB | 26,5 s |
+| Hombro de `main` (paso 3b) | 2,85 MB | 32,4 s |
+| Hombro, paso 3c | 4,26 MB | **40,1 s** |
+
+Los tiempos por pose (0,6–0,8 s emulado; 0,4 s sin emular) no sirven: Chromium sin pantalla dibuja por software. **No he separado
+las formas**: con la decisión 6, si pesa demasiado se cargan aparte; lo decides tú con estas cifras (las formas solo hacen falta al
+entrar en un movimiento: se podrían pedir entonces, unos 2,4 MB del total).
+
+### Datos, motor, pruebas y la rodilla
+
+- `data/movimientos3d.js`: `elevacion_flexion` y `elevacion_abduccion`; el deslizamiento del plano escapular, rehecho.
+  `data/referencias.js`: Henninger 2025. `modelos/LICENCIA.txt`: atribución CC BY 4.0.
+- Motor: `axialHumero(R, u0, T, secuencia)` con `'YXY'`; `rotacionAxial.secuencia`; `planoDesde`; `problemasHombro()` comprueba
+  la rotación axial y `planoDesde`. Visor: sin cambios.
+- Herramientas: `henninger-ritmo.py` (nueva), `medir-carga.mjs` (nueva), `hombro-contacto.mjs` (la esternoclavicular; los tres
+  movimientos), `hombro-formas.mjs` (ángulos por movimiento), `criterio-hombro.mjs` (última banda hasta 130°; la tabla dice el
+  movimiento), `capturas-hombro.mjs` (claves `f` y `a`).
+- Pruebas: los tres movimientos sin problemas, el motor (cadena unida, elevación pedida, escápula = fuente + desvío) en los
+  tres, el deslizamiento (holgura, acromioclavicular y esternoclavicular) en los tres, la rotación axial de los dos nuevos frente
+  a su tabla (YXY), las formas con los nombres de los tres; el smoke entra en la flexión y la abducción hasta 130°. El aviso de
+  peso pasa de 2,9 a 4,3 MB con la cifra anotada (no es un tope del criterio; ver decisión abajo).
+- **La rodilla no cambia:** `rodilla.glb` y sus JSON sin tocar (`git diff` vacío); unitarias y smoke de la rodilla pasan.
+
+### Pendiente y decisiones para el usuario
+
+1. **Peso:** 4,26 MB, 40 s hasta listo en el móvil emulado (32 s con 2,85 MB). ¿Se cargan las formas aparte, al entrar en un
+   movimiento? (decisión 6)
+2. **El tríceps por la fascia braquial en la flexión desde ~115°**, que empeoran las formas: ¿lo ataco (que la regla «bajo la
+   fascia» alcance al tríceps más allá del borde, o que la de «fuera del hueso» lo saque hacia dentro) o lo dejo como límite?
+3. **Planos instruidos o medidos:** la flexión y la abducción van en 90° y 0° (los instruidos); los sujetos elevaron en 75° y 21° de
+   media. ¿Se queda así? Y en la abducción el húmero del modelo va, por su reposo, a −10° del coronal.
+4. **La rotación axial del plano escapular:** con los datos de Henninger, X-Z'-Y'' da +58,6° de 30 a 120° y la de Kolz 2021 (otro
+   depósito), +40,5°; en Y-X'-Y'' y en «verdadera», +3–4°. ¿Se pasa el plano escapular a Y-X'-Y'' (Henninger) por coherencia con los
+   otros dos, o se queda con Kolz?
+5. **El cambio de la tabla del plano escapular** por la restricción de la esternoclavicular (12 → 11,5° de desvío, con capturas
+   antes y después en la revisión): ¿de acuerdo?
+6. Siguen: la axila (decisión 4), el troquíter en el plano escapular (decisión 3), las rotaciones (tanda ii).
 
