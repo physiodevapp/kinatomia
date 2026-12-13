@@ -2612,6 +2612,14 @@ rehace el programa del material al cambiar el número de formas. `caja.movimient
 piezas las tienen. Sin `M.formas` (la rodilla), nada cambia. Los movimientos (los tres con Henninger 2025 en el plano medido), el
 tríceps, el criterio y los tiempos de carga: `docs/hombro/inventario.md`, «Paso 3d».
 
+### Hombro, paso 3e: el plano escapular hasta 130° y el cierre de las elevaciones (kinatomia, 2026-12-13; pendiente de revisión del usuario)
+
+Sin cambios en el visor ni en el motor: la elevación en el plano de la escápula llega a 130° (la fila de 130° de Henninger 2025 en
+`data/movimientos3d.js`, su deslizamiento y sus formas por ángulo, en `hombro-formas.glb`). La prueba de que la fascia braquial siga
+a los músculos de debajo con los pesos (`tools/modelo-3d/hombro-fascia-pesos.mjs`) se midió y se descartó: el tríceps asomaba en el
+plano escapular y en la abducción. `medir-hombro.mjs` gana `--glb <ruta>` para medir un `.glb` antes de publicarlo. Decisiones,
+criterio y el cierre de las elevaciones: `docs/hombro/inventario.md`, «Paso 3e» y «Cierre de las elevaciones».
+
 ### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)
 
 Los músculos que cruzan la rodilla no tienen hoy estiramiento en el visor. Calcularlo con el modelo de OpenSim de
