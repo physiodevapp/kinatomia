@@ -2584,6 +2584,15 @@ enfoca la cabeza humeral al entrar y dice «arrastra el húmero». Los huesos `s
 `matrizGiros()` de siempre (los intermedios los calcula el motor, no `fraccionTibia`). Criterio, herramienta de medir,
 pesos, fuentes y límites: `docs/hombro/inventario.md`, «Paso 3».
 
+### Hombro, paso 3b: formas por ángulo en el visor (kinatomia, 2026-12-13; pendiente de revisión del usuario)
+
+El visor mezcla las formas por ángulo del hombro (`tools/modelo-3d/hombro-formas.mjs`, «<movimiento>_<ángulo>»): al posar
+un movimiento del hombro, en cada malla con piel que las lleva pone las dos formas más cercanas al ángulo
+(`pesosFormasHombro()` de `lib/modelo3d.js`, de la referencia a la primera de 0 a 1) en la malla y en su cara de dentro; al
+salir del movimiento, a cero. Las mallas de la rodilla no entran (sus formas se llaman `flexion_*` y `aislado_*` y siguen con
+`ponerFormas`). La herramienta de medir las aplica igual y lo comprueba contra el visor real (0 mm). El resto (deslizamiento
+escapulotorácico, rotación axial de Kolz 2021, criterio antes y después): `docs/hombro/inventario.md`, «Paso 3b».
+
 ### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)
 
 Los músculos que cruzan la rodilla no tienen hoy estiramiento en el visor. Calcularlo con el modelo de OpenSim de
