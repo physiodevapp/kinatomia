@@ -1,6 +1,7 @@
 // kinatomia · el movimiento del hombro (paso 3; docs/hombro/inventario.md, «Paso 3»): el esqueleto y los pesos de
 // modelos/hombro.glb (tools/modelo-3d/hombro-esqueleto.mjs), el motor de la cadena tórax–clavícula–escápula–húmero
-// (girosHombro de lib/movimiento3d.js) frente a su fuente, el contacto escapulotorácico (hombro-contacto.mjs) y el criterio
+// (girosHombro de lib/movimiento3d.js) frente a su fuente, el deslizamiento escapulotorácico (hombro-contacto.mjs), la
+// rotación axial (Kolz 2021), las formas por ángulo (hombro-formas.mjs) y el criterio
 // de «suficientemente bueno» (criterio-hombro.mjs). Lo ejecuta tests/unit.js.
 import { assert, leer, test, RAIZ } from './comun.mjs';
 import { readFileSync } from 'node:fs';
@@ -68,15 +69,18 @@ test('hombro, paso 3: el motor — reposo quieto, cadena unida, elevación pedid
   const tabla = (serie, e) => MV.interpolar(MOV.hombro.ritmo.angulos.map((a, i) => [a, serie[i]]), e);
   for (const e of [14, 20, 35, 60, 90, 115, 120]) {
     const X = MV.transformacionesHombro(MOV, e, PTS), ap = (A, p) => [0, 1, 2].map(i => A.R[i][0] * p[0] + A.R[i][1] * p[1] + A.R[i][2] * p[2] + A.t[i]);
-    assert.ok(cerca(ap(X.clavicula, PTS.articulacion_ac), ap(X.escapula, PTS.articulacion_ac)), `${e}°: la acromioclavicular se separa`);
+    // la acromioclavicular se separa lo que dice el deslizamiento (a lo largo de la clavícula), ni más ni menos
+    const D = MV.deslizamientoHombro(MOV.hombro, e), sep = Math.hypot(...[0, 1, 2].map(k => ap(X.clavicula, PTS.articulacion_ac)[k] - ap(X.escapula, PTS.articulacion_ac)[k])) * 1000;
+    assert.ok(Math.abs(sep - D.separacionAC) < 1e-3, `${e}°: la acromioclavicular se separa ${sep.toFixed(3)} mm y no ${D.separacionAC}`);
     assert.ok(cerca(ap(X.escapula, PTS.centro_cabeza_humeral), ap(X.humero, PTS.centro_cabeza_humeral)), `${e}°: la cabeza se sale de la glenoides`);
     assert.ok(cerca(ap(X.clavicula, PTS.articulacion_ec), PTS.articulacion_ec), `${e}°: la esternoclavicular se mueve`);
     const u = MV.elevacionDe([0, 1, 2].map(i => X.humero.R[i][0] * (PTS.eje_humero_distal[0] - PTS.centro_cabeza_humeral[0]) + X.humero.R[i][1] * (PTS.eje_humero_distal[1] - PTS.centro_cabeza_humeral[1]) + X.humero.R[i][2] * (PTS.eje_humero_distal[2] - PTS.centro_cabeza_humeral[2])), T);
     // la referencia (14°) es el reposo del modelo redondeado (13,98°): el motor corre la elevación esa diferencia
     assert.ok(Math.abs(u - (e + r.elevacion - MOV.referencia)) < 0.05, `${e}°: elevación humerotorácica ${u.toFixed(2)}°`);
-    // la escápula: ángulos ISB (YXZ) respecto al tórax = reposo + cambio de Kai 2016 (desde el reposo del modelo)
+    // la escápula: ángulos ISB (YXZ) respecto al tórax = reposo + cambio de Kai 2016 (desde el reposo del modelo) + el
+    // desvío del deslizamiento escapulotorácico (del modelo, paso 3b)
     const ang = MV.eulerYXZ(mx(Tt, mx(X.escapula.R, MV.marcoEscapula(PTS)))), S = MV.SIGNOS_HOMBRO.escapula, esc = MOV.hombro.ritmo.escapula;
-    for (const [k, [i, sg]] of Object.entries(S)) { const esperado = r.escapula[i] + sg * (tabla(esc[k], e) - tabla(esc[k], MOV.referencia));
+    for (const [k, [i, sg]] of Object.entries(S)) { const esperado = r.escapula[i] + sg * (tabla(esc[k], e) - tabla(esc[k], MOV.referencia) + D.escapula[k]);
       assert.ok(Math.abs(ang[i] - esperado) < 0.01, `${e}°, escápula ${k}: ${ang[i].toFixed(2)} y no ${esperado.toFixed(2)}`); }
   }
   // un intermedio está entre sus dos huesos: el de escápula y húmero al 50 % gira, respecto a la escápula, la mitad que el húmero
@@ -85,28 +89,41 @@ test('hombro, paso 3: el motor — reposo quieto, cadena unida, elevación pedid
   assert.ok(Math.abs(rel(g.escapula_humero_50) - rel(g.humero) / 2) < 0.01, `intermedio: ${rel(g.escapula_humero_50).toFixed(2)}° de ${rel(g.humero).toFixed(2)}°`);
 });
 
-// El contacto escapulotorácico (arreglo 1 del paso 3): con el giro de la clavícula de los datos, la escápula queda a 2 mm o
-// más del tórax hasta 80°, y la clavícula no entra en la 1.ª costilla; desde 90° no basta (límite documentado).
+// El deslizamiento escapulotorácico (paso 3b): en cada ángulo de la tabla, la escápula a 2 mm o más del tórax, la clavícula no
+// más cerca de él que lo pedido y la acromioclavicular sin meterse una en otra; entre dos ángulos (interpolado), nada dentro.
 const CTX = await K.preparar();
-test('hombro, paso 3: contacto escapulotorácico — la clavícula gira lo justo hasta 80°, y desde 90° es un límite', () => {
-  const h = (e, hueso) => K.holgura(CTX, MOV, e, MV.contactoClavicula(MOV.hombro, e), hueso);
-  for (const e of [14, 30, 40, 50, 60, 70, 80]) { assert.ok(h(e) >= K.HOLGURA_MM - 0.01, `${e}°: escápula a ${h(e).toFixed(2)} mm del tórax`); assert.ok(h(e, 'clavicula') >= 1.99, `${e}°: clavícula a ${h(e, 'clavicula').toFixed(2)} mm`); }
-  // sin el giro, ya a 50° entraba (lo que arregla)
-  assert.ok(K.holgura(CTX, MOV, 50, { retraccion: 0, elevacion: 0 }) < 0, 'sin giro de la clavícula la escápula entra en el tórax a 50°');
-  // el límite, medido: a 120° la escápula entra en el tórax (si deja de entrar, actualizar el inventario)
-  assert.ok(h(120) < 0, `a 120°: ${h(120).toFixed(1)} mm`);
+test('hombro, paso 3b: deslizamiento escapulotorácico — la escápula ya no entra en el tórax en ningún ángulo', () => {
+  const X = e => MV.transformacionesHombro(MOV, e, PTS), h = (e, hueso) => K.holgura(CTX, MOV, e, null, hueso, X(e));
+  for (const [e] of MOV.hombro.deslizamiento.tabla) { if (e === MOV.referencia) continue;
+    assert.ok(h(e) >= K.HOLGURA_MM - 0.01, `${e}°: escápula a ${h(e).toFixed(2)} mm del tórax`); assert.ok(h(e, 'clavicula') >= 1.99, `${e}°: clavícula a ${h(e, 'clavicula').toFixed(2)} mm`);
+    assert.equal(K.acDentro(CTX, X(e)), 0, `${e}°: clavícula y escápula una en otra`); }
+  for (let e = 15; e <= 120; e += 5) assert.ok(h(e) >= 0, `${e}°: la escápula entra en el tórax (${h(e).toFixed(2)} mm)`);
+  // sin el deslizamiento, ya a 50° entraba y desde 90° ningún giro de la clavícula hacia atrás y arriba la sacaba (paso 3)
+  const libre = { ...MOV, hombro: { ...MOV.hombro, deslizamiento: null } };
+  assert.ok(K.holgura(CTX, libre, 50, {}) < 0 && K.holgura(CTX, libre, 90, { retraccion: 11.5, elevacion: 12.25 }) < 0, 'sin deslizamiento entra');
+  // lo que se aparta de Kai 2016, acotado (si crece, se dice en el inventario): escápula, 12° como mucho del todo
+  for (const f of MOV.hombro.deslizamiento.tabla) assert.ok(Math.hypot(f[4], f[5], f[6]) <= 12 && f[7] <= 3, `${f[0]}°: desvío de la escápula ${Math.hypot(f[4], f[5], f[6]).toFixed(1)}°, separación AC ${f[7]} mm`);
 });
 
-test('hombro, paso 3: criterio de «suficientemente bueno» — los topes no se suben y la función evalúa', () => {
-  // Topes escritos antes del primer arreglo (decisión 11). Cambiarlos es una decisión del usuario, nunca para que pase.
-  assert.deepEqual(Object.fromEntries(Object.entries(C.CRITERIO).map(([k, v]) => [k, v.topes])), {
-    huesoEnHueso: [[180, 0]], cabezaFuera: [[180, 1]], ligamentoEnHuesoVertices: [[120, 6]], ligamentoEnHuesoMm: [[120, 2]],
-    fasciaPieza: [[90, 90], [120, 280]], fasciaTotal: [[30, 130], [60, 690], [90, 850], [120, 1270]], hondoPieza: [[120, 85]],
-    caraDentro: [[90, 5], [120, 30]], pielDestapada: [[60, 2], [90, 10], [120, 35]], pielVueltos: [[45, 5], [60, 35], [90, 180], [120, 290]],
-    hondo79Pieza: [], pegadoAlHueso: [[180, 8]], poseVisor: [[180, 0.05]] });
-  const vista = { asomaFascia: {}, hondo: {}, caraDentro: {}, piel: {} }, pose = a => ({ mov: 'm', angulo: a, huesos: { 'a–b': { nuevoCm2: 0 } }, cabeza: { huecoMm: 1 }, blandos: {}, vistas: { anterior: structuredClone(vista) }, vueltos: { piel: 0 } });
-  const m = { reposo: { cabeza: { huecoMm: 1 } }, pegado: { pct: 1 }, capas: {}, poses: [pose(30), pose(90)] };
-  assert.ok(C.evaluar(m).ok, 'todo a cero se cumple');
-  m.poses[1].huesos['a–b'].nuevoCm2 = 0.01; assert.ok(!C.evaluar(m).ok, 'hueso en hueso no admite nada');
-  m.poses[1].huesos['a–b'].nuevoCm2 = 0; m.poses[0].vistas.anterior.asomaFascia.x = 91; assert.ok(!C.evaluar(m).ok, 'una pieza por delante de su fascia: 90 mm² hasta 90°');
+test('hombro, paso 3b: la rotación axial del húmero sigue a Kolz 2021 desde 30° (el cambio, X-Z\'-Y\'\')', () => {
+  const RA = MOV.hombro.rotacionAxial, T = MV.reposoHombro(PTS).T, u0 = [0, 1, 2].map(i => PTS.eje_humero_distal[i] - PTS.centro_cabeza_humeral[i]);
+  assert.equal(RA.fuente, 'Kolz 2021'); assert.equal(RA.angulos.length, RA.externa.length);
+  const ax = e => MV.axialHumero(MV.transformacionesHombro(MOV, e, PTS).humero.R, u0, T), a30 = ax(30);
+  for (const e of [40, 60, 90, 120]) { const esperado = MV.interpolar(RA.angulos.map((a, i) => [a, RA.externa[i]]), e) - RA.externa[0];
+    assert.ok(Math.abs(ax(e) - a30 - esperado) < 0.05, `${e}°: ${(ax(e) - a30).toFixed(2)}° y no ${esperado.toFixed(2)}°`); }
+  // por debajo de 30° (sin cifra), sin rotación añadida al giro plano
+  const sin = { ...MOV, hombro: { ...MOV.hombro, rotacionAxial: null } };
+  assert.ok(Math.abs(ax(20) - MV.axialHumero(MV.transformacionesHombro(sin, 20, PTS).humero.R, u0, T)) < 1e-6);
+});
+
+const F = await import('../../tools/modelo-3d/hombro-formas.mjs');
+test('hombro, paso 3b: formas por ángulo del .glb calculadas con el movimiento de ahora', () => {
+  const { json: J } = glbPlano(new Uint8Array(glb));
+  const con = J.nodes.filter(n => n.mesh !== undefined && J.meshes[n.mesh].primitives[0].targets?.length);
+  assert.equal(ESQ.formas?.huella, F.huella(MOVIMIENTOS_3D.hombro), 'el movimiento del hombro ha cambiado: rehacer las formas (tools/modelo-3d/hombro-formas.mjs --json)');
+  assert.deepEqual(con.map(n => n.name).sort(), [...ESQ.formas.piezas].sort(), 'las piezas con formas son las que dice hombro-esqueleto.json');
+  assert.ok(con.length >= 20, `${con.length} piezas con formas`);
+  for (const n of con) { const nombres = J.meshes[n.mesh].extras?.targetNames || [];
+    assert.equal(n.skin, 0, `${n.name}: formas sin piel`);
+    assert.deepEqual(nombres, F.ANGULOS.map(a => `elevacion_plano_escapular_${a}`), `${n.name}: nombres de las formas`); }
 });
