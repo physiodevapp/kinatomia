@@ -22,7 +22,7 @@ if len(sys.argv) < 2: sys.exit('Uso: python3 tools/artefacto-visor.py <carpeta> 
 SALIDA = os.path.abspath(sys.argv[1])
 REGION = sys.argv[2] if len(sys.argv) > 2 else 'hombro'
 if REGION not in ('hombro', 'rodilla'): sys.exit('Región: hombro o rodilla')
-JSON = [f'modelos/{REGION}-puntos.json'] if REGION == 'hombro' else [
+JSON = [f'modelos/{REGION}-puntos.json', f'modelos/{REGION}-esqueleto.json'] if REGION == 'hombro' else [
     f'modelos/rodilla-{s}.json' for s in ('puntos', 'inserciones', 'pliegue', 'cruzados', 'colateral', 'meniscos')]
 EXTRA = ['index.html', 'entrena-3d.css', 'modelos/LICENCIA.txt'] + JSON
 IMPORT = re.compile(r"""(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]""")
@@ -35,8 +35,11 @@ LISTA = """<details class="revisar" open>
     <li><b>Cordones lateral y medial</b> (capa de nervios): el recorrido deja hueco con los troncos y no se unen a sus ramas.</li>
     <li><b>«Oreja» delante y arriba del cuello:</b> ¿se ve rara o sobra?</li>
     <li><b>Tórax:</b> ¿baja recto bajo las costillas?</li>
+    <li><b>Músculos bajo la fascia (capa 3):</b> que no asome ninguno, sobre todo deltoides y brazo; 245 triángulos girados donde el músculo rodea el borde de la fascia.</li>
+    <li><b>Movimiento (paso 3):</b> botón Movimiento → «Elevación en el plano de la escápula», de 14 a 120°. ¿La escápula gira y bascula como esperas (Kai 2016)? Con «Hueso» y capa 9 se ve el ritmo; desde 90° la escápula entra en las costillas (límite conocido).</li>
+    <li><b>Piel y axila al elevar:</b> capa 1 a 90–120°; lo que asoma en la axila es un límite medido.</li>
   </ol>
-  <p>Capas 1–9, cartílago humeral y glenoideo y las 4 zonas nuevas se pueden abrir desde el propio visor.</p>
+  <p>Capas 1–9, cartílago humeral y glenoideo y las 4 zonas nuevas se pueden abrir desde el propio visor. La lista con capturas y casillas está en el artifact «Revisión visor hombro».</p>
 </details>
 <style>
 .revisar { padding: 12px 16px; border-radius: 14px; background: var(--v3-surface, #fff); font-size: .9rem; }
@@ -87,7 +90,7 @@ for patron in (r'<!doctype html>\s*', r'</?html[^>]*>\s*', r'</?head>\s*', r'</?
     s = re.sub(patron, '', s)
 titulo = f'kinatomia {REGION}'
 s = re.sub(r'<title>[^<]*</title>', f'<title>{titulo}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
-           f'<meta name="claude:search" content="Visor 3D de anatomía {'de la rodilla derecha' if REGION == 'rodilla' else 'del hombro derecho'}: capas de tejidos de la piel al hueso, cartílagos, nervios y zonas. '
+           f'<meta name="claude:search" content="Visor 3D de anatomía {'de la rodilla derecha' if REGION == 'rodilla' else 'del hombro derecho'}: capas de tejidos de la piel al hueso, cartílagos, nervios y zonas, y la elevación del brazo. '
            f'Se gira, se acerca y se toca cada pieza. Copia de revisión de kinatomia (modelo derivado de Z-Anatomy), con una lista de comprobación arriba.">', s, count=1)
 open(html, 'w', encoding='utf-8').write(s)
 mapa = {}

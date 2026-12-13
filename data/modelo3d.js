@@ -493,6 +493,9 @@ export const MODELOS_3D = {
     capaEntrada: 3, // la piel (capa 1) y el tejido subcutáneo (capa 2) apagados al entrar, como en la rodilla
     capas: CAPAS_HOMBRO,
     puntos: 'modelos/hombro-puntos.json',
+    // Puntos del esqueleto (paso 3: el movimiento; tools/modelo-3d/hombro-esqueleto.mjs): el visor los añade a los de
+    // las zonas solo para el motor (no son zonas ni entran en el contrato de ids).
+    esqueleto: 'modelos/hombro-esqueleto.json',
     piezas: PIEZAS_HOMBRO,
     zonas: ZONAS_HOMBRO,
     vistas: VISTAS_HOMBRO,

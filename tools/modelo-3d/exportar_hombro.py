@@ -42,9 +42,10 @@
 #   7b. Arterias y venas huecas en sus cortes (vasos-huecos.mjs), como la rodilla.
 #   7c. Lo que Z-Anatomy no trae (paso 2b; decisión 3): la piel, el tejido subcutáneo, el cartílago de la cabeza humeral
 #      y de la glenoides y los cordones lateral y medial del plexo, y las cuatro zonas sin rótulo, que añade a
-#      hombro-puntos.json (tools/modelo-3d/hombro-dibujadas.mjs). Después, la compresión meshopt (comprimir.mjs).
-#
-# Lo que NO hace todavía: sin esqueleto ni pesos (no hay movimiento).
+#      hombro-puntos.json (tools/modelo-3d/hombro-dibujadas.mjs).
+#   7d. El esqueleto y los pesos (paso 3: el movimiento; tools/modelo-3d/hombro-esqueleto.mjs), que escribe también
+#      modelos/hombro-esqueleto.json. Después, la compresión meshopt (comprimir.mjs) y el sello del .glb en ese JSON.
+#      Tras reexportar: tools/modelo-3d/hombro-contacto.mjs --comprobar y medir-hombro.mjs (docs/hombro/inventario.md, «Paso 3»).
 #
 # TRAPECIO: en Z-Anatomy, «Descending part of trapezius muscle» es la porción de abajo (z 1,12–1,41, hasta T12) y
 # «Ascending part», la de arriba (z 1,42–1,58, del cuello a la clavícula): los nombres están cruzados. Aquí cada id
@@ -407,14 +408,18 @@ def exportar(BLEND, REPO):
     bpy.ops.export_scene.gltf(filepath=sin_comprimir, export_format='GLB', use_selection=True,
                               export_apply=True, export_materials='NONE', export_texcoords=False,
                               export_normals=True, export_yup=True, export_draco_mesh_compression_enable=False)
-    pesos_8bits(sin_comprimir)   # sin esqueleto: no hay pesos, solo deja el .glb con el mismo formato
+    pesos_8bits(sin_comprimir)   # sin esqueleto aquí (lo pone hombro-esqueleto.mjs, 7d): solo deja el .glb con el mismo formato
     huecos = os.path.join(tmp, 'hombro-vasos-huecos.glb')
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'vasos-huecos.mjs'), sin_comprimir, huecos], check=True)
     ruta_puntos = os.path.join(REPO, 'modelos', 'hombro-puntos.json')
     json.dump(puntos, open(ruta_puntos, 'w'), indent=1)
     dibujado = os.path.join(tmp, 'hombro-dibujado.glb')
     subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-dibujadas.mjs'), huecos, dibujado, '--puntos', ruta_puntos], check=True)
-    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'comprimir.mjs'), dibujado, salida], check=True)
+    con_esqueleto = os.path.join(tmp, 'hombro-esqueleto.glb')
+    ruta_esqueleto = os.path.join(REPO, 'modelos', 'hombro-esqueleto.json')
+    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-esqueleto.mjs'), dibujado, con_esqueleto, '--json', ruta_esqueleto], check=True)
+    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'comprimir.mjs'), con_esqueleto, salida], check=True)
+    subprocess.run(['node', os.path.join(REPO, 'tools', 'modelo-3d', 'hombro-esqueleto.mjs'), '--sellar', salida, ruta_esqueleto], check=True)
     tot = sum(len(o.data.polygons) for o in creados.values())
     print(f'Sin comprimir: {os.path.getsize(sin_comprimir) / 1e6:.2f} MB')
     print(f'OK {len(creados)} piezas de Z-Anatomy ({tot} triángulos) y las dibujadas, {os.path.getsize(salida) / 1e6:.2f} MB')

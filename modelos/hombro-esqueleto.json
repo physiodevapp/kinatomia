@@ -1,0 +1,62 @@
+{
+ "nota": "Puntos del esqueleto del hombro, medidos en el modelo (tools/modelo-3d/hombro-esqueleto.mjs); glb: SHA-256 del .glb publicado.",
+ "glb": "cee0c37ba2efd0002c12c1eb7873899d41a481538349ec2b2c22f6cdd2b67986",
+ "radioCabezaMm": 21.8,
+ "puntos": {
+  "centro_cabeza_humeral": [
+   0.00332,
+   -0.00096,
+   -0.0004
+  ],
+  "eje_humero_distal": [
+   -0.03333,
+   -0.16021,
+   -0.01141
+  ],
+  "articulacion_ec": [
+   0.15368,
+   0.0165,
+   0.06589
+  ],
+  "articulacion_ac": [
+   0.01948,
+   0.03249,
+   -0.01193
+  ],
+  "angulo_acromial": [
+   0.00165,
+   0.01723,
+   -0.04086
+  ],
+  "trigono_espinal": [
+   0.10896,
+   -0.02441,
+   -0.07457
+  ],
+  "angulo_inferior": [
+   0.07681,
+   -0.12871,
+   -0.07474
+  ],
+  "incisura_yugular": [
+   0.17749,
+   0.01795,
+   0.07096
+  ],
+  "xifoides": [
+   0.16249,
+   -0.14136,
+   0.12773
+  ],
+  "c7": [
+   0.17033,
+   0.06038,
+   -0.05081
+  ],
+  "t8": [
+   0.17033,
+   -0.14766,
+   -0.07385
+  ]
+ }
+}

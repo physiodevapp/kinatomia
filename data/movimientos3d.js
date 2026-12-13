@@ -221,4 +221,42 @@ export const MOVIMIENTOS_3D = {
       nota: 'A 30° la tibia gira menos que a 90° (Moewis 2016); en extensión casi no gira, por el bloqueo de la rodilla, y por eso no se mide a 0°. La rotación externa alarga las fibras anteriores del LCM superficial y del profundo; la interna, sus fibras posteriores (Willinger 2020, cadáver con 5 Nm). La esquina posterolateral (tendón del poplíteo, ligamento popliteoperoneo y LLE, en magenta) frena la rotación externa: en cadáver con 5 N·m, 11,01° intacta y 22,63° con las tres seccionadas en bloque, con el LCP intacto (Nau 2005, sin repartir por estructura). Con el LCP intacto da cifras parecidas a 30° y a 90°; qué añade a 90° romper también el LCP está pendiente de leer las fuentes originales. Las cifras de Moewis 2016 son in vivo con 2,5 Nm y las de Nau, en cadáver con 5 N·m: no se comparan entre sí. Mismo eje aproximado que a 90°.',
     },
   ],
+  // ── Hombro (paso 3, tanda i; docs/hombro/inventario.md, «Paso 3») ── Motor: girosHombro() de lib/movimiento3d.js.
+  // Solo la elevación en el plano de la escápula: es el único plano con una tabla in vivo leída por ángulo (Kai 2016,
+  // tabla 1). La flexión y la abducción coronal quedan pendientes: sus cifras por ángulo (Ludewig 2009, Lawrence 2014)
+  // están solo en figuras (inventario, «Pendiente del paso 3»).
+  hombro: [
+    {
+      id: 'elevacion_plano_escapular', alias: ['scaption', 'scapular plane elevation'], plano: 'frontal', nombre: 'Elevación en el plano de la escápula', articulacion: 'hombro',
+      mueve: ['humero', 'escapula', 'clavicula'],
+      // El valor es la elevación humerotorácica (ISB). 14° es el reposo del modelo (brazo al lado; medido en
+      // modelos/hombro-esqueleto.json); 120°, lo último que mide la fuente.
+      rango: [14, 120], referencia: 14,
+      hombro: {
+        planoElevacion: 30,   // Kai 2016: «scapular plane (30° anterior to the coronal plane)»
+        ritmo: {
+          fuente: 'Kai 2016',
+          // Kai 2016, tabla 1, elevación activa sin carga: escápula respecto al tórax (ISB, secuencia YXZ), media de 27
+          // hombros, a cada 10° de elevación humerotorácica de 20 a 120°. Se usa el cambio, no la postura.
+          angulos: [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120],
+          escapula: {
+            rotacionInterna: [21.9, 22.1, 22.0, 21.8, 21.4, 20.8, 20.0, 19.0, 17.5, 15.6, 13.8],
+            rotacionSuperior: [3.7, 7.4, 11.1, 14.8, 18.4, 21.7, 24.7, 27.6, 30.3, 32.8, 35.3],
+            basculacionPosterior: [-3.7, -2.4, -0.8, 1.0, 3.2, 5.6, 8.4, 11.7, 15.4, 19.2, 22.6],
+          },
+        },
+        // [elevación, retracción, elevación de la clavícula]: lo que gira la clavícula (grados desde el reposo) para que la
+        // escápula no entre en el tórax sin meter la clavícula en la 1.ª costilla: del modelo, no de una fuente
+        // (tools/modelo-3d/hombro-contacto.mjs --comprobar). Desde 90° no hay giro de hasta 40° que la saque: se queda el
+        // de 80° (límite; docs/hombro/inventario.md, «Paso 3»).
+        contacto: {
+          tabla: [[14, 0, 0], [20, 0, 0], [30, 0, 0], [40, 1.25, 0.75], [50, 3.25, 2.25], [60, 5, 4.75], [70, 7.25, 7.25], [80, 11.5, 12.25], [90, 11.5, 12.25], [100, 11.5, 12.25], [110, 11.5, 12.25], [120, 11.5, 12.25]],
+          nota: 'Giro de la clavícula (retracción y elevación) calculado con los huesos del modelo: el menor con el que ningún punto de la escápula queda a menos de 2 mm del tórax ni la clavícula se acerca a la 1.ª costilla a menos de 2 mm (sin cifra de fuente; desde 90°, el de 80°).',
+        },
+      },
+      fuente: 'Kai 2016',
+      fuenteTexto: 'Kai 2016 (escápula respecto al tórax, in vivo, sensores electromagnéticos, 27 hombros sanos) · para comparar: Kolz 2021 (fluoroscopia biplana)',
+      nota: 'La escápula gira lo que mide Kai 2016 (tabla 1, elevación activa sin carga) desde la postura de reposo del modelo, alrededor de la acromioclavicular; el húmero gira alrededor del centro de su cabeza hasta la elevación humerotorácica pedida. Sin cifra propia (no se inventa): de 14 a 20° la escápula no se mueve (la tabla empieza en 20°); ninguna fuente leída da el giro de la clavícula por ángulo en una tabla, así que solo gira (retracción y elevación) lo justo para que la escápula no entre en el tórax, calculado con los huesos del modelo (unos 12° de cada una a 80°; desde 90° no basta y la escápula entra en las costillas: límite); el húmero no añade rotación axial y su cabeza no se traslada sobre la glenoides (fase iv). Para comparar, Kolz 2021 (fluoroscopia biplana, 9 hombros de menos de 35 años) mide de principio a fin del movimiento una rotación lateral de la escápula de −14 a 32° y una basculación de −8 a −3°.',
+    },
+  ],
 };

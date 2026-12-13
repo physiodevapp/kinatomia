@@ -49,7 +49,7 @@ import { montarVisor, soporta3d } from './entrena-3d.js';
 import { MOVIMIENTOS_3D } from './data/movimientos3d.js';
 import { MODELOS_3D } from './data/modelo3d.js';
 
-// Región: ?region=hombro abre el hombro (solo explorar: aún no tiene movimiento); sin ella, la rodilla, como siempre.
+// Región: ?region=hombro abre el hombro (con la elevación en el plano de la escápula, paso 3); sin ella, la rodilla, como siempre.
 const pedida = new URLSearchParams(location.search).get('region');
 const region = pedida && Object.hasOwn(MODELOS_3D, pedida) ? pedida : 'rodilla';
 if (region !== 'rodilla') {
