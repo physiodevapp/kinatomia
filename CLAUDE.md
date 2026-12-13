@@ -15,7 +15,9 @@ rotación axial del húmero de Kolz 2021 y formas por ángulo; desde el 3c, con 
 con los datos crudos in vivo de Henninger 2025; desde el 3d, los tres movimientos con Henninger 2025 en el plano de elevación
 medido en los sujetos (34, 75 y 21°, en su nombre) y las formas por ángulo aparte, en `hombro-formas.glb`, que el visor pide al
 entrar en un movimiento; desde el 3e, el plano escapular también hasta 130° y el cierre de las elevaciones, con su tabla del criterio y
-sus límites aceptados; `docs/hombro/inventario.md`).
+sus límites aceptados; desde el 4, las rotaciones con el brazo al lado (−40 a 30°) y a 82° de elevación en un plano de 13° (20 a 70°),
+con Henninger 2025, y la cápsula y los ligamentos glenohumerales como bandas entre sus inserciones, sin colores por falta de fuente por
+ángulo; `docs/hombro/inventario.md`).
 
 Viene de «Entrena 3D» de physiq-assessment (trasladado de **physiq-assessment@4209bcc**, 2026-12-12; paso (a) de la
 migración). Entrena lo usará desde aquí (paso (b)) y el registro de referencias de lo 3D se irá de PhysiQ (paso (c)).
@@ -38,11 +40,11 @@ Mientras tanto, el código del visor se mantiene **igual que en Entrena** salvo 
 | `modelos/` | `rodilla.glb` y sus JSON (puntos, inserciones, pliegue, cruzados, colateral, meniscos), `hombro.glb`, `hombro-formas.glb` (las formas por ángulo, aparte desde el paso 3d, con el SHA del `.glb` con el que casan), `hombro-puntos.json` y `hombro-esqueleto.json` (puntos del esqueleto y huella de las formas, con el SHA del `.glb`), y `LICENCIA.txt` (CC BY-SA 4.0). |
 | `lib/vendor/three/` | three.js 0.186.1 y el decodificador meshopt, sin cambios salvo la importación de `three` (ver su `LEEME.md`). |
 | `tools/modelo-3d/` | Exportador (Blender: `exportar.py`, la rodilla y el despacho por región; `exportar_hombro.py`, que llama a `hombro-dibujadas.mjs` para la piel, el subcutáneo, el cartílago, los cordones y las zonas sin rótulo, y a `hombro-esqueleto.mjs` para el esqueleto y los pesos; lo común en `exportar_comun.py`) y herramientas que regeneran el modelo y sus JSON; las que miden abren `index.html` en Playwright. Del hombro: `medir-hombro.mjs` (la medición), `criterio-hombro.mjs` (el «suficientemente bueno»), `hombro-contacto.mjs` (el deslizamiento escapulotorácico), `hombro-formas.mjs` (formas por ángulo), `kolz2021-axial.py` (la rotación axial de los datos de Kolz 2021), `henninger-ritmo.py` (el ritmo de la escápula y la rotación
-axial de los tres movimientos y su plano medido, de los datos de Henninger 2025), `separar-formas.mjs` (pasa las formas por ángulo del `.glb` comprimido a `hombro-formas.glb`, sin pérdida; paso 3d), `hombro-fascia-pesos.mjs` (la prueba descartada del paso 3e: la fascia braquial con los pesos de los músculos de debajo; no está en la cadena), `medir-carga.mjs` (la carga en un móvil emulado) y `capturas-hombro.mjs` (capturas del visor real). |
+axial de los tres movimientos y su plano medido, de los datos de Henninger 2025), `henninger-rotaciones.py` (las rotaciones de los mismos datos; paso 4), `hombro-bandas.mjs` (la cápsula y los ligamentos glenohumerales como bandas entre sus inserciones; paso 4), `separar-formas.mjs` (pasa las formas por ángulo del `.glb` comprimido a `hombro-formas.glb`, sin pérdida; paso 3d), `hombro-fascia-pesos.mjs` (la prueba descartada del paso 3e: la fascia braquial con los pesos de los músculos de debajo; no está en la cadena), `medir-carga.mjs` (la carga en un móvil emulado) y `capturas-hombro.mjs` (capturas del visor real). |
 | `tests/` | Pruebas (abajo), `dom-shim.mjs` (DOM mínimo para Node), `servidor.mjs` (servidor estático), `comparar-entrena.mjs`, `fixtures/ids-modelo3d.json`. |
 | `docs/modelo-y-visor.md` | Historia y decisiones del modelo, el motor y el visor (antes `docs/entrena-3d.md`). |
 | `docs/medicion-flexion.md` | Medición de la flexión y criterio de cierre de la rodilla (antes `docs/entrena-3d-medicion-flexion.md`). |
-| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b), los músculos bajo la fascia (paso 2c), el movimiento (paso 3: criterio, herramienta, esqueleto, pesos y la primera elevación) y sus arreglos (paso 3b: deslizamiento, Kolz 2021, formas); la flexión y la abducción coronal (paso 3c: Henninger 2025); las formas aparte y los tres movimientos con Henninger 2025 en el plano medido (paso 3d); el plano escapular hasta 130°, la prueba de la fascia braquial con pesos (descartada) y el cierre de las elevaciones (paso 3e). |
+| `docs/hombro/inventario.md` | Hombro: inventario de piezas (paso 1), las 11 decisiones aceptadas, la exportación (paso 2), lo dibujado (paso 2b), los músculos bajo la fascia (paso 2c), el movimiento (paso 3: criterio, herramienta, esqueleto, pesos y la primera elevación) y sus arreglos (paso 3b: deslizamiento, Kolz 2021, formas); la flexión y la abducción coronal (paso 3c: Henninger 2025); las formas aparte y los tres movimientos con Henninger 2025 en el plano medido (paso 3d); el plano escapular hasta 130°, la prueba de la fascia braquial con pesos (descartada) y el cierre de las elevaciones (paso 3e); las rotaciones, las bandas de la cápsula y el rodete con formas (paso 4). |
 
 Todo lo que el visor carga (el `.glb`, los JSON, `LICENCIA.txt`, su CSS) se resuelve respecto a su propio módulo
 (`RAIZ = new URL('./', import.meta.url)`), así que funciona igual copiado en otra carpeta (`vendor/kinatomia/`).
@@ -85,11 +87,11 @@ venv/bin/python tools/modelo-3d/exportar.py <Startup.blend> . hombro   # el homb
 `Startup.blend` está en `Z-Anatomy.zip` de `Z-Anatomy/Models-of-human-anatomy` (commit bed2eb0). El hombro no tiene
 JSON derivados todavía (no se mueve). Para rehacer solo lo dibujado del hombro sin Blender (paso 2b; quita lo que ya hubiera):
 `descomprimir.mjs modelos/hombro.glb <tmp>` → `node tools/modelo-3d/hombro-dibujadas.mjs <tmp> <tmp2> --puntos
-modelos/hombro-puntos.json` → `hombro-esqueleto.mjs <tmp2> <tmp3> --json modelos/hombro-esqueleto.json` →
-`hombro-formas.mjs <tmp3> <tmp4> --json modelos/hombro-esqueleto.json` → `comprimir.mjs <tmp4> <tmp5>` → `separar-formas.mjs <tmp5> modelos/hombro.glb modelos/hombro-formas.glb` → `hombro-esqueleto.mjs --sellar modelos/hombro.glb modelos/hombro-esqueleto.json`
+modelos/hombro-puntos.json` → `hombro-esqueleto.mjs <tmp2> <tmp3> --json modelos/hombro-esqueleto.json` → `hombro-bandas.mjs <tmp3> <tmp3b>` →
+`hombro-formas.mjs <tmp3b> <tmp4> --json modelos/hombro-esqueleto.json` → `comprimir.mjs <tmp4> <tmp5>` → `separar-formas.mjs <tmp5> modelos/hombro.glb modelos/hombro-formas.glb` → `hombro-esqueleto.mjs --sellar modelos/hombro.glb modelos/hombro-esqueleto.json`
 (dibujadas.mjs necesita el `.glb` sin esqueleto: el del paso 2c). Tras cambiar el `.glb` del hombro o su movimiento:
-`node tools/modelo-3d/hombro-contacto.mjs --comprobar` (los tres movimientos) y `node tools/modelo-3d/medir-hombro.mjs --salida <carpeta fuera
-del repo> --visor` (el criterio, `docs/hombro/inventario.md`, «Paso 3» a «Paso 3e» y «Cierre de las elevaciones»; `--glb <ruta>` mide otro `.glb` antes de publicarlo). Si cambia el movimiento del hombro,
+`node tools/modelo-3d/hombro-contacto.mjs --comprobar` (los cinco movimientos) y `node tools/modelo-3d/medir-hombro.mjs --salida <carpeta fuera
+del repo> --visor` (el criterio, `docs/hombro/inventario.md`, «Paso 3» a «Paso 4» y «Cierre de las elevaciones»; `--glb <ruta>` mide otro `.glb` antes de publicarlo). Si cambia el movimiento del hombro,
 rehaz también sus formas por ángulo (una prueba compara su huella): `descomprimir.mjs modelos/hombro.glb <tmp>` (desde el paso
 3d `hombro.glb` ya no lleva formas) → `node tools/modelo-3d/hombro-formas.mjs <tmp> <tmp2> --json modelos/hombro-esqueleto.json`
 → `comprimir.mjs <tmp2> <tmp3>` → `separar-formas.mjs <tmp3> modelos/hombro.glb modelos/hombro-formas.glb` →
@@ -135,7 +137,8 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
   esqueleto y piel virtual (rígidas, pesos que suman 1 y en su cadena), los tres movimientos frente a Henninger 2025 (cadena
   unida, elevación pedida, escápula como en la tabla más el desvío del deslizamiento, el plano medido en el nombre y el húmero
   en ese plano), el deslizamiento escapulotorácico, la rotación axial en Y-X'-Y'', las formas por ángulo (en su archivo, con
-  el SHA del `.glb`) hechas con el movimiento de ahora y los topes del criterio (no se suben).
+  el SHA del `.glb`) hechas con el movimiento de ahora y los topes del criterio (no se suben); las dos rotaciones del paso 4 frente a
+  su tabla y las formas con ángulos negativos y en piezas rígidas.
 - `tests/unit/referencias.mjs`: toda cita «Autor Año» de los datos tiene entrada en el registro y toda entrada se cita.
 - El runner es síncrono: el cuerpo de un `test()` nunca es `async` (pasaría sin comprobar nada).
 - La CI (`.github/workflows/tests.yml`) corre unitarias y smoke en cada PR.
@@ -146,7 +149,7 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
 
 Código MIT (`LICENSE`); `modelos/` CC BY-SA 4.0 (obra derivada de Z-Anatomy y BodyParts3D, `modelos/LICENCIA.txt`);
 three.js y meshopt MIT; las cifras de la rótula de Rajagopal 2016 (OpenSim), MIT con su aviso en
-`modelos/LICENCIA.txt`. Nada de piezas con licencia no comercial de Z-Anatomy (lo comprueba una prueba). El ritmo de la escápula, la rotación axial del húmero y el plano de los tres movimientos del hombro salen de los datos de Henninger 2025 (Zenodo, CC BY 4.0), con su atribución en `modelos/LICENCIA.txt` (y la de Kolz 2021, que se usó hasta el paso 3c).
+`modelos/LICENCIA.txt`. Nada de piezas con licencia no comercial de Z-Anatomy (lo comprueba una prueba). El ritmo de la escápula, la rotación axial del húmero y el plano de los tres movimientos del hombro salen de los datos de Henninger 2025 (Zenodo, CC BY 4.0), con su atribución en `modelos/LICENCIA.txt` (y la de Kolz 2021, que se usó hasta el paso 3c); también las dos rotaciones (paso 4).
 
 ## Convenciones
 

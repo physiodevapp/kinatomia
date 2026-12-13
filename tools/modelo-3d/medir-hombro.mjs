@@ -35,7 +35,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MODELOS_3D } from '../../data/modelo3d.js';
 import { MOVIMIENTOS_3D } from '../../data/movimientos3d.js';
-import { girosHombro, aplicarGiros, segmentosHombro, INTERMEDIOS_HOMBRO } from '../../lib/movimiento3d.js';
+import { girosHombro, aplicarGiros, segmentosHombro, INTERMEDIOS_HOMBRO, transformacionesHombro, elevacionDe, reposoHombro } from '../../lib/movimiento3d.js';
 import { pesosFormasHombro } from '../../lib/modelo3d.js';
 import { descomprimir } from './descomprimir.mjs';
 import { juntarFormas } from './separar-formas.mjs';
@@ -187,8 +187,10 @@ export async function medir({ poses, paso = 1.5, sinContacto = false, sinFormas 
     { const Ti = inversa(T.escapula), Q = P.cartilago_humero; let m = Infinity; for (let i = 0; i < Q.length / 3; i += 2) m = Math.min(m, GEO.dist(Rcab, aplicar(Ti, pt(Q, i)), 0.02)); r.cabeza.huecoMm = +(m * 1000).toFixed(2); }
     // 1c. blandos en hueso
     for (const [id, g] of Object.entries(M)) { if (huesoDe[id] || /^disco_[ct]\d/.test(id) || /^cartilago_costal/.test(id)) continue; const Q = P[id]; let n = 0, mm = 0, cual = null; const dentro = new Uint8Array(Q.length / 3);
-      for (let i = 0; i < Q.length / 3; i++) { let best = { mm: 0 }; for (const s of Object.keys(GRUPOS_HUESO)) { const x = dentroDeGrupo(T, s, pt(Q, i)); if (x.mm > best.mm) best = x; } if (best.mm > 0) { dentro[i] = 1; n++; if (best.mm > mm) { mm = best.mm; cual = best.cual; } } }
-      r.blandos[id] = { dentro: n, mm, hueso: cual, ligamento: ['capsula', 'ligamento', 'menisco'].includes(info[id].tipo), _mask: dentro }; }
+      const prof = new Uint8Array(Q.length / 3);
+      for (let i = 0; i < Q.length / 3; i++) { let best = { mm: 0 }; for (const s of Object.keys(GRUPOS_HUESO)) { const x = dentroDeGrupo(T, s, pt(Q, i)); if (x.mm > best.mm) best = x; } if (best.mm > 0) { dentro[i] = 1; prof[i] = best.mm; n++; if (best.mm > mm) { mm = best.mm; cual = best.cual; } } }
+      r.blandos[id] = { dentro: n, mm, hueso: cual, ligamento: ['capsula', 'ligamento', 'menisco'].includes(info[id].tipo), _mask: dentro, _prof: prof }; }
+    if (mov.hombro.rotacion) { const u0 = sub(pts.eje_humero_distal, pts.centro_cabeza_humeral), X = transformacionesHombro(mov, valor, pts, opciones); r.elevacion = +elevacionDe(X.humero.R.map(f => dot(f, u0)), reposoHombro(pts).T).toFixed(2); }
     r.vueltos = vueltos(M, P, T); r.vueltos.piel ??= 0;
     r.vistas = vistas(M, P, paso, info);
     return r;
@@ -198,12 +200,15 @@ export async function medir({ poses, paso = 1.5, sinContacto = false, sinFormas 
   const res = [];
   for (const { mov, valor, opciones } of poses) { const r = unaPose(movs[mov], valor, opciones);
     for (const [par, x] of Object.entries(r.huesos)) x.nuevoCm2 = +Math.max(0, x.cm2 - reposo.huesos[par].cm2).toFixed(3);
-    for (const [id, x] of Object.entries(r.blandos)) { let nuevos = 0; for (let i = 0; i < x._mask.length; i++) if (x._mask[i] && !reposo.blandos[id]._mask[i]) nuevos++; x.nuevos = nuevos; if (!nuevos) x.mm = 0; delete x._mask; if (!x.dentro && !nuevos) delete r.blandos[id]; }
+    for (const [id, x] of Object.entries(r.blandos)) { let nuevos = 0; for (let i = 0; i < x._mask.length; i++) if (x._mask[i] && !reposo.blandos[id]._mask[i]) nuevos++; x.nuevos = nuevos; if (!nuevos) x.mm = 0;
+      // paso 4, solo informa (la regla sigue igual): la profundidad de los vértices nuevos (`mm` es la de todos los que están dentro,
+      // también los que ya lo estaban en reposo)
+      let mmN = 0; for (let i = 0; i < x._mask.length; i++) if (x._mask[i] && !reposo.blandos[id]._mask[i]) mmN = Math.max(mmN, x._prof[i]); x.mmNuevos = mmN; delete x._mask; delete x._prof; if (!x.dentro && !nuevos) delete r.blandos[id]; }
     const p2 = paso * paso;
     for (const [vista, v] of Object.entries(r.vistas)) for (const [campo, o] of Object.entries(v)) for (const id of Object.keys(o)) { const nuevo = (o[id] - (reposo.vistas[vista][campo][id] || 0)) * p2; if (nuevo > 0) o[id] = +nuevo.toFixed(1); else delete o[id]; }
     for (const id of Object.keys(r.vueltos)) r.vueltos[id] = Math.max(0, r.vueltos[id] - (reposo.vueltos[id] || 0));
     res.push(r); }
-  for (const x of Object.values(reposo.blandos)) delete x._mask;
+  for (const x of Object.values(reposo.blandos)) { delete x._mask; delete x._prof; }
   // 4. pegado al hueso (de los pesos; no depende de la pose)
   const pegado = pegadoAlHueso(M);
   return { fecha: new Date().toISOString().slice(0, 10), paso, capas: Object.fromEntries(H.piezas.map(p => [p.id, p.capa])), vistas: Object.keys(VISTAS), reposo: { huesos: reposo.huesos, cabeza: reposo.cabeza, blandosDentro: Object.fromEntries(Object.entries(reposo.blandos).filter(([, x]) => x.dentro).map(([k, x]) => [k, x.dentro])) }, poses: res, pegado };
@@ -228,11 +233,11 @@ async function comprobarVisor(movId, valor, M) {
     await page.evaluate(async () => { const T = (await import(new URL('entrena-3d.js', location.href).href)).THREE; window.__T = T; T.Object3D.prototype.onBeforeRender = function () { if (this.isScene) window.__escena = this; }; });
     await page.evaluate(([m, v]) => document.querySelector('.visor-3d').movimiento(m, v), [movId, valor]);
     await page.waitForTimeout(500);
-    const ids = ['piel', 'deltoides_acromial', 'supraespinoso', 'capsula_glenohumeral', 'humero', 'escapula', 'clavicula', 'pectoral_mayor_esternocostal'];
+    const ids = ['piel', 'deltoides_acromial', 'supraespinoso', 'capsula_glenohumeral', 'humero', 'escapula', 'clavicula', 'pectoral_mayor_esternocostal', 'rodete_glenoideo', 'glenohumeral_inferior'];
     const visor = await page.evaluate(ids => { const T = window.__T, out = {}, v = new T.Vector3(); window.__escena.updateMatrixWorld(true);
       window.__escena.traverse(o => { if (!o.isMesh || !ids.includes(o.name) || out[o.name]) return; const n = o.geometry.attributes.position.count, r = [];
         if (o.isSkinnedMesh) o.skeleton.update();
-        for (let i = 0; i < n; i += 37) { if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld); r.push([i, v.x, v.y, v.z]); } out[o.name] = r; }); return out; }, ids);
+        for (let i = 0; i < n; i += 37) { if (o.isSkinnedMesh || o.morphTargetInfluences?.length) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld); r.push([i, v.x, v.y, v.z]); } out[o.name] = r; }); return out; }, ids);
     const mov = MOVIMIENTOS_3D.hombro.find(m => m.id === movId), { P } = posar(M, girosHombro(mov, valor, puntosHombro()), { mov: movId, angulo: valor, referencia: mov.referencia });
     let max = 0, n = 0, donde = '';
     for (const [id, filas] of Object.entries(visor)) for (const [i, x, y, z] of filas) { const q = pt(P[id], i), d = Math.hypot(q[0] - x, q[1] - y, q[2] - z) * 1000; n++; if (d > max) { max = d; donde = id; } }

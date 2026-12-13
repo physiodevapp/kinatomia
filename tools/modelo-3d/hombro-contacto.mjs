@@ -133,7 +133,7 @@ export async function calcular(movId = 'elevacion_plano_escapular', log = consol
   const angulos = [mov.rango[0], ...mov.hombro.ritmo.angulos.filter(a => a > mov.rango[0] && a <= mov.rango[1])], tabla = [];
   let prev = {};
   for (const e of angulos) {
-    const sol = e === mov.referencia ? { x: Object.fromEntries([...VARS, 'separacionAC'].map(k => [k, 0])), viol: 0, dentro: 0, hs: holgura(ctx, libre, e, {}), hc: c0 } : resolver(ctx, libre, e, limiteC, prev);
+    const sol = e === mov.referencia && mov.hombro.rotacion?.brazo !== 'separado' ? { x: Object.fromEntries([...VARS, 'separacionAC'].map(k => [k, 0])), viol: 0, dentro: 0, hs: holgura(ctx, libre, e, {}), hc: c0 } : resolver(ctx, libre, e, limiteC, prev);
     prev = sol.x; tabla.push(fila(e, sol.x));
     log(`${e}°: sin nada ${holgura(ctx, libre, e, {}).toFixed(1)} mm → ${COLUMNAS_DESLIZAMIENTO.map(k => `${k} ${(+sol.x[k] || 0).toFixed(2)}`).join(', ')} · escápula a ${sol.hs?.toFixed(2)} mm, clavícula a ${sol.hc?.toFixed(2)} mm${sol.viol > 1e-9 ? ` · NO CUMPLE (falta ${sol.viol.toFixed(2)} mm)` : ''}${sol.dentro ? ` · acromioclavicular: ${sol.dentro} triángulos uno en otro` : ''}${sol.ecN ? ` · esternoclavicular: ${sol.ecN.toFixed(1)} mm² uno en otro` : ''}`);
   }
