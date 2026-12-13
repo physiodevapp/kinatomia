@@ -2601,6 +2601,17 @@ lista de `MOVIMIENTOS_3D.hombro` y el visor los mezcla con sus formas como la el
 90° de flexión; sin `secuencia`, X-Z'-Y'' como antes. Fuente (los datos crudos de Henninger 2025 en Zenodo), deslizamiento,
 formas, criterio y peso: `docs/hombro/inventario.md`, «Paso 3c».
 
+### Hombro, paso 3d: las formas del hombro, aparte y al entrar en un movimiento (kinatomia, 2026-12-13; pendiente de revisión del usuario)
+
+Decisión del usuario: bajar el peso inicial del hombro. Las formas por ángulo ya no van en `hombro.glb` sino en
+`modelos/hombro-formas.glb` (`M.formas` en `data/modelo3d.js`; lo escribe `tools/modelo-3d/separar-formas.mjs` sobre el `.glb`
+ya comprimido, sin pérdida). El visor lo pide la primera vez que se entra en un movimiento del hombro (`cargarFormasHombro`), lo
+lee con el mismo GLTFLoader y pone las formas en la geometría como lo haría el cargador (relativas), también en la copia de
+dentro; no espera a tenerlas (el movimiento se usa mientras llegan) y al llegar las aplica al ángulo de ese momento. three.js
+rehace el programa del material al cambiar el número de formas. `caja.movimiento` las espera; `caja.formasHombro()` dice qué
+piezas las tienen. Sin `M.formas` (la rodilla), nada cambia. Los movimientos (los tres con Henninger 2025 en el plano medido), el
+tríceps, el criterio y los tiempos de carga: `docs/hombro/inventario.md`, «Paso 3d».
+
 ### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)
 
 Los músculos que cruzan la rodilla no tienen hoy estiramiento en el visor. Calcularlo con el modelo de OpenSim de

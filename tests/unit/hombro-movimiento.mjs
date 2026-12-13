@@ -70,7 +70,7 @@ test('hombro, pasos 3c y 3d: los tres movimientos con Henninger 2025, en el plan
   for (const [id, plano, desde, hasta] of [['elevacion_plano_escapular', 34, 30, 120], ['elevacion_flexion', 75, 40, 130], ['elevacion_abduccion', 21, 30, 130]]) {
     const m = MOVIMIENTOS_3D.hombro.find(x => x.id === id), H = m.hombro;
     assert.deepEqual(MV.problemasMovimiento(m, { puntos: PTS, registro: REFERENCIAS }), [], id);
-    assert.equal(H.planoElevacion, plano, `${id}: el plano medido`); assert.ok(m.nombre.includes(`plano de ${plano}°`), `${id}: el plano en el nombre («${m.nombre}»)`);
+    assert.equal(H.planoElevacion, plano, `${id}: el plano medido`); assert.ok(m.nombre.includes(`${plano}°)`) && m.nombre.length <= 32, `${id}: el plano en el nombre, que cabe en el móvil («${m.nombre}»)`);
     assert.equal(H.planoDesde, desde, `${id}: el plano, desde el primer ángulo de la tabla`);
     assert.deepEqual(m.rango, [14, hasta]); assert.equal(m.fuente, 'Henninger 2025');
     assert.equal(H.ritmo.fuente, 'Henninger 2025'); assert.equal(H.rotacionAxial.fuente, 'Henninger 2025'); assert.equal(H.rotacionAxial.secuencia, 'YXY');

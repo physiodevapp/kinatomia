@@ -229,7 +229,7 @@ export const MOVIMIENTOS_3D = {
   // rotación axial) quedan para comparar, en la nota. Las cifras por ángulo de Ludewig 2009 y Lawrence 2014 están solo en figuras.
   hombro: [
     {
-      id: 'elevacion_plano_escapular', alias: ['scaption', 'scapular plane elevation', 'elevación en el plano de la escápula'], plano: 'frontal', nombre: 'Elevación en el plano de la escápula (plano de 34°)', articulacion: 'hombro',
+      id: 'elevacion_plano_escapular', alias: ['scaption', 'scapular plane elevation', 'elevación en el plano de la escápula'], plano: 'frontal', nombre: 'Elevación (plano escapular, 34°)', articulacion: 'hombro',
       mueve: ['humero', 'escapula', 'clavicula'],
       // El valor es la elevación humerotorácica (ISB). 14° es el reposo del modelo (brazo al lado; medido en
       // modelos/hombro-esqueleto.json); 120°, lo último que mide la fuente.
