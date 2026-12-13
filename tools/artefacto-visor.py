@@ -39,6 +39,7 @@ LISTA = """<details class="revisar" open>
     <li><b>Movimiento (pasos 3 y 3b):</b> botón Movimiento → «Elevación en el plano de la escápula», de 14 a 120°. ¿La escápula gira y bascula como esperas (Kai 2016)? Con «Hueso» y capa 9: ya no entra en las costillas (deslizamiento escapulotorácico: la clavícula gira y la escápula se aparta de Kai 2016 hasta 12° desde 90°).</li>
     <li><b>Cápsula y fascia al elevar (paso 3b):</b> capa 8 (cápsula junto a la glenoides) y capa 3 (menos músculo asomando por la fascia), con las formas por ángulo. El troquíter roza el acromion desde ~75° (límite).</li>
     <li><b>Piel y axila al elevar:</b> capa 1 a 90–120°; lo que asoma en la axila sigue siendo un límite medido.</li>
+    <li><b>Flexión y abducción coronal (paso 3c):</b> Movimiento → «Flexión» o «Abducción en el plano coronal», de 14 a 130° (datos in vivo de Henninger 2025, 20 hombros). Con «Hueso» y capa 9: ritmo de la escápula y la escápula sobre las costillas; capa 3: en la flexión, el tríceps asoma por la fascia braquial desde ~115° (pendiente).</li>
   </ol>
   <p>Capas 1–9, cartílago humeral y glenoideo y las 4 zonas nuevas se pueden abrir desde el propio visor. La lista con capturas y casillas está en el artifact «Revisión visor hombro».</p>
 </details>
