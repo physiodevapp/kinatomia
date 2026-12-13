@@ -13,6 +13,8 @@
 //        [--criterio]   sale con 2 si no se cumple el criterio (tools/modelo-3d/criterio-hombro.mjs)
 //        [--sin-contacto]  sin el deslizamiento escapulotorácico de `hombro.deslizamiento` (el «antes» del paso 3b)
 //        [--sin-formas]    sin las formas por ángulo del .glb (hombro-formas.mjs)
+//        [--glb <ruta>]    mide otro .glb (comprimido o no; con las formas dentro o con su hombro-formas.glb al lado) en lugar del
+//                          publicado (paso 3e: para comparar una prueba antes de publicarla; con --visor, el visor sigue con el publicado)
 //
 // La pose sale del mismo motor que usa el visor (girosHombro de lib/movimiento3d.js, lección 9 de la rodilla) y la
 // piel lineal se aplica aquí con los pesos del .glb publicado, igual que la tarjeta gráfica; --visor lo comprueba
@@ -165,8 +167,8 @@ function vueltos(M, P, T) {
 const GRUPOS_HUESO = { humero: ['humero', 'cartilago_humero'], escapula: ['escapula', 'cartilago_glenoides'], clavicula: ['clavicula'], torax: HUESOS_SEGMENTO.torax };
 const PARES = [['humero', 'escapula'], ['humero', 'clavicula'], ['humero', 'torax'], ['escapula', 'torax'], ['clavicula', 'escapula'], ['clavicula', 'torax']];
 
-export async function medir({ poses, paso = 1.5, sinContacto = false, sinFormas = false }) {
-  const M = await cargarModelo(), pts = puntosHombro(), info = Object.fromEntries(H.piezas.map(p => [p.id, p]));
+export async function medir({ poses, paso = 1.5, sinContacto = false, sinFormas = false, glb = undefined }) {
+  const M = await cargarModelo(glb), pts = puntosHombro(), info = Object.fromEntries(H.piezas.map(p => [p.id, p]));
   const huesoDe = {}; for (const [s, ids] of Object.entries(GRUPOS_HUESO)) for (const id of ids) huesoDe[id] = s;
   // rejilla de 1 mm; 0,5 mm en los cartílagos articulares (capas de 1,5 mm a 2 mm del de enfrente)
   const rejillas = {}; for (const id of Object.keys(huesoDe)) rejillas[id] = rejillaDentro(M[id].P, M[id].idx, /^cartilago_(humero|glenoides)$/.test(id) ? 0.0005 : 0.001);
@@ -245,7 +247,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.mkdirSync(SALIDA, { recursive: true });
   const poses = String(arg('poses', 'elevacion_plano_escapular@14,30,60,90,120')).split(';').flatMap(g => { const [mov, vals] = g.split('@');
     return vals.split(',').map(x => { const [valor, plano, rotacion] = x.split('/').map(Number); return { mov, valor, opciones: { ...(Number.isFinite(plano) ? { plano } : {}), ...(Number.isFinite(rotacion) ? { rotacion } : {}) } }; }); });
-  const t0 = Date.now(), m = await medir({ poses, paso: +arg('paso', 1.5), sinContacto: tiene('sin-contacto'), sinFormas: tiene('sin-formas') }); m.sinContacto = tiene('sin-contacto'); m.sinFormas = tiene('sin-formas');
+  const t0 = Date.now(), m = await medir({ poses, paso: +arg('paso', 1.5), sinContacto: tiene('sin-contacto'), sinFormas: tiene('sin-formas'), glb: tiene('glb') ? path.resolve(arg('glb')) : undefined }); m.sinContacto = tiene('sin-contacto'); m.sinFormas = tiene('sin-formas');
   if (tiene('visor')) { const M = await cargarModelo(); m.visor = await comprobarVisor(poses.at(-1).mov, poses.at(-1).valor, M); console.log('visor', JSON.stringify(m.visor)); }
   fs.writeFileSync(path.join(SALIDA, 'medicion.json'), JSON.stringify(m, null, 1));
   const tabla = tablaCriterio(m);
