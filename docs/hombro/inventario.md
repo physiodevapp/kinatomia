@@ -5,7 +5,8 @@ hecho, ver «Paso 2: exportación» · paso 2b (lo que Z-Anatomy no trae) hecho,
 «Paso 2b» · paso 2c (los músculos bajo la fascia) hecho, ver «Paso 2c» · paso 3 (el movimiento: criterio, herramienta,
 esqueleto, pesos y la elevación en el plano de la escápula) hecho en parte, ver «Paso 3» · paso 3b (decisiones del usuario
 del 2026-12-13: deslizamiento escapulotorácico, rotación axial de Kolz 2021, formas por ángulo, nueva regla «pieza honda»)
-hecho, pendiente de revisión del usuario, ver «Paso 3b» al final · 2026-12-13
+hecho, pendiente de revisión del usuario, ver «Paso 3b» · paso 3c (decisiones del usuario del 2026-12-13 sobre los
+pendientes del 3b; la flexión y la abducción coronal, en busca de fuente) ver «Paso 3c» al final · 2026-12-13
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -1462,3 +1463,36 @@ Entre ángulos (45, 75, 105 y 115°, con las formas interpoladas): lo mismo, sin
 4. **La axila:** ¿simular el contacto piel con piel en Blender (horneado en formas por ángulo) o aceptar el límite por ahora?
 5. **Kolz 2021 para ampliar el plano de la escápula hasta 140°** (sus 20 sujetos llegan): la escápula seguiría siendo de Kai
    2016 hasta 120°; más allá haría falta otra fuente de la escápula o usar la de Kolz (que no es ISB).
+
+## Paso 3c: flexión y abducción coronal (2026-12-13; en curso)
+
+### Decisiones del usuario (2026-12-13), sobre los pendientes del paso 3b
+
+1. **Flexión y abducción coronal:** leer Ludewig 2009 y el suplemento de Lawrence 2014 desde Europe PMC. Si las cifras por
+   ángulo solo están en figuras y no hay tabla ni suplemento numérico, no se leen de las figuras: se para y se pregunta.
+2. **El desvío respecto a Kai 2016 del deslizamiento** (hasta 12° desde 90°) **se acepta**, rotulado como cifra del modelo; el
+   rango no se recorta.
+3. **El troquíter bajo el acromion desde ~75°** queda como **límite aceptado** hasta tener fuente de la traslación de la cabeza
+   (fase iv).
+4. **La axila** queda como **límite** por ahora; se retoma al cerrar el movimiento.
+5. **El plano de la escápula no se amplía** más allá de 120° sin fuente de la escápula.
+6. **Peso:** 2,85 MB aceptado por ahora; medir en un móvil modesto al cerrar las elevaciones; si pesa demasiado, cargar las
+   formas aparte.
+
+### Ludewig 2009 y Lawrence 2014: lo que se pudo leer (decisión 1)
+
+La búsqueda la hicieron dos subagentes; lo de Lawrence 2014 lo comprobé yo en el XML de PMC (eutils).
+
+- **Ludewig 2009** (JBJS 91(2):378–389, PMC2657311): no se pudo leer. Europe PMC no lo tiene en acceso abierto
+  (`fullTextXML` da 500 y los suplementos, «not open access»); europepmc.org da 403; pmc.ncbi.nlm.nih.gov (HTML y PDF)
+  devuelve una verificación reCAPTCHA; el XML de eutils dice que el editor no permite el texto completo. Solo el resumen (12
+  sujetos con pines; rotación posterior de la clavícula de 31° y basculación posterior de la acromioclavicular de 19°, de media).
+  PMC marca que tiene suplemento, sin poder verlo. © JBJS, no CC.
+- **Lawrence 2014, partes 1 y 2** (JOSPT 44(9); PMC4684907 y PMC4684908, manuscritos NIH, «fair use», no CC): texto completo
+  leído. Sus tablas son de datos demográficos y de la postura de reposo; **las cifras por ángulo (30–120°, cada 5°) solo están
+  en figuras** (figuras 1–3 y Appendix Figures 2–7). El suplemento (un PDF, NIHMS742969-supplement-supplement_1.pdf) está tras
+  la misma verificación; según el texto, sus tablas son de fiabilidad (ICC) y de patrones por sujeto («descriptive
+  classifications of trends»), no medias por ángulo. La parte 2 no tiene suplemento en PMC.
+- **No se ha leído ninguna cifra de una figura.** Se paró y se preguntó; el usuario eligió buscar otra fuente in vivo en acceso
+  abierto con tabla o datos crudos por ángulo (abajo).
+
