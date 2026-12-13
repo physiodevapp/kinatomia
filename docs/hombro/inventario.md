@@ -1221,7 +1221,7 @@ modelo, como `separa` de los tests de la rodilla, rotulada en `hombro.contacto`.
 11,5° y 12,25° a 80°. **Desde 90° no hay giro de hasta 40° que la saque**: se queda el de 80° y la escápula entra en el
 tórax (límite). Para comparar, el texto de Ludewig 2009 (sin verificar) habla de unos 16° de retracción y 6° de elevación
 de la esternoclavicular en todo el recorrido. Lo que empeora: la acromioclavicular (0,5–1,9 cm² de clavícula y escápula
-una dentro de otra, por girar las dos), la cara de dentro a 120° (430 → 551 mm²), lo que asoma por la fascia a 90° y los triángulos vueltos de la piel a 60°.
+una dentro de otra, por girar las dos), la cara de dentro a 120° (430 → 554 mm²), lo que asoma por la fascia a 90° y los triángulos vueltos de la piel a 60°.
 
 ### Resultados del criterio (medición completa, antes → después del arreglo 1)
 
@@ -1230,10 +1230,10 @@ una dentro de otra, por girar las dos), la cara de dentro a 120° (430 → 551 m
 | Hueso o cartílago en otro, cm² (0) | 0 | 13,4 → **0,5** ✗ | 23,7 → **3,9** ✗ | 19,8 → **22,3** ✗ |
 | Cabeza separada de la glenoides, mm (1) | 0,5 | 0,3 | 0,05 | 0 |
 | Cápsula/ligamento en hueso, vértices (6) · mm (2) | 17 · 4 ✗ | 45 · 4 ✗ | 97 · 5 ✗ | 144 · 6 ✗ |
-| Una pieza por delante de su fascia, mm² (90; 280 a 120°) | 95 ✗ | 259 → 239 ✗ | 369 → 594 ✗ | 529 → 785 ✗ |
-| Todo lo que asoma por la fascia, mm² (130 / 690 / 850 / 1270) | 572 ✗ | 2583 → 2213 ✗ | 4909 → 5262 ✗ | 7681 → 7560 ✗ |
-| Pieza honda a la vista, mm² (85) | 981 ✗ | 2324 → 2183 ✗ | 3355 → 3213 ✗ | 4093 → 4138 ✗ |
-| Cara de dentro a la vista, mm² (5; 30 a 120°) | 20 ✗ | 74 → 43 ✗ | 263 → 122 ✗ | 430 → 551 ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280 a 120°) | 95 ✗ | 259 → 236 ✗ | 367 → 594 ✗ | 529 → 785 ✗ |
+| Todo lo que asoma por la fascia, mm² (130 / 690 / 850 / 1270) | 568 ✗ | 2578 → 2218 ✗ | 4916 → 5249 ✗ | 7683 → 7563 ✗ |
+| Pieza honda a la vista, mm² (85) | 983 ✗ | 2324 → 2185 ✗ | 3357 → 3215 ✗ | 4091 → 4140 ✗ |
+| Cara de dentro a la vista, mm² (5; 30 a 120°) | 18 ✗ | 74 → 43 ✗ | 263 → 119 ✗ | 430 → 554 ✗ |
 | Otra cosa por delante de la piel, mm² (2 / 10 / 35) | 515 ✗ | 1523 → 848 ✗ | 2189 → 1836 ✗ | 2457 → 2313 ✗ |
 | Piel: triángulos vueltos (5 / 35 / 180 / 290) | 19 ✗ | 48 → 95 ✗ | 89 → 145 | 374 → 182 |
 | «Pegado al hueso», % (8) | 0,82 | 0,82 | 0,82 | 0,82 |
