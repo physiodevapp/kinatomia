@@ -123,6 +123,22 @@ async function pasadaHombro({ nombre, viewport, movil }) {
       const mf = await estado();
       comprobar(mf.movimiento?.id === id && mf.movimiento.angulo === 130, `${id} entra y llega a 130°`, mf.movimiento && [mf.movimiento.id, mf.movimiento.angulo]);
     }
+    // las rotaciones (paso 4): entran, van de un extremo al otro y el valor dice externa o interna
+    for (const [id, a, b] of [['rotacion_0', -40, 30], ['rotacion_90', 20, 70]]) {
+      await page.evaluate(([id, a]) => document.querySelector('.visor-3d').movimiento(id, a), [id, a]);
+      const ma = await estado();
+      await page.evaluate(([id, b]) => document.querySelector('.visor-3d').movimiento(id, b), [id, b]);
+      const mb = await estado(), texto = await page.textContent('#v3MovGrados');
+      comprobar(ma.movimiento?.id === id && ma.movimiento.angulo === a && mb.movimiento.angulo === b && /ext\./.test(texto), `${id} entra, va de ${a} a ${b}° y dice «ext.»`, [ma.movimiento?.angulo, mb.movimiento?.angulo, texto]);
+    }
+    // el límite del modelo a la vista, y la leyenda sin escala de color (el hombro no la tiene)
+    const pie = await page.textContent('.v3-mov-pie');
+    await page.click('.v3-mov-sel');
+    const ley = await page.evaluate(() => { const d = document.querySelector('.v3-mov-mas'); return { texto: d.textContent, escala: !!d.querySelector('.v3-mov-escala') }; });
+    comprobar(/No indica pinzamiento/.test(pie) && /Límite del modelo:/.test(ley.texto) && /van sin color/.test(ley.texto) && !ley.escala, 'rotacion_90 dice el límite del troquíter en el pie y en la leyenda, sin escala de color', [pie, ley.escala]);
+    await page.keyboard.press('Escape');
+    const conFormas = await page.evaluate(() => document.querySelector('.visor-3d').formasHombro());
+    comprobar(conFormas.includes('rodete_glenoideo') && conFormas.includes('capsula_glenohumeral'), 'el rodete (rígido) y la cápsula, con sus formas', conFormas.length);
     await page.click('.v3-herr [data-v3="movimiento"]');
     const m2 = await estado();
     comprobar(!m2.movimiento, 'un segundo toque sale del movimiento', m2.movimiento);

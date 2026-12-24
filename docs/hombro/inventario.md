@@ -10,7 +10,9 @@ pendientes del 3b; la flexión y la abducción coronal con los datos de Henninge
 «Paso 3c» · paso 3d (decisiones del usuario del 2026-12-13 sobre los pendientes del 3c: formas aparte, los tres movimientos con
 Henninger 2025 en el plano medido, el tríceps) hecho, pendiente de revisión del usuario, ver «Paso 3d» · paso 3e (decisiones del
 usuario del 2026-12-13 sobre los pendientes del 3d: el plano escapular hasta 130°, la fascia braquial con pesos, probada y
-descartada) y el cierre de las elevaciones, pendientes de revisión del usuario, ver «Paso 3e» y «Cierre de las elevaciones» al final · 2026-12-13
+descartada) y el cierre de las elevaciones, ver «Paso 3e» y «Cierre de las elevaciones» · paso 4 (decisiones del usuario del 2026-12-13: elevaciones
+cerradas con sus límites; las rotaciones con Henninger 2025 y la cápsula, el rodete y los ligamentos fuera del hueso) hecho, pendiente de
+revisión del usuario, ver «Paso 4» al final · 2026-12-13
 
 Es el paso 1 de «Paso a paso por región» (`docs/modelo-y-visor.md`): solo inventario y propuesta. No se ha exportado
 nada, no se ha tocado el visor ni el motor y no se ha cambiado physiq-assessment.
@@ -2065,3 +2067,213 @@ hueso (en todas las poses), la escápula a la vista de lado y lo que asoma por l
 3. **Lo que asoma por la fascia pectoral y la cervical** (pectoral mayor y trapecio, fuera de la axila): ¿límite o arreglo?
 4. **Lo que se ve a través de la piel ya a 30°** (el subcutáneo en la axila): ¿se cuenta como la axila?
 5. Siguen: la axila (contacto piel con piel), las rotaciones (tanda ii), la traslación de la cabeza (tanda iv: el troquíter).
+
+## Paso 4: las rotaciones (tanda ii) y la cápsula, el rodete y los ligamentos fuera del hueso (2026-12-13; pendiente de revisión del usuario)
+
+### Decisiones del usuario (2026-12-13), sobre los pendientes del cierre de las elevaciones
+
+1. **Elevaciones (tanda i) cerradas con sus límites:** el troquíter bajo el acromion, la axila (incluida la piel destapada desde
+   30°), el tríceps en la flexión, la escápula vista de lado y lo que asoma por la fascia pectoral y la cervical fuera de la axila.
+   Pasan a la lista de límites aceptados (las cuatro «sin decidir» del cierre, salvo la primera, que es la de abajo).
+2. **Cápsula, rodete y ligamentos dentro del hueso:** se atacan ahora, al empezar las rotaciones.
+
+Y la tarea: la cápsula y los ligamentos glenohumerales (superior, medio e inferior) y el coracohumeral como bandas con las inserciones
+de las huellas de Z-Anatomy, que no entren en el hueso en ninguna pose; su alargamiento por pose con la escala de colores de la
+rodilla **solo si hay fuente leída** de qué banda se tensa en qué posición (si no, sin colores y rotulado); las rotaciones externa e
+interna con el brazo al lado (codo a 90°) y a 90° de abducción, con cinemática in vivo leída. Reglas de siempre: criterio antes y
+después, ningún tope se sube, ninguna cifra sin fuente, la rodilla no cambia, las formas aparte (peso y carga medidos).
+
+### Las rotaciones: la fuente (Henninger 2025, ERaR y ERa90)
+
+El mismo depósito de los pasos 3c–3e (Zenodo 10.5281/zenodo.17632996, v1.2, CC BY 4.0; descargado otra vez el 2026-12-13) trae dos
+rotaciones dinámicas, según su README: **ERaR**, «internal to max external rotation and back, with the arm hanging at the side, elbow
+flexed 90 degrees, thumb up» (19 sujetos: uno no la tiene), y **ERa90**, lo mismo «with the arm at roughly 90 degrees of humerothoracic
+coronal plane elevation, elbow flexed 90 degrees» (20). No hace falta otra fuente ni subagentes para la cinemática. Cálculo mío,
+`tools/modelo-3d/henninger-rotaciones.py` (usa los marcos de la ISB de `henninger-ritmo.py`):
+
+- **El valor de la rotación** (externa +) es el ángulo del antebrazo (con el codo a 90°, el X del húmero de la ISB, normal al plano
+  cabeza–epicóndilos) en el plano perpendicular al eje del húmero, desde «hacia delante»: con el brazo al lado, el X del tórax; con el
+  brazo separado, Y del tórax × eje del húmero (la externa sube el antebrazo). Es geometría de los puntos, sin secuencia de Euler: la
+  Y-X'-Y'' es singular con el brazo al lado. El motor lo mide igual (`rotacionClinica()`).
+- **Fase:** de la interna máxima a la externa máxima; cada sujeto interpolado a cada 10° de rotación; el rango, **lo que cubren todos**
+  (como en las elevaciones): ERaR de **−40 a 30°** (empiezan entre 88 y 49° de interna y llegan a 31–83° de externa); ERa90 de **20 a
+  70°** (empiezan entre 56° de interna y 14° de externa y llegan a 73–105°).
+- **ERaR** (19): la escápula casi no se mueve: rotación interna 33,9 → 29,8° (unos 4° de retracción de −40 a 30°), rotación superior
+  4,2 → 4,1°, basculación posterior −11,8 → −12,1°. Elevación humerotorácica 14,1–15,5° (el reposo del modelo, 14°), plano 13–17° (DE
+  31°: con el brazo al lado el plano no está definido).
+- **ERa90** (20): elevación 81,1 → 84,3°, **plano 11,8 → 14,0°** (instruido en el coronal); la escápula, rotación interna 32,5 → 32,3°,
+  rotación superior 23,9 → 31,1°, basculación posterior −2,9 → 3,3° de 20 a 70°.
+- **El reposo de la fuente:** ERaR a 0° (32,25 / 4,02 / −11,73°, a 14,1° de elevación, la del reposo del modelo). Las dos rotaciones
+  usan el **cambio** desde ahí, como las elevaciones usan el cambio desde su reposo.
+- **Lo que no se usó:** la pose estática y la rotación interna a la espalda (IRaM, IRaB: tanda iii). Kolz 2021 (otro depósito, los
+  mismos sujetos) trae también la rotación con el brazo al lado, pero con su escápula, que no es la de la ISB: no se usa.
+
+### Las rotaciones: el movimiento (`data/movimientos3d.js`, `rotacion_0` y `rotacion_90`; motor: `hombro.rotacion`)
+
+- **«Rotación, brazo al lado»** (`rotacion_0`, de −40 a 30°, referencia 0): el húmero se queda en el reposo del modelo y gira alrededor
+  de su eje largo lo que pide el valor; la escápula gira el cambio de la tabla. **Sin cifra propia:** en el reposo del modelo la
+  rotación es 0 (el recorte no deja los epicóndilos: el X del húmero se toma como el X del tórax perpendicular a la diáfisis, como
+  desde el paso 3b).
+- **«Rotación a 82° (plano de 13°)»** (`rotacion_90`, de 20 a 70°, referencia 20): el húmero va, para cada valor, a la elevación y el
+  plano que midieron los sujetos (tablas `rotacion.elevacion` y `rotacion.plano`) y gira lo que pide el valor. Como en el paso 3d, **el
+  plano medido va en el nombre**: no es «a 90° en el plano de la escápula» (lo que pedía la tarea), sino lo que hicieron los sujetos
+  (decisión abajo). Al entrar, el brazo pasa del reposo a la postura de 20° (como la base de un test de la rodilla).
+- **Base de los tests como pose de varios valores (punto 9 de la sección 5.3):** no hace falta todavía: la postura de la rotación a 90°
+  sale de la propia fuente (elevación y plano por valor). Queda para los tests de la tanda (aprehensión, etc.).
+- **Deslizamiento** (`hombro-contacto.mjs`, el mismo de las elevaciones; `--comprobar` pasa en los cinco movimientos): con el brazo al
+  lado la escápula no llega al tórax; la clavícula se retrae hasta 1,75° y la acromioclavicular se separa hasta 0,5 mm para que no se
+  metan una en otra. A 82°, con la escápula de la fuente, el borde medial entra 5–6 mm en las costillas; se aparta de la fuente como
+  mucho 3,75° (rotación superior a 60–70°), con la clavícula hasta 5° de retracción, 8° de elevación y 17,25° de rotación posterior y la
+  acromioclavicular separada hasta 1,7 mm. Sin cero en la referencia (el brazo ya está separado). Cifras del modelo, rotuladas.
+- **El motor** (`lib/movimiento3d.js`): `rotacionClinica()`, `deltaRotacion()` y `humeroRotacion()`; `problemasHombro()` comprueba la
+  rotación (brazo, tablas, `ritmo.reposo`, rango dentro de lo que mide la fuente). Las elevaciones van por el mismo camino de antes.
+- **El visor:** el valor dice «30° ext.» / «40° int.», como el test de rotación de la rodilla.
+
+### Cápsula y ligamentos: ¿qué banda se tensa? (fuentes leídas; sin colores)
+
+La búsqueda la hizo un subagente; las cifras que cito las comprobé yo en el XML de PMC (eutils).
+
+- **Massimini 2012** (J Orthop Surg Res 7:29, PMC3403937, CC BY 2.0; leído entero): 5 hombros sanos, RM + fluoroscopia doble, abducción
+  **coronal** a 0, 45 y 90° y, a 90°, rotación externa de 90°, externa máxima e interna máxima. Alargamiento (%, respecto a 0° de
+  abducción; longitud = curva que envuelve la cabeza entre los centroides de las inserciones) **solo en el texto** (las longitudes, en
+  figuras): AB-IGHL +105,9 % a 45° y +174,6 ± 80,5 % a 90° con la externa máxima; PB-IGHL +100,9 ± 70,0 % a 90° con la interna máxima;
+  MGHL +82,2 % con la externa máxima; SGHL +22,5 % a 45° y −12,1 % a 90°. **No da el brazo al lado, ni el coracohumeral, ni cifras entre
+  esas posiciones** (DE muy grandes, n = 5).
+- **Nourissat 2024** (J Exp Orthop 11(1):e12014, PMC10924754, CC BY 4.0; cadáver, 12 hombros de 64–78 años, a ojo con goniómetro): el
+  ángulo al que cada banda del glenohumeral inferior se tensa primero: con el brazo al lado, la anterior a **97 ± 9° de externa** y la
+  posterior a **64 ± 9° de interna**; a 90° de abducción, la anterior a **81 ± 19° de externa**. Sin cifras del superior, el medio ni el
+  coracohumeral.
+- **El coracohumeral:** ninguna fuente abierta leída da su longitud ni su tensión por ángulo (solo elastografía cualitativa, sin abrir).
+- **Consecuencia:** ninguna fuente da el alargamiento de cada banda a lo largo de los rangos de las rotaciones (−40 a 30° y 20 a 70°):
+  lo que dicen cae fuera (Nourissat) o solo en posiciones sueltas de otro plano (Massimini). Con la regla de la tarea, **los ligamentos
+  van sin colores** y la nota de cada rotación lo dice, con las dos fuentes (las dos en `data/referencias.js`). El alargamiento
+  geométrico del modelo no se pinta (como en la rodilla sin curva de fuente).
+
+### Arreglo: las bandas y las formas (`hombro-bandas.mjs`, `hombro-formas.mjs`)
+
+Lo que fallaba en el cierre (9–28 vértices, 2–6 mm): el **rodete**, rígido con la escápula, contra la cabeza; la **cápsula** atrapada
+entre la cabeza y la glenoides; los discos y la cápsula de las dos articulaciones de la clavícula; el coracohumeral arriba. Tres cambios:
+
+1. **Bandas entre sus inserciones** (`tools/modelo-3d/hombro-bandas.mjs`, nuevo; en el exportador después del esqueleto): la cápsula
+   glenohumeral, los tres glenohumerales y el coracohumeral reparten su peso solo entre la escápula y el húmero (la cadena de
+   intermedios escápula–húmero) según dónde está cada vértice entre sus dos huellas, f = dE / (dE + dH); a menos de 1,5 mm de un hueso
+   (su huella en Z-Anatomy), del todo con él. Huellas medidas (escápula / húmero): cápsula 195 / 1 445 mm² (la cápsula de Z-Anatomy va
+   pegada a la cabeza), superior 10 / 58, medio 11 / 69, inferior 8 / 56, coracohumeral 1 / 21 mm². Antes, con el campo suave de 22 mm,
+   los extremos no iban del todo con su hueso.
+2. **Formas también en las rígidas blandas:** el rodete, el coracoacromial, el transverso superior de la escápula, el humeral transverso y
+   la vaina intertubercular (`FORMAS_RIGIDAS`). El visor las pone igual en una malla sin piel.
+3. **«Fuera del hueso» en tres pasadas y lo atrapado:** si al sacar un vértice de un hueso cae en otro (la cápsula entre la cabeza y la
+   glenoides), sale por la suma de las dos salidas, a pasos de 0,5 mm, hasta quedar fuera de los dos (como mucho 8 mm).
+
+**Medido por separado (lección 14, copias fuera del repo):** con solo las bandas y las pasadas, la cápsula a 120–130° en el plano escapular
+**empeoraba** (15–23 → 38–42 vértices): quedaba atrapada entre la cabeza y la glenoides; sin las bandas, igual (38–48). Con lo atrapado
+(3), baja a 1–9 en todos. Se queda la combinación de los tres.
+
+### Criterio: antes → después
+
+`medir-hombro.mjs --visor` (la pose de la herramienta = visor real: **0 mm** en 820 vértices de 10 piezas, con el rodete y el
+glenohumeral inferior, que llevan formas, a 70° de la rotación a 82°, a 130° del plano escapular y a −40° con el brazo al lado). **Para
+las rotaciones el tope es el de la banda de su elevación** (14° con el brazo al lado, 81–84° a 82°): el valor no es la elevación. Es la
+misma tabla de topes; **ningún tope se ha subido**.
+
+**Elevaciones**, `main` (cierre) → paso 4:
+
+| Regla (tope) | PE 30° | PE 60° | PE 90° | PE 120° | PE 130° | F 30° | F 60° | F 90° | F 120° | F 130° | AC 30° | AC 60° | AC 90° | AC 120° | AC 130° |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0 → 0 | 0 → 0 | 0,21 → 0,21 ✗ | 0,16 → 0,16 ✗ | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 1,67 → 1,67 ✗ | 1,28 → 1,28 ✗ | 0,44 → 0,44 ✗ |
+| Cabeza separada de la glenoides, mm (1) | 0,38 → **0,54** | 0,26 → 0,26 | 0 → **0,1** | 0,04 → 0,04 | 0 → 0 | 0,37 → **0,51** | 0,48 → **0,53** | 0,39 → **0,35** | 0,33 → 0,33 | 0,45 → 0,45 | 0,45 → **0,48** | 0,23 → **0,1** | 0 → 0 | 0 → 0 | 0 → 0 |
+| Cápsula/ligamento en hueso, vértices (6) | 14 → **2** | 12 → **4** | 13 → **5** | 15 → **4** | 23 → **7** ✗ | 17 → **2** | 9 → **2** | 16 → **3** | 10 → **5** | 13 → **5** | 18 → **1** | 13 → **7** ✗ | 16 → **9** ✗ | 16 → **9** ✗ | 28 → **9** ✗ |
+| … mm (2) | 2 → **3** ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 4 → **3** ✗ | 2 → **3** ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 2 → **3** ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 4 → **3** ✗ | 6 → **3** ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 130,5 → 130,5 ✗ | 306 → 306 ✗ | 319,5 → 319,5 ✗ | 447,8 → 447,8 ✗ | 492,8 → 492,8 ✗ | 126 → 126 ✗ | 189 → 189 ✗ | 202,5 → 202,5 ✗ | 218,3 → 218,3 | 225 → 225 | 99 → 99 ✗ | 263,3 → 263,3 ✗ | 321,8 → 321,8 ✗ | 380,3 → 380,3 ✗ | 445,5 → 445,5 ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 480,2 → 480,2 ✗ | 937,3 → 937,3 ✗ | 1374 → **1347** ✗ | 2047,3 → **2049,5** ✗ | 2357,6 → **2362,1** ✗ | 480,2 → 480,2 ✗ | 1231,9 → **1231,8** ✗ | 1497,4 → **1501,9** ✗ | 2209,2 → 2209,2 ✗ | 2744,6 → **2742,4** ✗ | 437,2 → 437,2 ✗ | 932,8 → **946,4** ✗ | 1295,5 → **1291** ✗ | 2088,2 → **2095** ✗ | 2436,6 → **2423** ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 126 → 126 ✗ | 139,5 → 139,5 ✗ | 198 → 198 ✗ | 258,8 → **261** ✗ | 312,8 → **308,3** ✗ | 121,5 → 121,5 ✗ | 101,3 → 101,3 ✗ | 139,5 → 139,5 ✗ | 202,5 → 202,5 ✗ | 213,8 → 213,8 ✗ | 119,3 → 119,3 ✗ | 153 → 153 ✗ | 234 → 234 ✗ | 258,8 → 258,8 ✗ | 276,8 → 276,8 ✗ |
+| Cara de dentro, mm² (5; 30) | 20,3 → 20,3 ✗ | 33,8 → 33,8 ✗ | 126 → 126 ✗ | 913,5 → 913,5 ✗ | 650,3 → **729** ✗ | 24,8 → 24,8 ✗ | 452,3 → 452,3 ✗ | 1136,3 → 1136,3 ✗ | 1478,3 → 1478,3 ✗ | 1140,8 → 1140,8 ✗ | 20,3 → 20,3 ✗ | 40,5 → 40,5 ✗ | 105,8 → 105,8 ✗ | 310,5 → 310,5 ✗ | 353,3 → 353,3 ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 299,3 → 299,3 ✗ | 906,8 → 906,8 ✗ | 1271,3 → 1271,3 ✗ | 1640,3 → 1640,3 ✗ | 1876,5 → 1876,5 ✗ | 294,8 → 294,8 ✗ | 1260 → **1262,3** ✗ | 1770,8 → 1770,8 ✗ | 2751,8 → 2751,8 ✗ | 3075,8 → 3075,8 ✗ | 261 → 261 ✗ | 936 → 936 ✗ | 1415,3 → 1415,3 ✗ | 1885,5 → 1885,5 ✗ | 2094,8 → 2094,8 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 54 → **55** ✗ | 94 → **95** ✗ | 143 → **146** | 169 → **175** | 192 → **201** | 52 → **53** ✗ | 508 → **510** ✗ | 632 → **633** ✗ | 706 → **705** ✗ | 736 → **738** ✗ | 50 → **49** ✗ | 64 → **63** ✗ | 92 → **93** | 134 → **139** | 182 → **181** |
+
+**Rotaciones**, sin arreglo (el movimiento nuevo con el `.glb` de `main`: sin bandas ni formas de rotación) → paso 4:
+
+| Regla (tope) | R0 -40° | R0 -20° | R0 20° | R0 30° | R90 20° | R90 40° | R90 60° | R90 70° |
+|---|---|---|---|---|---|---|---|---|
+| Hueso o cartílago en otro, cm² (0) | 0,05 → 0,05 ✗ | 0,03 → 0,03 ✗ | 0 → 0 | 0 → 0 | 1,04 → 1,04 ✗ | 1,26 → 1,26 ✗ | 0,25 → 0,25 ✗ | 0 → 0 |
+| Cabeza separada de la glenoides, mm (1) | 0,14 → **0,2** | 0,17 → **0,16** | 0,51 → **0,4** | 0,58 → 0,58 | 0 → **0,1** | 0,01 → **0** | 0 → 0 | 0 → 0 |
+| Cápsula/ligamento en hueso, vértices (6) | 47 → **4** | 17 → **7** ✗ | 6 → **2** | 15 → **1** | 84 → **2** | 103 → **6** | 116 → **5** | 127 → **5** |
+| … mm (2) | 4 → **3** ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 3 → 3 ✗ | 5 → **3** ✗ | 5 → **3** ✗ | 5 → **3** ✗ | 5 → **4** ✗ |
+| Una pieza por delante de su fascia, mm² (90; 280) | 339,8 → **270** ✗ | 148,5 → **144** ✗ | 112,5 → **148,5** ✗ | 216 → **180** ✗ | 283,5 → **290,3** ✗ | 524,3 → **276,8** ✗ | 686,3 → **308,3** ✗ | 785,3 → **326,3** ✗ |
+| Todo lo que asoma por la fascia, mm² (130/690/850/1270) | 3484,3 → **1299,3** ✗ | 907,9 → **728,1** ✗ | 596,8 → **632,8** ✗ | 1141,4 → **851,1** ✗ | 3450,8 → **1335,9** ✗ | 4882,3 → **1423,9** ✗ | 6590,7 → **1831,5** ✗ | 7717,8 → **2288,6** ✗ |
+| Pieza honda (capas 7–9), mm² (85) | 81 → 81 | 78,8 → 78,8 | 29,3 → 29,3 | 42,8 → 42,8 | 198 → 198 ✗ | 225 → 225 ✗ | 222,8 → 222,8 ✗ | 290,3 → **254,3** ✗ |
+| Cara de dentro, mm² (5; 30) | 81 → **6,8** ✗ | 6,8 → **4,5** | 20,3 → 20,3 ✗ | 67,5 → **60,8** ✗ | 72 → 72 ✗ | 182,3 → 182,3 ✗ | 137,3 → **184,5** ✗ | 171 → **220,5** ✗ |
+| Otra cosa por delante de la piel, mm² (2/10/35) | 573,8 → **582,8** ✗ | 297 → **245,3** ✗ | 112,5 → 112,5 ✗ | 150,8 → 150,8 ✗ | 1122,8 → 1122,8 ✗ | 1210,5 → **1208,3** ✗ | 1838,3 → 1838,3 ✗ | 1998 → 1998 ✗ |
+| Piel: triángulos vueltos (5/35/180/290) | 59 → **57** ✗ | 27 → **28** ✗ | 33 → 33 ✗ | 53 → 53 ✗ | 97 → **98** | 107 → **112** | 152 → **160** | 221 → **233** ✗ |
+
+- **Cápsula, rodete y ligamentos en el hueso:** de 9–28 vértices (cierre) a **1–9** en los ángulos de las formas (cada 10°): dentro del
+  tope (6) en todas menos el plano escapular a 130° (7) y la abducción de 60 a 130° (7–9, el rodete y la cápsula); en las rotaciones,
+  de 47–127 a **1–7** (por encima del tope solo a −20°, el rodete, 7). **Entre dos formas** (75, 105, 115, 125°; −35, 25, 45, 65°), la
+  interpolación deja más: 11–18 vértices (la cápsula). Formas cada 5° lo bajarían, con el doble de peso del archivo de formas.
+- **«… mm»** sigue en 3 (4 en algunas): la regla toma la profundidad de **todos** los vértices de la pieza que están dentro, también los
+  que ya lo estaban en reposo (la huella de Z-Anatomy metida en el hueso), en cuanto hay uno nuevo. La de los vértices **nuevos**
+  (`mmNuevos`, que la herramienta ahora informa sin cambiar la regla): 1–2 mm en casi todas; 3 mm en el plano escapular a 105°, el rodete
+  a −40/−35° y la cápsula a 45° de la rotación a 82°; 4 mm a 25° con el brazo al lado.
+- **Lo demás de las elevaciones no cambia** (fascia, piel, «pieza honda»: diferencias de ruido), salvo la cara de dentro del plano
+  escapular a 130° (650 → 729 mm², el dorsal ancho en la axila: las tres pasadas lo sacan más del húmero) y 1–9 triángulos vueltos más de
+  la piel. La cabeza en la glenoides, hasta 0,54 mm (tope 1).
+- **Rotaciones, lo que queda:** el **troquíter bajo el acromion** a 82° (1,04–1,26 cm² de 20 a 40°, 0,25 a 60°, 0 a 70°): el mismo de la
+  abducción, a 8 mm del espacio subacromial (límite aceptado allí); 3–5 mm² del húmero en la escápula en la rotación interna con el brazo
+  al lado (sin estudiar dónde); **la axila** a 82° (el dorsal ancho por la fascia, la piel y su cara de dentro), como en las elevaciones;
+  y con el brazo al lado, el **pectoral mayor clavicular por la fascia** (144–270 mm² en una vista, tope 90) y lo de por delante de la
+  piel (110–580 mm², tope 2: el subcutáneo en la axila; con la decisión 1, límite de la axila).
+
+### Peso y carga (formas aparte)
+
+- `hombro.glb`: 2 252 096 → **2 254 580 bytes** (los pesos de las bandas). `hombro-formas.glb`: 1,79 → **2,49 MB** (52 piezas en vez de
+  46 y 49 formas por pieza en vez de 36: las 13 de las rotaciones). La prueba avisa desde 2,5 MB: queda justo por debajo.
+- `medir-carga.mjs`, móvil de gama media emulado (CPU 4×, 1,6 Mbit/s, 150 ms), sin caché, mediana de 3: **hasta el visor listo 28,1 s**
+  (paso 3e: 29,0); **entrar en el primer movimiento, 14,6 s** (paso 3e: 11,1; llegan 2,43 MB de formas en vez de 1,79); los demás
+  movimientos, 0,5 s; posar, 0,5 s. La rodilla no cambia.
+
+### Datos, herramientas, pruebas y la rodilla
+
+- `data/movimientos3d.js`: `rotacion_0` y `rotacion_90`. `data/referencias.js`: Massimini 2012 y Nourissat 2024 (las citan las notas).
+- `lib/movimiento3d.js`: `hombro.rotacion` (arriba). `lib/modelo3d.js`: `pesosFormasHombro()` admite ángulos negativos («m40») y una forma
+  en la referencia (en las elevaciones da lo mismo que antes; una prueba lo vigila); `nombreFormaHombro()`.
+- Visor (`entrena-3d.js`): formas del hombro también en mallas sin piel; «ext.»/«int.» en las rotaciones del hombro.
+- Herramientas: `henninger-rotaciones.py` y `hombro-bandas.mjs` (nuevas); `hombro-formas.mjs` (rígidas, pasadas, lo atrapado, las
+  rotaciones); `hombro-contacto.mjs` (el brazo separado no tiene cero en la referencia); `medir-hombro.mjs` (elevación de la pose en las
+  rotaciones, `mmNuevos`, el visor comprueba también las rígidas con formas); `criterio-hombro.mjs` (las rotaciones, con el tope de la banda
+  de su elevación); `capturas-hombro.mjs` (claves `i`/`e`, «z» de cerca); `exportar_hombro.py` (llama a `hombro-bandas.mjs`).
+- Pruebas: las dos rotaciones (fuente, rango = tabla, sin extrapolar, el valor es la rotación clínica a 0,01°, la elevación de la tabla,
+  la escápula = reposo + cambio + desvío, la cabeza en la glenoides), las formas con ángulos negativos y en la referencia, el rodete con
+  formas sin piel, el deslizamiento de los cinco movimientos; el smoke entra en las dos rotaciones, las lleva de un extremo al otro y mira
+  que el rodete y la cápsula tengan formas. Unitarias (93) y smoke, en verde.
+- **La rodilla no cambia:** `rodilla.glb` y sus JSON sin tocar; en `lib/` solo la rama del hombro y las formas del hombro; las pruebas de la
+  rodilla pasan igual.
+
+### Revisión y decisiones del usuario (2026-12-24)
+
+Aceptadas las cinco propuestas sobre las cuestiones de abajo:
+
+1. La rotación se queda «a 82° (plano de 13°)», la postura medida.
+2. Rangos con n ≥ 15, rotulando que en los extremos hay menos sujetos: **en otro PR**.
+3. Ligamentos sin color; más adelante, solo en las posturas con cifra y cuando haya tests en ellas.
+4. Sin formas cada 5°, por peso.
+5. El troquíter es un límite aceptado, y **el visor lo dice**: campo `limite` en `data/movimientos3d.js`, una línea en el pie y la
+   explicación en la leyenda. Medido con `medir-hombro.mjs`: abducción de 65 a 130° (0 a 60°), plano escapular de 90 a 118° (0 a 85 y
+   a 125°) y rotación a 82° de 20 a 68° (0 a 70°).
+
+También se corrige la leyenda de los movimientos sin cifras de ligamentos: decía que el color indicaba cuánto se alargan y
+enseñaba la escala, aunque van sin color. La rodilla no cambia.
+
+### Pendiente y decisiones para el usuario
+
+1. **La rotación «a 90°» es la de los sujetos: 82° de elevación en un plano de 13°** (instruida en el coronal), no a 90° en el plano de la
+   escápula. ¿Se queda así (como los planos medidos del paso 3d), o se monta en el plano escapular (sin fuente de la escápula en esa
+   postura)?
+2. **Los rangos son los que cubren todos los sujetos:** −40 a 30° con el brazo al lado y 20 a 70° a 82°. Los tests de la tanda (lag sign,
+   aprehensión) necesitan la rotación máxima. ¿Ampliar con los que llegan (p. ej., n ≥ 15: −60 a 40° y 0 a 80°), rotulado?
+3. **Colores de los ligamentos:** sin fuente por ángulo, van sin color. ¿Se quedan así, o se pintan solo en las posiciones con cifra
+   (Massimini 2012 a 90° con la externa e interna máximas) cuando haya tests en esas posiciones?
+4. **Lo que queda de la cápsula entre dos formas** (11–18 vértices a 5° de una forma): ¿formas cada 5° (el archivo de formas, ~5 MB) o
+   límite?
+5. **El troquíter a 82°** (hasta 1,26 cm²), el mismo de la abducción: ¿límite, como allí?
+6. Siguen: la tanda iii (aducción horizontal, mano a la espalda: IRaM e IRaB de los mismos datos), la tanda iv (traslación de la cabeza) y
+   los tests.

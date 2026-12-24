@@ -113,7 +113,11 @@ en Z-Anatomy y se derivan de su geometría, así que también son obra derivada 
 13. Formas por ángulo (pasos 3b y 3c del hombro; `tools/modelo-3d/hombro-formas.mjs`): desplazamientos por vértice, para
     cada movimiento y cada 10°, que sacan del hueso y meten bajo su fascia lo que la piel lineal deja mal. Desde el paso 3d
     (2026-12-13) van en su propio archivo, `hombro-formas.glb` (`tools/modelo-3d/separar-formas.mjs`), que el visor pide al
-    entrar en un movimiento; la misma licencia que `hombro.glb`.
+    entrar en un movimiento; la misma licencia que `hombro.glb`. Desde el paso 4 (2026-12-13) también las dos rotaciones y
+    también en el rodete y las demás piezas rígidas blandas.
+14. Bandas (paso 4 del hombro, 2026-12-13; `tools/modelo-3d/hombro-bandas.mjs`): la cápsula glenohumeral, los tres ligamentos
+    glenohumerales y el coracohumeral reparten sus pesos solo entre la escápula y el húmero, según dónde está cada vértice
+    entre sus dos huellas de inserción (las de Z-Anatomy); las mallas no cambian.
 
 ## Cifras de movimiento del modelo de OpenSim (Rajagopal 2016)
 
@@ -171,4 +175,8 @@ Cambios: de las posiciones por fotograma de los puntos óseos (fluoroscopia bipl
 sujetos se construyen los marcos de la ISB y se calculan la orientación de la escápula respecto al tórax (Y-X'-Z'') y la
 rotación axial humerotorácica (Y-X'-Y'') en la fase de subida de la elevación hacia delante (FE), de la abducción en el
 plano coronal (CA) y de la abducción en el plano de la escápula (SA), interpoladas a cada 10° de elevación y promediadas,
-y el plano de elevación medio de cada actividad. Los datos no se copian en este repositorio.
+y el plano de elevación medio de cada actividad. Desde el paso 4 (2026-12-13), también las dos rotaciones del hombro
+(«Rotación, brazo al lado» y «Rotación a 82°»; `tools/modelo-3d/henninger-rotaciones.py`): de las actividades ERaR (19
+sujetos) y ERa90 (20) se calculan, a cada 10° de rotación del antebrazo (de la interna máxima a la externa máxima), la
+orientación de la escápula respecto al tórax y la elevación y el plano del húmero, promediadas. Los datos no se copian en
+este repositorio.

@@ -41,7 +41,9 @@ export function indicadores(m) {
   const r = Object.fromEntries(Object.keys(CRITERIO).map(k => [k, {}]));
   const peor = (regla, clave, angulo, valor, donde) => { const x = (r[regla][clave] ??= { valor: 0, donde: '', angulo }); if (valor > x.valor) { x.valor = valor; x.donde = donde; } };
   for (const p of m.poses) {
-    const k = `${p.mov}@${p.angulo}`, a = p.angulo;
+    // las rotaciones (paso 4): el valor no es la elevación; el tope es el de la banda de su elevación humerotorácica (la medida en
+    // la pose: 14° con el brazo al lado, 81–84° a 90°). Es la misma tabla de topes, sin subir ninguno.
+    const k = `${p.mov}@${p.angulo}`, a = p.elevacion ?? p.angulo;
     for (const [par, x] of Object.entries(p.huesos)) peor('huesoEnHueso', k, a, x.nuevoCm2, par);
     peor('cabezaFuera', k, a, Math.max(0, p.cabeza.huecoMm - m.reposo.cabeza.huecoMm), `hueco ${p.cabeza.huecoMm} mm`);
     for (const [id, x] of Object.entries(p.blandos)) if (x.ligamento) { peor('ligamentoEnHuesoVertices', k, a, x.nuevos, `${id} en ${x.hueso}`); peor('ligamentoEnHuesoMm', k, a, x.mm, `${id} en ${x.hueso}`); }
@@ -69,13 +71,13 @@ export function evaluar(m) {
 }
 
 // Nombre corto de una pose en la tabla: el ángulo, y delante el movimiento si hay más de uno
-const CORTO = { elevacion_plano_escapular: 'PE', elevacion_flexion: 'F', elevacion_abduccion: 'AC' };
+const CORTO = { elevacion_plano_escapular: 'PE', elevacion_flexion: 'F', elevacion_abduccion: 'AC', rotacion_0: 'R0', rotacion_90: 'R90' };
 const etiqueta = (p, poses) => { const [mov, a] = p.split('@'); return new Set(poses.map(x => x.split('@')[0])).size > 1 ? `${CORTO[mov] || mov} ${a}°` : `${a}°`; };
 export function tablaCriterio(m) {
   const { ok, filas } = evaluar(m), poses = [...new Set(filas.map(f => f.pose))];
   const L = ['## Criterio del hombro (tools/modelo-3d/criterio-hombro.mjs)', '',
     ok ? '**Se cumple.**' : '**NO se cumple:** ' + filas.filter(f => !f.ok).map(f => `${f.regla} en ${f.pose} (${f.valor} > ${f.tope}${f.donde ? '; ' + f.donde : ''})`).join(' · '), '',
-    'Medido (tope); «—» = sin tope; ✗ = por encima. PE = plano de la escápula, F = flexión, AC = abducción coronal.', '', `| Regla | ${poses.map(p => etiqueta(p, poses)).join(' | ')} |`, `|---|${poses.map(() => '---').join('|')}|`];
+    'Medido (tope); «—» = sin tope; ✗ = por encima. PE = plano de la escápula, F = flexión, AC = abducción coronal, R0 = rotación con el brazo al lado, R90 = rotación a 82°.', '', `| Regla | ${poses.map(p => etiqueta(p, poses)).join(' | ')} |`, `|---|${poses.map(() => '---').join('|')}|`];
   for (const regla of Object.keys(CRITERIO)) { const fs = Object.fromEntries(filas.filter(f => f.regla === regla).map(f => [f.pose, f]));
     L.push(`| ${CRITERIO[regla].que} | ${poses.map(p => fs[p] ? `${Math.round(fs[p].valor * 100) / 100} (${fs[p].tope ?? '—'})${fs[p].ok ? '' : ' ✗'}` : '').join(' | ')} |`); }
   return L.join('\n') + '\n';

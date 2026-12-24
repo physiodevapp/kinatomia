@@ -1,6 +1,6 @@
 {
  "nota": "Puntos del esqueleto del hombro, medidos en el modelo (tools/modelo-3d/hombro-esqueleto.mjs); glb: SHA-256 del .glb publicado.",
- "glb": "11315a043c1d75593bd570a8b01d49593a223688ca60cddb977cbc53efdce1fa",
+ "glb": "ee68d0baa7f68032021f6306d3de6620d51fd5e027576c50e95d3513a830436f",
  "radioCabezaMm": 21.8,
  "puntos": {
   "centro_cabeza_humeral": [
@@ -60,7 +60,7 @@
   ]
  },
  "formas": {
-  "huella": "42a4de57b5954738",
+  "huella": "cb93af78478ebb93",
   "angulos": {
    "elevacion_plano_escapular": [
     20,
@@ -103,6 +103,23 @@
     110,
     120,
     130
+   ],
+   "rotacion_0": [
+    -40,
+    -30,
+    -20,
+    -10,
+    10,
+    20,
+    30
+   ],
+   "rotacion_90": [
+    20,
+    30,
+    40,
+    50,
+    60,
+    70
    ]
   },
   "piezas": [
@@ -111,6 +128,7 @@
    "arteria_supraescapular",
    "biceps_largo",
    "bursa_acromial_subcutanea",
+   "bursa_coracobraquial",
    "bursa_subacromial",
    "bursa_subdeltoidea",
    "capsula_ac",
@@ -120,6 +138,7 @@
    "coracohumeral",
    "deltoides_acromial",
    "deltoides_clavicular",
+   "deltoides_espinal",
    "disco_ac",
    "disco_ec",
    "dorsal_ancho",
@@ -128,9 +147,11 @@
    "fascia_cervical_superficial",
    "fascia_deltoidea",
    "fascia_pectoral",
+   "glenohumeral_inferior",
    "glenohumeral_medio",
    "glenohumeral_superior",
    "infraespinoso",
+   "lig_humeral_transverso",
    "nervio_accesorio",
    "nervio_escapular_dorsal",
    "nervio_pectoral_medial",
@@ -141,6 +162,7 @@
    "pectoral_menor",
    "redondo_mayor",
    "redondo_menor",
+   "rodete_glenoideo",
    "romboides_mayor",
    "serrato_anterior",
    "subclavio",
@@ -149,6 +171,7 @@
    "tendon_biceps_largo",
    "trapecio_descendente",
    "trapecio_transverso",
+   "vaina_intertubercular",
    "vena_axilar",
    "piel",
    "grasa_subcutanea"
