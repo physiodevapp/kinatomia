@@ -19,12 +19,26 @@
 #   · la escápula respecto al tórax en Y-X'-Z'' (rotación interna, superior y basculación posterior, como en el motor).
 # Fase: del fotograma de más rotación interna antes del máximo de externa hasta ese máximo (la rotación hecha monótona con su
 # máximo acumulado); cada sujeto se interpola a cada 10° de rotación y se da la media y la DE de los que cubren ese valor.
+# Extremos (decisión 2 del usuario, 2026-12-24): más allá de lo que cubren todos los sujetos, hasta donde quedan MIN_SUJETOS. Ahí
+# la media directa salta solo porque cambia quién queda en la muestra; por eso se suma, desde el último valor con todos, el
+# cambio medio de los mismos sujetos entre un ángulo y el siguiente (`extender`).
 import importlib.util, glob, os, sys
 import numpy as np
 
 _spec = importlib.util.spec_from_file_location('ritmo', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'henninger-ritmo.py'))
 R = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(R)
 u = R.u
+
+MIN_SUJETOS = 15
+
+def extender(V, n):
+    # V: sujetos × ángulos × columnas (NaN fuera de lo que cubre cada uno). Devuelve (índices, valores) con n ≥ MIN_SUJETOS
+    todos = [i for i in range(V.shape[1]) if n[i] == V.shape[0]]
+    val = {i: V[:, i].mean(0) for i in todos}
+    for paso, i in ((-1, todos[0]), (1, todos[-1])):
+        while 0 <= i + paso < V.shape[1] and n[i + paso] >= MIN_SUJETOS:
+            val[i + paso] = val[i] + np.nanmean(V[:, i + paso] - V[:, i], 0); i += paso
+    k = sorted(val); return k, np.array([val[i] for i in k])
 
 def rotacion_clinica(T, Hh, lado):
     Xt, Yt = T[:, :, 0], T[:, :, 1]
@@ -71,3 +85,7 @@ if __name__ == '__main__':
         print(' angulos:', [int(x) for x in rejilla[a:b]])
         for j, k in enumerate(['rotacionInterna', 'rotacionSuperior', 'basculacionPosterior']): print(f' {k}:', [round(float(x), 2) for x in m[a:b, j]])
         print(' elevacion:', [round(float(x), 1) for x in me[a:b]]); print(' plano:', [round(float(x), 1) for x in mp[a:b]])
+        k, V = extender(np.concatenate([E, EL[:, :, None], P[:, :, None]], 2), n)
+        print(f' con {MIN_SUJETOS} sujetos o más (los extremos, por el cambio medio de los mismos sujetos): {rejilla[k[0]]:.0f}…{rejilla[k[-1]]:.0f}°')
+        print(' angulos:', [int(rejilla[i]) for i in k]); print(' sujetos:', [int(n[i]) for i in k])
+        for j, (c, dec) in enumerate((('rotacionInterna', 2), ('rotacionSuperior', 2), ('basculacionPosterior', 2), ('elevacion', 1), ('plano', 1))): print(f' {c}:', [round(float(x), dec) for x in V[:, j]])

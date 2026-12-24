@@ -1,6 +1,6 @@
 {
  "nota": "Puntos del esqueleto del hombro, medidos en el modelo (tools/modelo-3d/hombro-esqueleto.mjs); glb: SHA-256 del .glb publicado.",
- "glb": "ee68d0baa7f68032021f6306d3de6620d51fd5e027576c50e95d3513a830436f",
+ "glb": "f278fbd489a7fc692f2609d59d39b5f56a554d6ff02313c78e600454ae45ae97",
  "radioCabezaMm": 21.8,
  "puntos": {
   "centro_cabeza_humeral": [
@@ -60,7 +60,7 @@
   ]
  },
  "formas": {
-  "huella": "cb93af78478ebb93",
+  "huella": "2177e5fc8ca6de16",
   "angulos": {
    "elevacion_plano_escapular": [
     20,
@@ -105,24 +105,31 @@
     130
    ],
    "rotacion_0": [
+    -60,
+    -50,
     -40,
     -30,
     -20,
     -10,
     10,
     20,
-    30
+    30,
+    40
    ],
    "rotacion_90": [
+    0,
+    10,
     20,
     30,
     40,
     50,
     60,
-    70
+    70,
+    80
    ]
   },
   "piezas": [
+   "arteria_circunfleja_escapular",
    "arteria_circunfleja_humeral_ant",
    "arteria_circunfleja_humeral_post",
    "arteria_supraescapular",
@@ -153,7 +160,9 @@
    "infraespinoso",
    "lig_humeral_transverso",
    "nervio_accesorio",
+   "nervio_axilar",
    "nervio_escapular_dorsal",
+   "nervio_mediano",
    "nervio_pectoral_medial",
    "nervio_subescapular_inf",
    "nervio_subescapular_sup",

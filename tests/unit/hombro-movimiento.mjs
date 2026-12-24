@@ -163,8 +163,8 @@ test('hombro, pasos 3b y 3d: formas por ángulo (aparte, en su archivo) calculad
     assert.ok(x.accesores.every(a => JF.accessors[a]?.count === base && JF.accessors[a].type === 'VEC3'), `${id}: formas con tantos vértices como la malla`);
     assert.deepEqual(x.nombres, MOVIMIENTOS_3D.hombro.flatMap(m => F.angulosFormas(m).map(a => nombreFormaHombro(m.id, a))), `${id}: nombres de las formas`); }
   // paso 4: las rotaciones, cada 10° de su rango («m» = negativo), sin la referencia salvo con el brazo separado
-  assert.deepEqual(F.angulosFormas(MOVIMIENTOS_3D.hombro.find(m => m.id === 'rotacion_0')), [-40, -30, -20, -10, 10, 20, 30]);
-  assert.deepEqual(F.angulosFormas(MOVIMIENTOS_3D.hombro.find(m => m.id === 'rotacion_90')), [20, 30, 40, 50, 60, 70]);
+  assert.deepEqual(F.angulosFormas(MOVIMIENTOS_3D.hombro.find(m => m.id === 'rotacion_0')), [-60, -50, -40, -30, -20, -10, 10, 20, 30, 40]);
+  assert.deepEqual(F.angulosFormas(MOVIMIENTOS_3D.hombro.find(m => m.id === 'rotacion_90')), [0, 10, 20, 30, 40, 50, 60, 70, 80]);
   // el rodete y las demás rígidas blandas también llevan formas (sin piel; el visor las pone igual)
   assert.ok(con.includes('rodete_glenoideo'), 'el rodete con formas');
   for (const id of con.filter(x => F.FORMAS_RIGIDAS.includes(x))) assert.equal(nodo[id].skin, undefined, `${id}: rígida`);
@@ -176,11 +176,11 @@ test('hombro, paso 4: las dos rotaciones con Henninger 2025 (ERaR y ERa90), sin 
   const R0 = ROT.find(m => m.id === 'rotacion_0'), R90 = ROT.find(m => m.id === 'rotacion_90');
   for (const m of ROT) { assert.deepEqual(MV.problemasMovimiento(m, { puntos: PTS, registro: REFERENCIAS }), [], m.id); assert.equal(m.fuente, 'Henninger 2025'); assert.equal(m.hombro.ritmo.fuente, 'Henninger 2025');
     assert.ok(m.nombre.length <= 32, m.nombre); assert.ok(!m.hombro.ritmo.clavicula, `${m.id}: los datos no traen la clavícula`);
-    // el rango es el que cubren todos los sujetos (henninger-rotaciones.py), y no se extrapola
+    // el rango es hasta donde llegan 15 sujetos o más (henninger-rotaciones.py), y no se extrapola
     assert.deepEqual([m.hombro.ritmo.angulos[0], m.hombro.ritmo.angulos.at(-1)], m.rango, `${m.id}: el rango es el de la tabla`);
     assert.ok(MV.problemasMovimiento({ ...m, rango: [m.rango[0] - 10, m.rango[1]] }, { puntos: PTS, registro: REFERENCIAS }).some(x => /pasa de lo que mide la fuente/.test(x)), `${m.id}: no se extrapola`); }
-  assert.deepEqual([R0.rango, R0.referencia, R0.hombro.rotacion.brazo], [[-40, 30], 0, 'reposo']);
-  assert.deepEqual([R90.rango, R90.referencia, R90.hombro.rotacion.brazo], [[20, 70], 20, 'separado']);
+  assert.deepEqual([R0.rango, R0.referencia, R0.hombro.rotacion.brazo], [[-60, 40], 0, 'reposo']);
+  assert.deepEqual([R90.rango, R90.referencia, R90.hombro.rotacion.brazo], [[0, 80], 20, 'separado']);
   assert.ok(/82°/.test(R90.nombre) && /13°/.test(R90.nombre), 'la elevación y el plano medidos, en el nombre');
   // el valor es la rotación clínica del antebrazo, a 0,01°; con el brazo al lado el húmero no se separa; a 90°, la elevación y el
   // plano de la tabla de los sujetos
@@ -199,6 +199,14 @@ test('hombro, paso 4: las dos rotaciones con Henninger 2025 (ERaR y ERa90), sin 
       assert.ok(Math.abs(ang[i] - esperado) < 0.01, `${m.id} a ${r}°, escápula ${k}`); } }
   // con el brazo al lado, a 0° nada se mueve (el reposo del modelo)
   for (const [s, gs] of Object.entries(MV.girosHombro(R0, 0, PTS))) for (const k of Object.keys(PTS)) assert.ok(cerca(MV.aplicarGiros(PTS[k], gs), PTS[k]), `${s} se mueve a 0°`);
+});
+
+test('hombro, rotaciones: en los extremos el visor sabe cuántos sujetos hay, y no se pasa de 15', () => {
+  const [R0, R90] = ROT, s = (m, v) => MV.sujetosEn(m, v)?.n ?? null;
+  assert.deepEqual([-60, -55, -50, -45, -40, 0, 30, 31, 40].map(v => s(R0, v)), [15, 15, 18, 18, null, null, null, 15, 15]);
+  assert.deepEqual([0, 5, 10, 15, 20, 70, 71, 80].map(v => s(R90, v)), [15, 15, 19, 19, null, null, 16, 16]);
+  assert.equal(MV.sujetosEn(MOVIMIENTOS_3D.hombro[0], 100), null, 'las elevaciones, con todos los sujetos');
+  for (const m of ROT) assert.ok(MV.problemasMovimiento({ ...m, hombro: { ...m.hombro, sujetos: { ...m.hombro.sujetos, n: m.hombro.sujetos.n.map((x, i) => i ? x : 14) } } }, { puntos: PTS, registro: REFERENCIAS }).some(x => /sujetos/.test(x)), `${m.id}: con 14 se rechaza`);
 });
 
 test('hombro, paso 4: las formas de las rotaciones, con ángulos negativos y la referencia del brazo separado', () => {

@@ -15,7 +15,7 @@ rotación axial del húmero de Kolz 2021 y formas por ángulo; desde el 3c, con 
 con los datos crudos in vivo de Henninger 2025; desde el 3d, los tres movimientos con Henninger 2025 en el plano de elevación
 medido en los sujetos (34, 75 y 21°, en su nombre) y las formas por ángulo aparte, en `hombro-formas.glb`, que el visor pide al
 entrar en un movimiento; desde el 3e, el plano escapular también hasta 130° y el cierre de las elevaciones, con su tabla del criterio y
-sus límites aceptados; desde el 4, las rotaciones con el brazo al lado (−40 a 30°) y a 82° de elevación en un plano de 13° (20 a 70°),
+sus límites aceptados; desde el 4, las rotaciones con el brazo al lado (−60 a 40°) y a 82° de elevación en un plano de 13° (0 a 80°; en los extremos llegan menos sujetos, 15 como mínimo, y el visor lo dice: `hombro.sujetos`),
 con Henninger 2025, y la cápsula y los ligamentos glenohumerales como bandas entre sus inserciones, sin colores por falta de fuente por
 ángulo; `docs/hombro/inventario.md`).
 

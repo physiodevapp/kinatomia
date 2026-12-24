@@ -113,6 +113,14 @@ function evaluar(ctx, mov, e, x, limiteC, prev = null) {
   return { coste: coste + 1e4 * (viol + dentro) + 100 * suma, viol, sep, dentro, hs, hc, ecN };
 }
 // Búsqueda por patrones (Hooke-Jeeves), pasos de 4° a 0,25°, desde `inicio`
+// Arranques de más, solo en los extremos con menos sujetos: a 80° de rotación, desde la postura de 70° la búsqueda se quedaba en
+// un mínimo local a 9,5° de la fuente, y hay otro a menos de 4°. En los demás ángulos no se usan (su tabla no cambia).
+const ARRANQUES_EXTREMO = [[4, 7.25, 12.5, 0.5, -0.25, -1.5], [5, 8, 20, 0.5, 0, -1], [8, 8, 25, 0.5, 0, -3], [3, 10, 20, 2, 0, -3]].map(v => Object.fromEntries(v.map((x, i) => [VARS[i], x])));
+const costePropio = x => x.rotacionInterna ** 2 + x.rotacionSuperior ** 2 + x.basculacionPosterior ** 2 + PESO_CLAVICULA * (x.retraccion ** 2 + x.elevacion ** 2 + x.rotacionPosterior ** 2) + PESO_SEPARACION * x.separacionAC ** 2;
+function resolverExtremo(ctx, mov, e, limiteC, prev) {
+  const sol = [prev, ...ARRANQUES_EXTREMO].map(a => resolver(ctx, mov, e, limiteC, a)).filter(s => s.viol < 1e-9 && !s.dentro);
+  return sol.length ? sol.reduce((a, b) => costePropio(b.x) < costePropio(a.x) ? b : a) : resolver(ctx, mov, e, limiteC, prev);
+}
 export function resolver(ctx, mov, e, limiteC, inicio = {}) {
   // varios arranques (la del ángulo anterior, la de la fuente y unos giros de la clavícula): la búsqueda es local
   const arranques = [inicio, {}, { retraccion: 10, elevacion: 10, rotacionPosterior: 10 }, { retraccion: 15, elevacion: 15, rotacionPosterior: 30 }, { rotacionPosterior: 20 }, { rotacionInterna: 5, rotacionSuperior: 5, rotacionPosterior: 20 }];
@@ -131,10 +139,14 @@ export async function calcular(movId = 'elevacion_plano_escapular', log = consol
   const c0 = holgura(ctx, libre, mov.referencia, {}, 'clavicula'), limiteC = Math.min(c0, HOLGURA_MM);
   log(`Holgura en reposo: escápula ${holgura(ctx, libre, mov.referencia, {}).toFixed(2)} mm (pedida ${HOLGURA_MM}); clavícula ${c0.toFixed(2)} mm (pedida ${limiteC.toFixed(2)})`);
   const angulos = [mov.rango[0], ...mov.hombro.ritmo.angulos.filter(a => a > mov.rango[0] && a <= mov.rango[1])], tabla = [];
-  let prev = {};
-  for (const e of angulos) {
-    const sol = e === mov.referencia && mov.hombro.rotacion?.brazo !== 'separado' ? { x: Object.fromEntries([...VARS, 'separacionAC'].map(k => [k, 0])), viol: 0, dentro: 0, hs: holgura(ctx, libre, e, {}), hc: c0 } : resolver(ctx, libre, e, limiteC, prev);
-    prev = sol.x; tabla.push(fila(e, sol.x));
+  // con extremos de menos sujetos (`hombro.sujetos`), se empieza en el primer ángulo que cubren todos y se sigue hacia los dos
+  // lados: así ampliar el rango no mueve lo ya calculado (cada ángulo parte del anterior)
+  const S = mov.hombro.sujetos, i0 = S ? angulos.indexOf(S.angulos[S.n.indexOf(S.total)]) : 0;
+  let prev = {}, primero = null;
+  for (const i of [...angulos.keys()].slice(i0).concat([...Array(i0).keys()].reverse())) {
+    const e = angulos[i]; if (i === i0 - 1) prev = primero;
+    const sol = e === mov.referencia && mov.hombro.rotacion?.brazo !== 'separado' ? { x: Object.fromEntries([...VARS, 'separacionAC'].map(k => [k, 0])), viol: 0, dentro: 0, hs: holgura(ctx, libre, e, {}), hc: c0 } : (S && S.n[S.angulos.indexOf(e)] < S.total ? resolverExtremo : resolver)(ctx, libre, e, limiteC, prev);
+    prev = sol.x; if (i === i0) primero = sol.x; tabla[i] = fila(e, sol.x);
     log(`${e}°: sin nada ${holgura(ctx, libre, e, {}).toFixed(1)} mm → ${COLUMNAS_DESLIZAMIENTO.map(k => `${k} ${(+sol.x[k] || 0).toFixed(2)}`).join(', ')} · escápula a ${sol.hs?.toFixed(2)} mm, clavícula a ${sol.hc?.toFixed(2)} mm${sol.viol > 1e-9 ? ` · NO CUMPLE (falta ${sol.viol.toFixed(2)} mm)` : ''}${sol.dentro ? ` · acromioclavicular: ${sol.dentro} triángulos uno en otro` : ''}${sol.ecN ? ` · esternoclavicular: ${sol.ecN.toFixed(1)} mm² uno en otro` : ''}`);
   }
   return { tabla, ctx, libre, limiteC };

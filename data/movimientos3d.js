@@ -368,12 +368,14 @@ export const MOVIMIENTOS_3D = {
     // ── Rotaciones (paso 4, tanda ii; docs/hombro/inventario.md, «Paso 4») ── Henninger 2025, ERaR y ERa90 (los mismos datos y la
     // misma cuenta de marcos de la ISB que las elevaciones; tools/modelo-3d/henninger-rotaciones.py). El valor es la rotación
     // «clínica» (externa +): el antebrazo, con el codo a 90°, desde «hacia delante» (lib/movimiento3d.js, rotacionClinica). Rango:
-    // lo que cubren todos los sujetos, como en las elevaciones.
+    // hasta donde llegan 15 sujetos o más (decisión del usuario, 2026-12-24); fuera de lo que cubren todos, el visor dice cuántos (`hombro.sujetos`).
     {
       id: 'rotacion_0', alias: ['rotación con el brazo al lado', 'external rotation in adduction', 'ER1', 'rotación externa', 'rotación interna'], plano: 'transversal', nombre: 'Rotación, brazo al lado', articulacion: 'hombro',
       mueve: ['humero', 'escapula', 'clavicula'],
-      rango: [-40, 30], referencia: 0,
+      rango: [-60, 40], referencia: 0,
       hombro: {
+        // Cuántos de los 19 llegan a cada ángulo: fuera de −40…30° el visor lo dice (decisión del usuario, 2026-12-24: hasta donde quedan 15)
+        sujetos: { total: 19, angulos: [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40], n: [15, 18, 19, 19, 19, 19, 19, 19, 19, 19, 15] },
         // El húmero se queda en el reposo del modelo (elevación humerotorácica 14°; los sujetos, 14,1–15,5° de media) y gira
         // alrededor de su eje largo lo que pide el valor.
         rotacion: { fuente: 'Henninger 2025', brazo: 'reposo' },
@@ -381,67 +383,70 @@ export const MOVIMIENTOS_3D = {
           fuente: 'Henninger 2025',
           // Henninger 2025, ERaR («internal to max external rotation and back, with the arm hanging at the side, elbow flexed 90
           // degrees, thumb up»; 19 sujetos, uno no la tiene): escápula respecto al tórax en Y-X'-Z'', de la rotación interna máxima a
-          // la externa máxima, media a cada 10° de rotación de −40 a 30° (lo que cubren los 19). Se usa el cambio desde 0°
+          // la externa máxima, media a cada 10° de rotación de −40 a 30° (lo que cubren los 19); a −60, −50 y 40°, por el cambio
+          // medio de los mismos sujetos desde el ángulo anterior (henninger-rotaciones.py, `extender`). Se usa el cambio desde 0°
           // (`reposo`: los mismos sujetos a 0°, elevación 14,1°, la del reposo del modelo).
-          angulos: [-40, -30, -20, -10, 0, 10, 20, 30],
+          angulos: [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40],
           escapula: {
-            rotacionInterna: [33.9, 33.51, 33.11, 32.72, 32.25, 31.68, 30.94, 29.81],
-            rotacionSuperior: [4.22, 4.08, 4.05, 4.04, 4.02, 4.01, 4.03, 4.1],
-            basculacionPosterior: [-11.77, -11.77, -11.78, -11.75, -11.73, -11.75, -11.81, -12.06],
+            rotacionInterna: [34.42, 34.2, 33.9, 33.51, 33.11, 32.72, 32.25, 31.68, 30.94, 29.81, 28.2],
+            rotacionSuperior: [5.15, 4.48, 4.22, 4.08, 4.05, 4.04, 4.02, 4.01, 4.03, 4.1, 4.12],
+            basculacionPosterior: [-11.65, -11.8, -11.77, -11.77, -11.78, -11.75, -11.73, -11.75, -11.81, -12.06, -12.13],
           },
           reposo: { escapula: { rotacionInterna: 32.25, rotacionSuperior: 4.02, basculacionPosterior: -11.73 } },
         },
         // El deslizamiento (tools/modelo-3d/hombro-contacto.mjs --comprobar; del modelo, no de una fuente), como en las elevaciones:
         // [rotación, clavícula (retracción, elevación, rotación posterior), desvío de la escápula (rotación interna, superior,
-        // basculación posterior), separación de la acromioclavicular (mm)]. Aquí la escápula no llega al tórax: lo que pide es que
+        // basculación posterior), separación de la acromioclavicular (mm)]. De −60 a 30° la escápula no llega al tórax (a 40°, 2 mm): lo que pide es que
         // la acromioclavicular no se meta una en otra al girar la escápula respecto a la clavícula.
         deslizamiento: {
-          tabla: [[-40,1,0,0,0,0,0,0.2],[-30,1.5,0,0,0,0,0,0.2],[-20,1.75,0,0,0,0,0,0.2],[-10,1.25,0,0,0,0,0,0.3],[0,0,0,0,0,0,0,0],[10,1,0,0,0,0,0,0.4],[20,1.75,0,0,0,0,0,0.4],[30,1.75,0,0,0,0,0,0.5]],
-          nota: 'Calculado con los huesos del modelo (sin cifra de fuente): la escápula no llega al tórax en este recorrido; para que la acromioclavicular no se meta una en otra al girar la escápula, la clavícula se retrae hasta 1,75° y la acromioclavicular se separa hasta 0,5 mm.',
+          tabla: [[-60,1.25,0,0,0,0,0,0.1],[-50,0.75,0,0,0,0,0,0.2],[-40,1,0,0,0,0,0,0.2],[-30,1.5,0,0,0,0,0,0.2],[-20,1.75,0,0,0,0,0,0.2],[-10,1.25,0,0,0,0,0,0.3],[0,0,0,0,0,0,0,0],[10,1,0,0,0,0,0,0.4],[20,1.75,0,0,0,0,0,0.4],[30,1.75,0,0,0,0,0,0.5],[40,2.25,0.25,0,0,0,0,0.6]],
+          nota: 'Calculado con los huesos del modelo (sin cifra de fuente): la escápula de la fuente no llega al tórax hasta 30° (a 40° entraría 2 mm); para que no entre y la acromioclavicular no se meta una en otra al girar la escápula, la clavícula se retrae hasta 2,25° y la acromioclavicular se separa hasta 0,6 mm.',
         },
       },
       fuente: 'Henninger 2025',
       fuenteTexto: 'Henninger 2025 (datos crudos in vivo de Kolz 2021: fluoroscopia biplana, 19 hombros sanos, ERaR, Zenodo, CC BY 4.0)',
-      nota: 'Rotación externa (+) e interna (−) con el brazo al lado y el codo a 90°: el valor es el ángulo del antebrazo desde «hacia delante», medido igual en los sujetos y en el modelo. De −40 a 30°, lo que cubren los 19 sujetos de Henninger 2025 (ERaR; los que más llegan, a 88° de interna y 83° de externa). La escápula gira lo que miden los datos (unos 4° de retracción, la rotación interna de la escápula, de −40 a 30°; la rotación superior y la basculación casi no cambian). Sin cifra propia (no se inventa): el húmero se queda en el reposo del modelo (14°; los sujetos, 14–15°) y en reposo su rotación es 0 (el recorte no deja los epicóndilos); la clavícula solo gira lo que pide el deslizamiento y la cabeza no se traslada (fase iv). Qué banda de la cápsula se tensa en este recorrido no tiene cifra por ángulo en una fuente leída: los ligamentos van sin color (Nourissat 2024, en cadáver, ve tensa la banda anterior del glenohumeral inferior a 97° de externa y la posterior a 64° de interna, fuera de este rango).',
+      nota: 'Rotación externa (+) e interna (−) con el brazo al lado y el codo a 90°: el valor es el ángulo del antebrazo desde «hacia delante», medido igual en los sujetos y en el modelo. De −40 a 30° llegan los 19 sujetos de Henninger 2025 (ERaR); en los extremos, menos: 18 a −50°, 15 a −60° y 15 a 40° (los que más, a 88° de interna y 83° de externa). Ahí la media se calcula con el cambio de los mismos sujetos desde el ángulo anterior, para que no salte por quién falta. La escápula gira lo que miden los datos (unos 6° de retracción, la rotación interna de la escápula, de −60 a 40°; la rotación superior y la basculación cambian alrededor de 1° o menos). Sin cifra propia (no se inventa): el húmero se queda en el reposo del modelo (14°; los sujetos, 14–18°) y en reposo su rotación es 0 (el recorte no deja los epicóndilos); la clavícula solo gira lo que pide el deslizamiento y la cabeza no se traslada (fase iv). Qué banda de la cápsula se tensa en este recorrido no tiene cifra por ángulo en una fuente leída: los ligamentos van sin color (Nourissat 2024, en cadáver, ve tensa la banda anterior del glenohumeral inferior a 97° de externa y la posterior a 64° de interna, fuera de este rango, la segunda por poco).',
     },
     {
       id: 'rotacion_90', alias: ['rotación a 90° de abducción', 'external rotation at 90 abduction', 'ER2', 'ERa90'], plano: 'transversal', nombre: 'Rotación a 82° (plano de 13°)', articulacion: 'hombro',
       mueve: ['humero', 'escapula', 'clavicula'],
-      rango: [20, 70], referencia: 20,
+      rango: [0, 80], referencia: 20,
       hombro: {
+        sujetos: { total: 20, angulos: [0, 10, 20, 30, 40, 50, 60, 70, 80], n: [15, 19, 20, 20, 20, 20, 20, 20, 16] },
         // El húmero va a la elevación y el plano que midieron los sujetos para cada valor (Henninger 2025, ERa90, instruida «at
-        // roughly 90 degrees of humerothoracic coronal plane elevation»: 81–84° de elevación, plano de 12–14°) y gira alrededor de
+        // roughly 90 degrees of humerothoracic coronal plane elevation»: 81–84° de elevación, plano de 10–14°) y gira alrededor de
         // su eje largo lo que pide el valor.
         rotacion: {
           fuente: 'Henninger 2025', brazo: 'separado',
-          angulos: [20, 30, 40, 50, 60, 70],
-          elevacion: [81.1, 81.6, 82.3, 83.1, 83.8, 84.3],
-          plano: [11.8, 12.4, 12.9, 13.4, 13.9, 14.0],
+          angulos: [0, 10, 20, 30, 40, 50, 60, 70, 80],
+          elevacion: [81.2, 81.1, 81.1, 81.6, 82.3, 83.1, 83.8, 84.3, 84.4],
+          plano: [10.4, 11.2, 11.8, 12.4, 12.9, 13.4, 13.9, 14.0, 14.0],
         },
         ritmo: {
           fuente: 'Henninger 2025',
-          // Henninger 2025, ERa90 (20 sujetos), como ERaR: media a cada 10° de rotación de 20 a 70° (lo que cubren los 20). El cambio
+          // Henninger 2025, ERa90 (20 sujetos), como ERaR: media a cada 10° de rotación de 20 a 70° (lo que cubren los 20); a 0, 10 y 80°, por el
+          // cambio medio de los mismos sujetos. El cambio
           // se cuenta desde la postura de la fuente con el brazo al lado a 0° de rotación (ERaR; la del reposo del modelo).
-          angulos: [20, 30, 40, 50, 60, 70],
+          angulos: [0, 10, 20, 30, 40, 50, 60, 70, 80],
           escapula: {
-            rotacionInterna: [32.53, 32.7, 32.9, 32.98, 32.86, 32.31],
-            rotacionSuperior: [23.9, 24.69, 25.68, 26.94, 28.61, 31.08],
-            basculacionPosterior: [-2.85, -2.13, -1.31, -0.26, 1.16, 3.27],
+            rotacionInterna: [32.36, 32.45, 32.53, 32.7, 32.9, 32.98, 32.86, 32.31, 30.87],
+            rotacionSuperior: [22.92, 23.29, 23.9, 24.69, 25.68, 26.94, 28.61, 31.08, 33.71],
+            basculacionPosterior: [-3.65, -3.37, -2.85, -2.13, -1.31, -0.26, 1.16, 3.27, 5.84],
           },
           reposo: { escapula: { rotacionInterna: 32.25, rotacionSuperior: 4.02, basculacionPosterior: -11.73 } },
         },
         // El deslizamiento (hombro-contacto.mjs --comprobar; del modelo): con la escápula de la fuente a 81–84° de elevación, el borde
-        // medial entra 5–6 mm en las costillas; esto es lo que se aparta la postura, lo menos posible, para que no entre. Aquí no hay
+        // medial entra 5–7 mm en las costillas; esto es lo que se aparta la postura, lo menos posible, para que no entre. Aquí no hay
         // cero en la referencia: el brazo ya está separado.
         deslizamiento: {
-          tabla: [[20,5,8,17.25,0.5,0,-0.5,0.2],[30,5,6.75,16.5,0.5,-0.25,-1.5,0.2],[40,4.5,7.25,16,0.5,-0.25,-1.5,0.8],[50,4,7.25,12.5,0.5,-0.25,-1.5,1.7],[60,2.25,5.25,14.25,0.5,3.75,-1.5,1.6],[70,2.25,5.25,17,0.5,3.75,-1.5,1.7]],
-          nota: 'Calculado con los huesos del modelo (sin cifra de fuente): la postura más cercana a la de Henninger 2025 con la que la escápula queda a 2 mm o más del tórax (con la escápula de la fuente, el borde medial entra 5–6 mm en las costillas). La clavícula gira hasta 5° de retracción, 8° de elevación y 17,25° de rotación posterior; la escápula se aparta de la fuente hasta 0,5° de rotación interna, 3,75° de rotación superior y 1,5° de basculación anterior; la acromioclavicular se separa hasta 1,7 mm.',
+          tabla: [[0,3.5,5.75,9.5,0.25,-0.25,-2.5,0.6],[10,4,5.75,12.25,0.5,-0.25,-2.5,0.1],[20,5,8,17.25,0.5,0,-0.5,0.2],[30,5,6.75,16.5,0.5,-0.25,-1.5,0.2],[40,4.5,7.25,16,0.5,-0.25,-1.5,0.8],[50,4,7.25,12.5,0.5,-0.25,-1.5,1.7],[60,2.25,5.25,14.25,0.5,3.75,-1.5,1.6],[70,2.25,5.25,17,0.5,3.75,-1.5,1.7],[80,3,6.75,24,2,1.5,-3,0.9]],
+          nota: 'Calculado con los huesos del modelo (sin cifra de fuente): la postura más cercana a la de Henninger 2025 con la que la escápula queda a 2 mm o más del tórax (con la escápula de la fuente, el borde medial entra 5–7 mm en las costillas). La clavícula gira hasta 5° de retracción, 8° de elevación y 24° de rotación posterior; la escápula se aparta de la fuente hasta 2° de rotación interna, 3,75° de rotación superior y 3° de basculación anterior; la acromioclavicular se separa hasta 1,7 mm.',
         },
       },
       fuente: 'Henninger 2025',
       fuenteTexto: 'Henninger 2025 (datos crudos in vivo de Kolz 2021: fluoroscopia biplana, 20 hombros sanos, ERa90, Zenodo, CC BY 4.0)',
-      limite: limiteTroquiter(20, 68, '1,26'),
-      nota: 'Rotación externa con el brazo separado y el codo a 90°, en la postura que midieron los sujetos: 81–84° de elevación humerotorácica en un plano de 12–14° por delante del coronal (instruida a «unos 90° de elevación en el plano coronal»; no en el plano de la escápula). El valor es el ángulo del antebrazo desde la horizontal hacia delante (externa: hacia arriba). De 20 a 70°, lo que cubren los 20 sujetos de Henninger 2025 (ERa90; empiezan entre 56° de interna y 14° de externa y llegan a 73–105°). La escápula gira lo que miden los datos desde la postura con el brazo al lado: unos 20° de rotación superior y 9° de basculación posterior para llegar a la base, y de 20 a 70° otros 7° de rotación superior y 6° de basculación posterior. Sin cifra propia: la clavícula solo gira lo que pide el deslizamiento y la cabeza no se traslada (fase iv). Qué banda de la cápsula se tensa no tiene cifra por ángulo en una fuente leída: los ligamentos van sin color (Massimini 2012, in vivo, da el alargamiento de cada banda solo a 90° de abducción con la rotación externa o interna máxima; Nourissat 2024, en cadáver, ve tensa la banda anterior del glenohumeral inferior a 81° de externa).',
+      limite: limiteTroquiter(2, 68, '1,26'),
+      nota: 'Rotación externa con el brazo separado y el codo a 90°, en la postura que midieron los sujetos: 81–84° de elevación humerotorácica en un plano de 10–14° por delante del coronal (instruida a «unos 90° de elevación en el plano coronal»; no en el plano de la escápula). El valor es el ángulo del antebrazo desde la horizontal hacia delante (externa: hacia arriba). De 20 a 70° llegan los 20 sujetos de Henninger 2025 (ERa90; empiezan entre 56° de interna y 14° de externa y llegan a 73–105°); en los extremos, menos: 19 a 10°, 15 a 0° y 16 a 80°. Ahí la media se calcula con el cambio de los mismos sujetos desde el ángulo anterior, para que no salte por quién falta. La escápula gira lo que miden los datos desde la postura con el brazo al lado: unos 20° de rotación superior y 9° de basculación posterior para llegar a 20°, y de 20 a 80° otros 10° de rotación superior y 9° de basculación posterior. Sin cifra propia: la clavícula solo gira lo que pide el deslizamiento y la cabeza no se traslada (fase iv). Qué banda de la cápsula se tensa no tiene cifra por ángulo en una fuente leída: los ligamentos van sin color (Massimini 2012, in vivo, da el alargamiento de cada banda solo a 90° de abducción con la rotación externa o interna máxima; Nourissat 2024, en cadáver, ve tensa la banda anterior del glenohumeral inferior a 81° de externa).',
     },
   ],
 };

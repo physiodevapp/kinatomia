@@ -17,7 +17,7 @@ import { esHueso, estadoInicial3d, capaEntrada, fraccionEnvolvente, pesosFormas,
 // Preparado para irse a un repositorio aparte, kinatomia (docs/entrena-3d.md, «Visor preparado para kinatomia»): no
 // importa nada de PhysiQ fuera de su frontera (ni data/anatomia.js ni Kenhub ni el registro de referencias); lo que
 // carga (modelo, JSON, licencia, su CSS) se resuelve respecto a este módulo, no a la página que lo usa.
-import { poseHuesos, ejeDesdePuntos, insercionesEnPose, alargamientos, colorAlargamiento, ESCALA_ALARGAMIENTO, DIRECCIONES, aplicarGiros, gruposMovimientos, rangoTest, valorInicialLesion, piezasLesion } from './lib/movimiento3d.js';
+import { poseHuesos, ejeDesdePuntos, insercionesEnPose, alargamientos, colorAlargamiento, ESCALA_ALARGAMIENTO, DIRECCIONES, aplicarGiros, gruposMovimientos, rangoTest, valorInicialLesion, piezasLesion, sujetosEn } from './lib/movimiento3d.js';
 // El .glb va comprimido con meshopt (tools/modelo-3d/comprimir.mjs): el decodificador es el de three.js,
 // copiado sin cambios, sin red (wasm dentro del propio archivo).
 const cargador = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -564,6 +564,8 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   // Rotación: el sentido va con el valor («10° ext.», «4° int.»); los tests en mm, con decimales.
   const textoValor = (largo = false) => MOV.mov.tipo === 'rotacion' || MOV.mov.hombro?.rotacion ? `${numero(Math.abs(MOV.angulo))}${largo ? ' grados' : '°'}${MOV.angulo > 0 ? (largo ? ' de rotación externa' : ' ext.') : MOV.angulo < 0 ? (largo ? ' de rotación interna' : ' int.') : ''}`
     : esTest() && !enGrados() ? `${numero(MOV.angulo)}${largo ? ' milímetros' : ' mm'}` : esTest() ? `${numero(MOV.angulo)}${largo ? ' grados' : '°'}` : `${Math.round(MOV.angulo)}${largo ? ' grados' : '°'}`;
+  // Cuántos sujetos hay detrás del valor (rotaciones del hombro, `hombro.sujetos`): siempre a la vista, para que el pie no baile
+  const textoSujetos = () => { const S = MOV.mov.hombro?.sujetos, x = sujetosEn(MOV.mov, MOV.angulo); return !S ? '' : x ? `Extremo: medido en ${x.n} de ${x.total} sujetos.` : `Medido en los ${S.total} sujetos.`; };
   const insignia = () => MOV.mov.tipo === 'rotacion' || MOV.mov.hombro?.rotacion ? numero(MOV.angulo) + '°' : esTest() ? numero(MOV.angulo) : Math.round(MOV.angulo) + '°';
   const esTest = () => ['traslacion', 'apertura', 'rotacion'].includes(MOV?.mov.tipo);
   const enGrados = () => !esTest() || MOV.mov.unidad === '°';
@@ -1014,6 +1016,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     if (animTest) { cancelAnimationFrame(animTest); animTest = 0; }   // tocarlo a mano para la animación de «Ver en 3D»
     MOV.angulo = v; posarMovimiento();
     raiz.querySelector('#v3MovGrados').textContent = textoValor();
+    const suj = raiz.querySelector('#v3MovSujetos'); if (suj) suj.textContent = textoSujetos();
     const rango = raiz.querySelector('#v3MovRango');
     if (rango) { if (+rango.value !== v) rango.value = v; rango.setAttribute('aria-valuetext', textoValor(true)); }
     if (menu === 'movimiento') pintarMenu();
@@ -1314,6 +1317,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
         ${leyenda ? `<div class="v3-mov-chips" id="v3MovChips" role="group" aria-label="Leyenda">${chipsHTML()}${tiposHTML()}</div>` : ''}
         ${lesionHTML(m)}
         ${m.limite ? `<p class="v3-mov-limite">${esc(m.limite.corto)}</p>` : ''}
+        ${m.hombro?.sujetos ? `<p class="v3-mov-limite" id="v3MovSujetos">${esc(textoSujetos())}</p>` : ''}
         <div class="v3-mov-fila"><button class="v3-ficha-btn" data-v3="piel" aria-pressed="${pielVisible()}"${E.aislada ? ' disabled' : ''} title="${E.aislada ? 'Con una pieza aislada no se aplica: «Mostrar todo» para volver' : pielVisible() ? 'Quitar la piel' : 'Ver la piel'}">Piel</button><button class="v3-ficha-btn" data-v3="hueso" aria-pressed="${huesoPulsado()}"${sinHuesos() ? ' disabled' : ''} title="${sinHuesos() ? 'Los huesos están quitados en Tejidos' : huesoPulsado() ? 'Hueso opaco: tócalo para verlo translúcido' : 'Hueso translúcido: tócalo para verlo opaco'}">Hueso</button>
         ${rangoHTML(m)}</div>
         ${m.marcas ? `<datalist id="v3MovMarcas">${m.marcas.map(x => `<option value="${x.valor}"></option>`).join('')}</datalist>` : ''}</div>`;
