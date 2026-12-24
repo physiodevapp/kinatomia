@@ -984,8 +984,10 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
       <p class="v3-mov-etq">${esc(m.nombre)} · <b>${Math.round(MOV.angulo * 10) / 10}${unidad()}</b></p>
       ${esTest()
         ? `<p class="v3-pop-nota">Con la rodilla a ${m.base.angulo}°. Esquema: en magenta, la estructura que el test pone a prueba; la flecha, hacia dónde va la mano que mueve ${m.mueve.includes('rotula') ? 'la rótula' : 'la pierna'}.</p>${lesionPopHTML(m)}`
+        : !conCurva(m) ? '<p class="v3-pop-nota">Los ligamentos van sin color: este movimiento no lleva cifras de cuánto se alargan.</p>'
         : `<p class="v3-pop-nota">Esquema: el color de cada ligamento dice cuánto se alarga respecto a ${m.referencia}°, según la fuente (no es fuerza ni carga).</p>`}
-      <div class="v3-mov-escala">${escala}</div>
+      ${esTest() || conCurva(m) ? `<div class="v3-mov-escala">${escala}</div>` : ''}
+      ${m.limite ? `<p class="v3-pop-nota"><b>Límite del modelo:</b> ${esc(m.limite.texto)}</p>` : ''}
       ${esTest() && !MOV.oculto ? notaTendonHTML(m) : ''}
       ${esTest() ? ((m.marcas || []).length ? `<ul class="v3-mov-marcas">${m.marcas.map(x => `<li><b>${m.tipo === 'rotacion' ? `${String(Math.abs(x.valor)).replace('.', ',')}° ${x.valor > 0 ? 'ext.' : 'int.'}` : `${String(x.valor).replace('.', ',')}${unidad()}`}</b> ${esc(x.texto)}</li>`).join('')}</ul>` : '') : `<ul class="v3-mov-ligs" id="v3MovLigs">${ligamentosMovHTML(e)}</ul>`}
       ${m.nota ? `<p class="v3-pop-nota">${esc(m.nota)}</p>` : ''}
@@ -1311,6 +1313,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
         <button class="v3-ficha-x" data-v3="salir-movimiento" aria-label="Salir del movimiento" title="Salir del movimiento">${ICONO.cerrar}</button>
         ${leyenda ? `<div class="v3-mov-chips" id="v3MovChips" role="group" aria-label="Leyenda">${chipsHTML()}${tiposHTML()}</div>` : ''}
         ${lesionHTML(m)}
+        ${m.limite ? `<p class="v3-mov-limite">${esc(m.limite.corto)}</p>` : ''}
         <div class="v3-mov-fila"><button class="v3-ficha-btn" data-v3="piel" aria-pressed="${pielVisible()}"${E.aislada ? ' disabled' : ''} title="${E.aislada ? 'Con una pieza aislada no se aplica: «Mostrar todo» para volver' : pielVisible() ? 'Quitar la piel' : 'Ver la piel'}">Piel</button><button class="v3-ficha-btn" data-v3="hueso" aria-pressed="${huesoPulsado()}"${sinHuesos() ? ' disabled' : ''} title="${sinHuesos() ? 'Los huesos están quitados en Tejidos' : huesoPulsado() ? 'Hueso opaco: tócalo para verlo translúcido' : 'Hueso translúcido: tócalo para verlo opaco'}">Hueso</button>
         ${rangoHTML(m)}</div>
         ${m.marcas ? `<datalist id="v3MovMarcas">${m.marcas.map(x => `<option value="${x.valor}"></option>`).join('')}</datalist>` : ''}</div>`;

@@ -2248,6 +2248,21 @@ misma tabla de topes; **ningún tope se ha subido**.
 - **La rodilla no cambia:** `rodilla.glb` y sus JSON sin tocar; en `lib/` solo la rama del hombro y las formas del hombro; las pruebas de la
   rodilla pasan igual.
 
+### Revisión y decisiones del usuario (2026-12-24)
+
+Aceptadas las cinco propuestas sobre las cuestiones de abajo:
+
+1. La rotación se queda «a 82° (plano de 13°)», la postura medida.
+2. Rangos con n ≥ 15, rotulando que en los extremos hay menos sujetos: **en otro PR**.
+3. Ligamentos sin color; más adelante, solo en las posturas con cifra y cuando haya tests en ellas.
+4. Sin formas cada 5°, por peso.
+5. El troquíter es un límite aceptado, y **el visor lo dice**: campo `limite` en `data/movimientos3d.js`, una línea en el pie y la
+   explicación en la leyenda. Medido con `medir-hombro.mjs`: abducción de 65 a 130° (0 a 60°), plano escapular de 90 a 118° (0 a 85 y
+   a 125°) y rotación a 82° de 20 a 68° (0 a 70°).
+
+También se corrige la leyenda de los movimientos sin cifras de ligamentos: decía que el color indicaba cuánto se alargan y
+enseñaba la escala, aunque van sin color. La rodilla no cambia.
+
 ### Pendiente y decisiones para el usuario
 
 1. **La rotación «a 90°» es la de los sujetos: 82° de elevación en un plano de 13°** (instruida en el coronal), no a 90° en el plano de la

@@ -213,3 +213,11 @@ test('hombro, paso 4: las formas de las rotaciones, con ángulos negativos y la 
   assert.deepEqual(pesosFormasHombro(n, 'elevacion_flexion', 17, 14), [0, 0, 0, 0, 0, 0.5]);
   assert.equal(nombreFormaHombro('rotacion_0', -40), 'rotacion_0_m40');
 });
+
+test('hombro: el solape del troquíter con el acromion va dicho como límite del modelo, donde se midió', () => {
+  const con = MOVIMIENTOS_3D.hombro.filter(m => m.limite).map(m => m.id);
+  assert.deepEqual(con, ['elevacion_plano_escapular', 'elevacion_abduccion', 'rotacion_90']);
+  for (const m of MOVIMIENTOS_3D.hombro.filter(m => m.limite)) { assert.ok(/No indica pinzamiento/.test(m.limite.corto) && /no indica pinzamiento/.test(m.limite.texto), m.id);
+    assert.ok(MV.problemasMovimiento({ ...m, limite: { corto: 'x' } }, { puntos: PTS, registro: REFERENCIAS }).some(x => /límite/.test(x)), `${m.id}: sin explicación se rechaza`); }
+  assert.ok(MOVIMIENTOS_3D.rodilla.every(m => !m.limite), 'la rodilla no cambia');
+});

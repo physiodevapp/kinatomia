@@ -131,6 +131,12 @@ async function pasadaHombro({ nombre, viewport, movil }) {
       const mb = await estado(), texto = await page.textContent('#v3MovGrados');
       comprobar(ma.movimiento?.id === id && ma.movimiento.angulo === a && mb.movimiento.angulo === b && /ext\./.test(texto), `${id} entra, va de ${a} a ${b}° y dice «ext.»`, [ma.movimiento?.angulo, mb.movimiento?.angulo, texto]);
     }
+    // el límite del modelo a la vista, y la leyenda sin escala de color (el hombro no la tiene)
+    const pie = await page.textContent('.v3-mov-pie');
+    await page.click('.v3-mov-sel');
+    const ley = await page.evaluate(() => { const d = document.querySelector('.v3-mov-mas'); return { texto: d.textContent, escala: !!d.querySelector('.v3-mov-escala') }; });
+    comprobar(/No indica pinzamiento/.test(pie) && /Límite del modelo:/.test(ley.texto) && /van sin color/.test(ley.texto) && !ley.escala, 'rotacion_90 dice el límite del troquíter en el pie y en la leyenda, sin escala de color', [pie, ley.escala]);
+    await page.keyboard.press('Escape');
     const conFormas = await page.evaluate(() => document.querySelector('.visor-3d').formasHombro());
     comprobar(conFormas.includes('rodete_glenoideo') && conFormas.includes('capsula_glenohumeral'), 'el rodete (rígido) y la cápsula, con sus formas', conFormas.length);
     await page.click('.v3-herr [data-v3="movimiento"]');
