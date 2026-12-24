@@ -2258,10 +2258,38 @@ Aceptadas las cinco propuestas sobre las cuestiones de abajo:
 4. Sin formas cada 5°, por peso.
 5. El troquíter es un límite aceptado, y **el visor lo dice**: campo `limite` en `data/movimientos3d.js`, una línea en el pie y la
    explicación en la leyenda. Medido con `medir-hombro.mjs`: abducción de 65 a 130° (0 a 60°), plano escapular de 90 a 118° (0 a 85 y
-   a 125°) y rotación a 82° de 20 a 68° (0 a 70°).
+   a 125°) y rotación a 82° de 20 a 68° (0 a 70°; con el rango ampliado, desde 2°).
 
 También se corrige la leyenda de los movimientos sin cifras de ligamentos: decía que el color indicaba cuánto se alargan y
 enseñaba la escala, aunque van sin color. La rodilla no cambia.
+
+### Los extremos de las rotaciones, con 15 sujetos o más (2026-12-24, decisión 2)
+
+`rotacion_0`: de −40…30° a **−60…40°**. `rotacion_90`: de 20…70° a **0…80°**. Lo ya publicado no cambia: las filas antiguas de las tablas
+(fuente y deslizamiento) son las mismas.
+
+| | −60 | −50 | 40 | | 0 | 10 | 80 |
+|---|---|---|---|---|---|---|---|
+| Sujetos (de 19 · de 20) | 15 | 18 | 15 | | 15 | 19 | 16 |
+| Rotación interna de la escápula: media directa → la usada | 35,06 → 34,42 | 34,16 → 34,2 | 28,09 → 28,2 | | 33,11 → 32,36 | 32,7 → 32,45 | 30,08 → 30,87 |
+| Rotación superior | 5,31 → 5,15 | 4,66 → 4,48 | 3,76 → 4,12 | | 23,66 → 22,92 | 23,29 → 23,29 | 33,24 → 33,71 |
+| Basculación posterior | −12,47 → −11,65 | −12,29 → −11,8 | −10,85 → −12,13 | | −4,34 → −3,65 | −3,91 → −3,37 | 5,92 → 5,84 |
+| Troquíter bajo el acromion, cm² | 0 | 0 | 0 | | 0 | 0,45 | 0 |
+| Cápsula, ligamento o rodete en hueso, vértices nuevos (6) | 4 | 2 | 5 | | 6 | 3 | 8 ✗ |
+| Todo lo que asoma por la fascia, mm² (130 · 850) | 1628 ✗ | 1331 ✗ | 1414 ✗ | | 1442 ✗ | 1194 ✗ | 3098 ✗ |
+| Otra cosa por delante de la piel, mm² (2 · 10) | 1188 ✗ | 983 ✗ | 176 ✗ | | 1080 ✗ | 952 ✗ | 2039 ✗ |
+
+- **La media usada.** Donde faltan sujetos, la media directa salta solo porque cambia quién queda. Se suma, desde el último ángulo con
+  todos, el cambio medio de los mismos sujetos entre un ángulo y el siguiente (`extender` en `henninger-rotaciones.py`). La diferencia con
+  la directa es de 1,3° como mucho, muy por debajo de la DE entre sujetos (4–8°).
+- **El visor lo dice:** `hombro.sujetos` y una línea en el pie («Extremo: medido en 15 de 19 sujetos» · «Medido en los 19 sujetos»). Entre
+  dos ángulos cuenta el menor.
+- **Deslizamiento.** A 80° la búsqueda se quedaba en un mínimo local a 9,5° de la fuente. Con más puntos de partida, solo en los extremos,
+  la escápula queda a 2° de rotación interna, 1,5° de superior y 3° de basculación anterior.
+- **Aspecto.** Los mismos defectos que en el resto del recorrido, y mayores en los extremos: la axila (dorsal ancho por la fascia y la
+  piel) y, a 80°, la cápsula con 8 vértices en el hueso (tope 6).
+- **Peso.** `hombro-formas.glb`: 2,49 → **2,84 MB** (seis ángulos más). El aviso de la prueba sube de 2,5 a 3 MB. `hombro.glb` es la misma
+  malla (posiciones, normales y pesos iguales).
 
 ### Pendiente y decisiones para el usuario
 

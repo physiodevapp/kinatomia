@@ -124,13 +124,16 @@ async function pasadaHombro({ nombre, viewport, movil }) {
       comprobar(mf.movimiento?.id === id && mf.movimiento.angulo === 130, `${id} entra y llega a 130°`, mf.movimiento && [mf.movimiento.id, mf.movimiento.angulo]);
     }
     // las rotaciones (paso 4): entran, van de un extremo al otro y el valor dice externa o interna
-    for (const [id, a, b] of [['rotacion_0', -40, 30], ['rotacion_90', 20, 70]]) {
+    for (const [id, a, b] of [['rotacion_0', -60, 40], ['rotacion_90', 0, 80]]) {
       await page.evaluate(([id, a]) => document.querySelector('.visor-3d').movimiento(id, a), [id, a]);
       const ma = await estado();
       await page.evaluate(([id, b]) => document.querySelector('.visor-3d').movimiento(id, b), [id, b]);
       const mb = await estado(), texto = await page.textContent('#v3MovGrados');
       comprobar(ma.movimiento?.id === id && ma.movimiento.angulo === a && mb.movimiento.angulo === b && /ext\./.test(texto), `${id} entra, va de ${a} a ${b}° y dice «ext.»`, [ma.movimiento?.angulo, mb.movimiento?.angulo, texto]);
     }
+    // cuántos sujetos hay detrás del valor: en el extremo, los que llegan; dentro, todos
+    const suj = [80, 50].map(v => page.evaluate(v => { document.querySelector('.visor-3d').movimiento('rotacion_90', v); const r = document.querySelector('#v3MovRango'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelector('#v3MovSujetos').textContent; }, v)), [ext, dentro] = [await suj[0], await suj[1]];
+    comprobar(/16 de 20 sujetos/.test(ext) && /los 20 sujetos/.test(dentro), 'el pie dice cuántos sujetos llegan a ese ángulo', [ext, dentro]);
     // el límite del modelo a la vista, y la leyenda sin escala de color (el hombro no la tiene)
     const pie = await page.textContent('.v3-mov-pie');
     await page.click('.v3-mov-sel');
