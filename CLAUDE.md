@@ -25,6 +25,14 @@ Mientras tanto, el código del visor se mantiene **igual que en Entrena** salvo 
 «Paso (a): traslado a kinatomia», para que el diff de (b) y (c) sea trivial: por eso los archivos conservan su nombre
 (`entrena-3d.js`, `entrena-3d.css`).
 
+## Memoria de Kinema y coordinación con Codex
+
+Instrucción permanente de Edu (23 dic 2026). Este proyecto forma parte de Kinema y su memoria común está en el repositorio privado `physiodevapp/kinema-workspace`.
+
+- **Antes de empezar**, lee en su rama `main` `AGENTS.md`, `ESTADO.md`, `COORDINACION.md` y `educacion/kinatomia.md`. Si el repositorio no está en la sesión, añádelo con `add_repo` y permiso de escritura, o léelo con `gh api "repos/physiodevapp/kinema-workspace/contents/<archivo>?ref=main"`. Si no tienes acceso, díselo a Edu antes de seguir.
+- **Al completar** una auditoría, investigación, revisión técnica, fase o decisión arquitectónica relevante, regístrala allí aunque la fase siga abierta, según «Registro y coordinación con Codex» de su `AGENTS.md`. Codex la consulta en GitHub.
+- Esa memoria manda en prioridades, reparto y coordinación. Para el código de este repositorio mandan estas instrucciones.
+
 ## Estructura
 
 | Archivo | Qué es |
