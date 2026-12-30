@@ -1,0 +1,73 @@
+/* kinatomia · las dos salidas de la rodilla (salidas.js). Colores del tema: las variables --v3-* de la página. */
+#salidas, #salAlerta, #salPanel { --sal-aviso: #69410f; --sal-aviso-bg: #fff6e6; --sal-aviso-borde: #d88a21; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#salidas, #salAlerta, #salPanel) { --sal-aviso: #f3d7a4; --sal-aviso-bg: #33260f; --sal-aviso-borde: #c98a35; } }
+:is(#salidas, #salAlerta, #salPanel) [hidden], #salAlerta[hidden] { display: none; }
+:is(#salidas, #salAlerta, #salPanel) button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:is(#salidas, #salAlerta, #salPanel) button:focus-visible { outline: 3px solid var(--v3-q); outline-offset: 2px; }
+:is(#salidas, #salPanel) svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+#salAlerta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 14px; border: 1px solid var(--sal-aviso-borde); border-radius: 12px; background: var(--sal-aviso-bg); color: var(--sal-aviso); font-size: .92rem; }
+#salAlerta button { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: none; font-weight: 600; }
+
+/* Debajo del visor quedan unos 94 px a la vista: los botones van primero y la frase de la postura, después. */
+#salPista { margin: 0; font-size: .84rem; line-height: 1.4; color: var(--v3-text2); }
+#salRutas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sal-ruta { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 64px; padding: 8px 10px; text-align: left; border: 1px solid var(--v3-border2); border-radius: 14px; background: var(--v3-surface); }
+#salidas .sal-ruta { font-size: .94rem; font-weight: 600; line-height: 1.2; }
+.sal-ruta span { min-width: 0; }
+.sal-ruta small { display: block; margin-top: 2px; font-size: .76rem; font-weight: 400; color: var(--v3-text2); }
+.sal-ruta > svg:last-child { display: none; margin-left: auto; color: var(--v3-q); }
+#salidas .sal-icono { width: 36px; height: 36px; padding: 4px; border-radius: 10px; background: #ffedf1; color: #a52a50; }
+#salidas #salOrganismo .sal-icono { background: #dcf6ef; color: #006e66; }
+.sal-ruta:hover, .sal-ruta:focus-visible { border-color: var(--v3-q); }
+.sal-ruta:active { background: var(--v3-q-bg); }
+#salPostura { grid-column: 1 / -1; margin: 0; font-size: .84rem; line-height: 1.4; text-align: center; color: var(--v3-text2); }
+#salPostura strong { font-weight: 600; color: var(--v3-text); }
+
+#salPanel { width: min(528px, 94vw); max-width: 100%; max-height: 93vh; max-height: 93dvh; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--v3-surface); color: var(--v3-text); box-shadow: 0 20px 80px rgba(8, 16, 34, .4); }
+#salPanel[open] { display: flex; flex-direction: column; }
+#salPanel::backdrop { background: rgba(10, 20, 40, .55); }
+body:has(#salPanel[open]) { overflow: hidden; }
+#salPanel > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 58px; padding: 0 14px 0 8px; border-bottom: 1px solid var(--v3-border); }
+#salVolver { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: none; }
+#salPanel #salVolver { color: var(--v3-q); font-weight: 600; }
+#salOrigen { font-size: .84rem; text-align: right; color: var(--v3-text2); }
+#salContenido { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+#salTexto { padding: 22px; }
+#salSobre { margin: 0; font-size: .78rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--v3-q); }
+#salTitulo { margin: 4px 0 12px; font-size: 1.5rem; line-height: 1.2; font-weight: 600; }
+#salDetalle p { margin: 12px 0; line-height: 1.5; color: var(--v3-text2); }
+#salDetalle strong { font-weight: 600; color: var(--v3-text); }
+#salDetalle .sal-nota { padding: 10px 14px; border-left: 3px solid var(--sal-aviso-borde); border-radius: 0 10px 10px 0; background: var(--sal-aviso-bg); color: var(--sal-aviso); }
+#salDetalle .sal-nota strong { color: inherit; }
+#salAccion:not(:empty) { margin-top: 20px; }
+#salPanel #salAccion button { width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-radius: 12px; background: var(--v3-q); color: var(--v3-sobre); font-weight: 600; }
+
+/* Con BioKinema abierto: en el móvil, a pantalla completa y todo seguido; en el ordenador, el texto al lado. */
+#salPanel.sal-escena { width: 100vw; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; }
+.sal-escena #salTexto { padding: 12px 18px 8px; }
+.sal-escena #salTitulo { margin: 2px 0; font-size: 1.25rem; }
+.sal-escena #salDetalle { font-size: .94rem; }
+.sal-escena #salDetalle p { margin: 4px 0; }
+.sal-escena #salAccion:not(:empty) { margin-top: 8px; }
+.sal-largo { display: none; }
+#salMarco iframe { display: block; width: 100%; border: 0; }
+@media (min-width: 761px) {
+  #salPanel.sal-escena { width: min(980px, 96vw); height: min(840px, 94vh); height: min(840px, 94dvh); border-radius: 18px; }
+  .sal-escena #salContenido { display: grid; grid-template-columns: 310px minmax(0, 1fr); overflow: hidden; }
+  .sal-escena #salTexto { padding: 24px; overflow: auto; }
+  .sal-escena #salTitulo { margin: 4px 0 12px; font-size: 1.4rem; }
+  .sal-escena #salDetalle p { margin: 12px 0; }
+  .sal-largo { display: block; }
+  #salMarco { overflow: auto; overscroll-behavior: contain; }
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+  #salRutas { grid-template-columns: minmax(220px, 1fr) 1.2fr 1.2fr; align-items: center; }
+  #salPostura { grid-column: 1; grid-row: 1; font-size: .94rem; text-align: left; }
+  #salPostura span { display: block; font-size: .84rem; }
+  .sal-ruta { gap: 14px; padding: 8px 18px; }
+  #salidas .sal-ruta { font-size: 1.06rem; }
+  .sal-ruta small { font-size: .84rem; }
+  #salidas .sal-icono { width: 44px; height: 44px; }
+  .sal-ruta > svg:last-child { display: block; }
+}

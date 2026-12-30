@@ -28,3 +28,5 @@ jobs:
         run: node tests/smoke.mjs
       - name: Estado en la dirección
         run: node tests/estado.mjs --rapida
+      - name: Las dos salidas de la rodilla
+        run: node tests/salidas.mjs --rapida

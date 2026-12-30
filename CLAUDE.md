@@ -37,7 +37,8 @@ Instrucción permanente de Edu (23 dic 2026). Este proyecto forma parte de Kinem
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Página mínima: monta el visor en modo explorar con movimiento, sin juegos ni enlaces externos. La usan las herramientas, el smoke y la comparación con Entrena. `?region=hombro` abre el hombro (sin ella, la rodilla). Lo que se ve queda en la dirección, tras `#`. |
+| `index.html` | Página mínima: monta el visor en modo explorar con movimiento, sin juegos ni enlaces externos. La usan las herramientas, el smoke y la comparación con Entrena. `?region=hombro` abre el hombro (sin ella, la rodilla). Lo que se ve queda en la dirección, tras `#`. En la rodilla monta `salidas.js`. |
+| `salidas.js`, `salidas.css` | Las dos salidas de la rodilla (Kinema 3B, paso 1), solo de la página y solo en la rodilla: «Dentro del músculo» incrusta BioKinema y «En el organismo» abre Radiostasis en otra pestaña, con sus avisos y sus fallos. Salen debajo del visor con un vientre del cuádriceps elegido y la rodilla doblada. El visor no las conoce y Entrena no las usa. Las direcciones de los destinos son un contrato: `docs/visor.md` de biokinema y los casos de Radiostasis. |
 | `entrena-3d.js` | El visor: `montarVisor(raiz, region, opciones)` → `{ destruir, escena, test, lugar, … }`. Exporta también `THREE`, `ruta`, `CSS_VISOR`, `soporta3d`. |
 | `entrena-3d.css` | Su hoja. Solo variables `--v3-*`, con valores por defecto (tema claro) en `:where(:root)`; la página que lo usa las asigna desde su tema. Sus reglas generales (botones, párrafos) van sin peso (`:where`). |
 | `lib/modelo3d.js` | Lógica pura del visor: capas, sistemas, piezas visibles, ocultas, aislar, acierto de un toque, mallas del `.glb`. |
@@ -65,7 +66,7 @@ Todo lo que el visor carga (el `.glb`, los JSON, `LICENCIA.txt`, su CSS) se resu
 titulo?, idioma? }]` (enlaces de la ficha; el visor no conoce Kenhub), `textoMas` (título de «Más» en la ficha del
 movimiento), `indice(id) → { n, html }`, `ver(clave)`, `verEnlace(clave)` e `historial` («Relacionado», que pone quien
 lo usa), `estado` (`{ inicial, alCambiar(e) }`, apagada por defecto: guardar y recuperar capas, tejidos, piezas, movimiento
-y cámara; añade `recuperar(e)` y `avisarEstado()` a lo devuelto), y `juego` (modos con puntos: un toque pone una marca y llama a `juego.alTocar`). Detalle en el comentario
+y cámara; añade `recuperar(e)`, `avisarEstado()` y `estadoActual()` a lo devuelto), y `juego` (modos con puntos: un toque pone una marca y llama a `juego.alTocar`). Detalle en el comentario
 de `montarVisor()` en `entrena-3d.js`.
 
 ## Contrato de ids (API versionada)
@@ -132,6 +133,7 @@ Las que abren el visor usan Playwright (no es dependencia: `npm i --no-save play
 node tests/unit.js            # unitarias, Node puro (~1 min): modelo, motor, JSON derivados, licencias, referencias
 node tests/smoke.mjs          # smoke del visor en index.html (Playwright, móvil 390 y ancho 1280; rodilla y hombro)
 node tests/estado.mjs         # el estado en la dirección, al recargar y al volver atrás (Playwright; --rapida, la de la CI; --solo=412|1440)
+node tests/salidas.mjs        # «Dentro del músculo» y «En el organismo» (Playwright; --rapida, la de la CI, con destinos de mentira; con copias locales o --web, su cabecera)
 node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mismo estado y mismas capturas que Entrena
 ```
 
@@ -152,9 +154,10 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
   su tabla y las formas con ángulos negativos y en piezas rígidas.
 - `tests/unit/estado3d.mjs`: el estado en la dirección: ida y vuelta en las dos regiones, nada mal escrito, cortado o de otra
   versión pasa, y el visor no lo carga por su cuenta.
+- `tests/unit/salidas.mjs`: cuándo salen los botones, sus direcciones, y que el visor no los carga ni los nombra.
 - `tests/unit/referencias.mjs`: toda cita «Autor Año» de los datos tiene entrada en el registro y toda entrada se cita.
 - El runner es síncrono: el cuerpo de un `test()` nunca es `async` (pasaría sin comprobar nada).
-- La CI (`.github/workflows/tests.yml`) corre unitarias, smoke y `estado.mjs --rapida` en cada PR.
+- La CI (`.github/workflows/tests.yml`) corre unitarias, smoke, `estado.mjs --rapida` y `salidas.mjs --rapida` en cada PR.
 - `comparar-entrena.mjs` no va en la CI (necesita physiq-assessment al lado). Úsala al tocar el visor mientras Entrena
   tenga su propia copia, y para comprobar el paso (b).
 

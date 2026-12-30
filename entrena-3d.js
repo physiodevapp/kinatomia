@@ -123,7 +123,8 @@ export function soporta3d() {
 // `inicial` es un estado ya comprobado (leerEstado, lib/estado3d.js) o null; alCambiar recibe el de ahora tras cada
 // cambio, como mucho cada AVISO_ESTADO_MS. Con ella, lo devuelto trae además recuperar(e) (null: como al
 // abrir sin `inicial`; si llegan varios, queda el último) y avisarEstado() (sin esperar, para antes de salir de la
-// página). El visor no lo escribe en ningún sitio. No se aplica con `juego`.
+// página), y estadoActual() (el de ahora, o null si no hay nada que guardar). El visor no lo escribe en ningún sitio.
+// No se aplica con `juego`.
 // ¿Contador de fotogramas? Solo con ?fps=1 (o &fps=1) en la dirección de la página (bloque 0.6).
 export function medirFps(busqueda = typeof location !== 'undefined' ? location.search : '') {
   try { return new URLSearchParams(busqueda).get('fps') === '1'; } catch { return false; }
@@ -2041,7 +2042,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   caja.dataset.listo = '1';
 
   return {
-    puntos, ...(conEstado ? { recuperar, avisarEstado } : {}),
+    puntos, ...(conEstado ? { recuperar, avisarEstado, estadoActual } : {}),
     // Resalta un lugar ({ piezas, zonas }) en el color de 'pregunta' o 'correcto' y centra el giro en él.
     // Al preguntar (¿Qué sale aquí?), desde la vista fija que más de frente lo deja (lo posterior, desde
     // detrás); al corregir se queda la vista desde la que se tocó.
