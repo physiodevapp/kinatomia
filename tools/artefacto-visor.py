@@ -70,7 +70,7 @@ def sustituir(ruta, viejo, nuevo):
 
 shutil.rmtree(SALIDA, ignore_errors=True)
 # index.html tiene el módulo en línea: sus import se siguen desde entrena-3d.js y data/ a mano.
-for f in sorted(modulos(['entrena-3d.js', 'data/modelo3d.js', 'data/movimientos3d.js']) | set(EXTRA)):
+for f in sorted(modulos(['entrena-3d.js', 'data/modelo3d.js', 'data/movimientos3d.js', 'lib/estado3d.js']) | set(EXTRA)):
     destino = os.path.join(SALIDA, f)
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     shutil.copy(os.path.join(REPO, f), destino)

@@ -51,6 +51,7 @@ const OPACIDAD_HUESO_MOV = 0.4;     // huesos en el movimiento: se ven los ligam
 const TIPOS_BLANDOS = ['piel', 'fascia', 'musculo', 'tendon', 'nervio', 'arteria', 'vena'];
 const DOBLE_TOQUE_MS = 350;          // dos toques en este tiempo = centrar ahí
 const TOQUE_PX = 8;                  // un toque que se mueve más es un giro, no una elección
+const AVISO_ESTADO_MS = 400;         // opciones.estado: Safari corta desde 100 cambios de dirección en 30 s
 const PULSACION_LARGA_MS = 550;       // mantener pulsada una pieza (dedo) = elegirla y abrir su «Relacionado»
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -118,12 +119,16 @@ export function soporta3d() {
 // «enlaces», según lo que se pase).
 // opciones.historial = { abrir(fn), soltar(fn) }: la vista ocupa una entrada del historial de Entrena, así
 // que Atrás (o el gesto del borde) vuelve como «‹ <pieza>»; fn({ desdeAtras }) la cierra.
+// opciones.estado = { inicial, alCambiar(e) } (Kinema 3B, paso 1; apagada por defecto): guardar y recuperar lo que se ve.
+// `inicial` es un estado ya comprobado (leerEstado, lib/estado3d.js) o null; alCambiar recibe el de ahora tras cada
+// cambio, como mucho cada AVISO_ESTADO_MS. Con ella, lo devuelto trae además recuperar(e) y avisarEstado() (sin
+// esperar, para antes de salir de la página). El visor no lo escribe en ningún sitio. No se aplica con `juego`.
 // ¿Contador de fotogramas? Solo con ?fps=1 (o &fps=1) en la dirección de la página (bloque 0.6).
 export function medirFps(busqueda = typeof location !== 'undefined' ? location.search : '') {
   try { return new URLSearchParams(busqueda).get('fps') === '1'; } catch { return false; }
 }
 
-export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda = () => {}, enlacesPieza = null, juego = null, indice = null, ver = null, verEnlace = null, historial = null, movimientos = [], panel = false, textoMas = null } = {}) {
+export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda = () => {}, enlacesPieza = null, juego = null, indice = null, ver = null, verEnlace = null, historial = null, movimientos = [], panel = false, textoMas = null, estado = null } = {}) {
   // Lo que añade «Más» en la ficha del movimiento (su título): quien usa el visor puede nombrarlo (Entrena: «Relacionado y
   // Kenhub»); si no, se dice con lo que haya.
   const TEXTO_MAS = textoMas ?? [indice && 'Relacionado', enlacesPieza && 'enlaces'].filter(Boolean).join(' y ');
@@ -420,8 +425,11 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
       FPS.n = 0; FPS.ms = 0; FPS.t0 = t;
     }, 1000);
   }
+  // Guardar y recuperar lo que se ve (opciones.estado), más abajo: «Estado en la dirección». Todo cambio acaba en render().
+  const conEstado = !!estado && !juego;
+  let recuperando = false;
   let pedido = false;
-  const render = () => { if (pedido) return; pedido = true; requestAnimationFrame(() => {
+  const render = () => { if (conEstado) pedirAviso(); if (pedido || recuperando) return; pedido = true; requestAnimationFrame(() => {
     pedido = false;
     if (!FPS) { renderer.render(escena, camara); return; }
     const t = performance.now(); renderer.render(escena, camara); FPS.ms += performance.now() - t; FPS.n++;
@@ -1842,6 +1850,57 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     restaurarPrevio(v);
   }
 
+  // ---- Estado en la dirección (opciones.estado; Kinema 3B, paso 1; formato en lib/estado3d.js) ----
+  // Lo que se ve: capas, tejidos, piezas, movimiento y cámara. No los menús, la leyenda, la ficha desplegada ni la ayuda.
+  // La cámara, a la micra (milésimas de píxel): así guardar lo recuperado da lo mismo y no se acumulan errores.
+  // null = ahora no hay nada que guardar: una tarjeta de «Relacionado», lugares resaltados, un test que se mueve solo o
+  // el de ¿Qué test es?, que no debe decir su nombre.
+  const micras = v => v.toArray().map(x => Math.round(x * 1e6) / 1e6 || 0);
+  const estadoActual = () => VISTA || LUGAR || animTest || recuperando || MOV?.oculto ? null : {
+    version: 1, region, lado: M.lado, capa: E.capa, soloCapa: E.soloCapa, tejidos: SIS_MENU.filter(s => E.sistemas.has(s.id)).map(s => s.id),
+    ocultas: [...E.ocultas], aislada: E.aislada, elegida: E.elegida, natural: !!E.natural,
+    movimiento: MOV ? { id: MOV.mov.id, valor: MOV.angulo, lesion: !!MOV.lesion, hueso: MOV.hueso ?? null } : null,
+    camara: { posicion: micras(camara.position), objetivo: micras(controles.target) } };
+  // Avisa de lo que haya cambiado desde el último aviso. Al abrir no hay cambio: la dirección se queda como estaba,
+  // también si no se pudo leer, hasta que se toque algo.
+  let avisoT = 0, avisoUltimo = -Infinity, avisado = null;
+  const avisarEstado = () => {
+    clearTimeout(avisoT); avisoT = 0;
+    const e = estadoActual(), t = e && JSON.stringify(e); if (!t || t === avisado) return;
+    avisado = t; avisoUltimo = performance.now(); estado.alCambiar(e);
+  };
+  function pedirAviso() { if (!avisoT && !recuperando) avisoT = setTimeout(avisarEstado, Math.max(0, avisoUltimo + AVISO_ESTADO_MS - performance.now())); }
+  // La espera es para los cambios seguidos (girar, el deslizador). Al soltar, al terminar un clic o una tecla y al irse
+  // se avisa ya: con la página saliendo (pagehide), Chromium no cambia la dirección y se perdía el último giro.
+  const alSoltar = () => { if (avisoT) { clearTimeout(avisoT); avisoT = setTimeout(avisarEstado, 0); } };
+  const alIrse = () => { if (avisoT) avisarEstado(); };
+  const OYENTES_ESTADO = !conEstado ? [] : [[window, 'pointerup', alSoltar], [window, 'click', alSoltar], [window, 'keyup', alSoltar], [window, 'beforeunload', alIrse], [document, 'visibilitychange', alIrse]];
+  for (const [o, tipo, f] of OYENTES_ESTADO) o.addEventListener(tipo, f);
+  // Pone un estado ya comprobado. Si el movimiento no se puede cargar, queda todo lo demás. No se dibuja nada a medias.
+  async function recuperar(e) {
+    if (recuperando) return false;
+    recuperando = true; clearTimeout(avisoT); avisoT = 0;
+    let bien = true;
+    try {
+      cerrarMenu(); if (VISTA) salirVista(); if (LUGAR) quitarLugares();
+      cancelAnimationFrame(animTest); animTest = 0; salirMovimiento();
+      const m = e.movimiento;
+      if (m) try {
+        await entrarMovimiento(movimientos.findIndex(x => x.id === m.id));
+        Object.assign(MOV, { angulo: m.valor, lesion: m.lesion, hueso: m.hueso ?? undefined }); posarMovimiento();
+      } catch (err) { bien = false; if (MOV) salirMovimiento(); console.warn('movimiento', err); }
+      Object.assign(E, { capa: e.capa, soloCapa: e.soloCapa, sistemas: new Set([...e.tejidos, ...SISTEMAS_3D.filter(s => s.fijo).map(s => s.id)]),
+        ocultas: [...e.ocultas], aislada: e.aislada, elegida: e.elegida, natural: e.natural });
+      camara.position.set(...e.camara.posicion); controles.target.set(...e.camara.objetivo); controles.update();
+      // Si se mira justo desde una de las vistas fijas, el menú Vista la marca.
+      const d = camara.position.clone().sub(controles.target).normalize();
+      vistaActual = M.vistas.find(v => d.distanceTo(new THREE.Vector3(...v.dir).normalize()) < 1e-4)?.id || null;
+      pintar();
+    } finally { recuperando = false; }
+    avisado = JSON.stringify(estadoActual()); render();
+    return bien;
+  }
+
   // Para las pruebas: dónde cae en pantalla el centro de una pieza visible.
   caja.proyectar = id => {
     const m = mallas[id]; if (!m || !m.visible) return null;
@@ -1964,11 +2023,12 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   const cambioAncho = () => { ponerAncho(); pintar(); };
   if (conPanel) { ponerAncho(); mqAncho.addEventListener('change', cambioAncho); }
   ajustar(); ponerVista('anterior'); pintar();
+  if (conEstado) { avisado = JSON.stringify(estadoActual()); if (estado.inicial) await recuperar(estado.inicial).catch(err => { console.warn('estado', err); salirMovimiento(); restablecer(); }); }
   caja.querySelector('.visor-cargando').remove();
   caja.dataset.listo = '1';
 
   return {
-    puntos,
+    puntos, ...(conEstado ? { recuperar, avisarEstado } : {}),
     // Resalta un lugar ({ piezas, zonas }) en el color de 'pregunta' o 'correcto' y centra el giro en él.
     // Al preguntar (¿Qué sale aquí?), desde la vista fija que más de frente lo deja (lo posterior, desde
     // detrás); al corregir se queda la vista desde la que se tocó.
@@ -2034,6 +2094,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     reiniciar() { this.pararTest(); cerrarMenu(); ultimos = null; LUGAR = null; vaciar(grupoLugar); marcaMalla.visible = false; bloqueado = false; restablecer(); },
     destruir() {
       cancelAnimationFrame(animTest);
+      clearTimeout(avisoT); for (const [o, tipo, f] of OYENTES_ESTADO) o.removeEventListener(tipo, f);
       if (VISTA) { VISTA = null; historial?.soltar(cerrarVista); }
       clearTimeout(saliendo); ro.disconnect(); if (FPS) clearInterval(FPS.reloj); if (conPanel) mqAncho.removeEventListener('change', cambioAncho); controles.dispose(); raiz.removeEventListener('click', alClic);
       document.removeEventListener('pointerdown', fuera, true); document.removeEventListener('keydown', tecla, true); document.removeEventListener('keydown', teclaCamara);

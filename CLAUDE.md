@@ -37,11 +37,12 @@ Instrucción permanente de Edu (23 dic 2026). Este proyecto forma parte de Kinem
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Página mínima: monta el visor en modo explorar con movimiento, sin juegos ni enlaces externos. La usan las herramientas, el smoke y la comparación con Entrena. `?region=hombro` abre el hombro (sin ella, la rodilla). |
+| `index.html` | Página mínima: monta el visor en modo explorar con movimiento, sin juegos ni enlaces externos. La usan las herramientas, el smoke y la comparación con Entrena. `?region=hombro` abre el hombro (sin ella, la rodilla). Lo que se ve queda en la dirección, tras `#`. |
 | `entrena-3d.js` | El visor: `montarVisor(raiz, region, opciones)` → `{ destruir, escena, test, lugar, … }`. Exporta también `THREE`, `ruta`, `CSS_VISOR`, `soporta3d`. |
 | `entrena-3d.css` | Su hoja. Solo variables `--v3-*`, con valores por defecto (tema claro) en `:where(:root)`; la página que lo usa las asigna desde su tema. Sus reglas generales (botones, párrafos) van sin peso (`:where`). |
 | `lib/modelo3d.js` | Lógica pura del visor: capas, sistemas, piezas visibles, ocultas, aislar, acierto de un toque, mallas del `.glb`. |
 | `lib/movimiento3d.js` | Motor de movimiento puro: poses de los huesos, acoplamientos, alargamiento de ligamentos y su color, rango de un test con lesión, `problemasMovimiento()` (valida un movimiento contra el modelo y el registro). El hombro: `girosHombro()` (cadena tórax–clavícula–escápula–húmero con marcos de la ISB, ritmo de la escápula por tabla, contacto de la clavícula e intermedios de la piel). |
+| `lib/estado3d.js` | El estado en la dirección (Kinema 3B, paso 1): el formato, versión 1, `escribirEstado()` y `leerEstado()`, que lo comprueba todo. Lo carga la página, no el visor. |
 | `data/modelo3d.js` | Los modelos (`rodilla`, `hombro`): piezas (id = nombre de malla del `.glb`), capas (las de la rodilla, `CAPAS_3D`, o las del modelo, `capas`), sistemas, zonas, vistas, envolventes y crédito. `idsModelo(region)`: el contrato de ids. |
 | `data/movimientos3d.js` | Movimientos y tests, con su fuente, marcas, lesión y freno secundario `limite` (opcional): un defecto del modelo que el visor dice en el pie y en la leyenda (hoy, el solape del troquíter con el acromion). |
 | `data/referencias.js` | Registro de las referencias que citan los dos archivos de datos. |
@@ -63,7 +64,8 @@ Todo lo que el visor carga (el `.glb`, los JSON, `LICENCIA.txt`, su CSS) se resu
 `data/movimientos3d.js`), `panel` (panel lateral desde 1024 px en horizontal), `enlacesPieza(id) → [{ url, texto,
 titulo?, idioma? }]` (enlaces de la ficha; el visor no conoce Kenhub), `textoMas` (título de «Más» en la ficha del
 movimiento), `indice(id) → { n, html }`, `ver(clave)`, `verEnlace(clave)` e `historial` («Relacionado», que pone quien
-lo usa), y `juego` (modos con puntos: un toque pone una marca y llama a `juego.alTocar`). Detalle en el comentario
+lo usa), `estado` (`{ inicial, alCambiar(e) }`, apagada por defecto: guardar y recuperar capas, tejidos, piezas, movimiento
+y cámara; añade `recuperar(e)` y `avisarEstado()` a lo devuelto), y `juego` (modos con puntos: un toque pone una marca y llama a `juego.alTocar`). Detalle en el comentario
 de `montarVisor()` en `entrena-3d.js`.
 
 ## Contrato de ids (API versionada)
@@ -129,6 +131,7 @@ Las que abren el visor usan Playwright (no es dependencia: `npm i --no-save play
 ```
 node tests/unit.js            # unitarias, Node puro (~1 min): modelo, motor, JSON derivados, licencias, referencias
 node tests/smoke.mjs          # smoke del visor en index.html (Playwright, móvil 390 y ancho 1280; rodilla y hombro)
+node tests/estado.mjs         # el estado en la dirección, al recargar y al volver atrás (Playwright; --rapida, la de la CI; --solo=412|1440)
 node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mismo estado y mismas capturas que Entrena
 ```
 
@@ -147,9 +150,11 @@ node tests/comparar-entrena.mjs /ruta/a/physiq-assessment [--salida dir]   # mis
   en ese plano), el deslizamiento escapulotorácico, la rotación axial en Y-X'-Y'', las formas por ángulo (en su archivo, con
   el SHA del `.glb`) hechas con el movimiento de ahora y los topes del criterio (no se suben); las dos rotaciones del paso 4 frente a
   su tabla y las formas con ángulos negativos y en piezas rígidas.
+- `tests/unit/estado3d.mjs`: el estado en la dirección: ida y vuelta en las dos regiones, nada mal escrito, cortado o de otra
+  versión pasa, y el visor no lo carga por su cuenta.
 - `tests/unit/referencias.mjs`: toda cita «Autor Año» de los datos tiene entrada en el registro y toda entrada se cita.
 - El runner es síncrono: el cuerpo de un `test()` nunca es `async` (pasaría sin comprobar nada).
-- La CI (`.github/workflows/tests.yml`) corre unitarias y smoke en cada PR.
+- La CI (`.github/workflows/tests.yml`) corre unitarias, smoke y `estado.mjs --rapida` en cada PR.
 - `comparar-entrena.mjs` no va en la CI (necesita physiq-assessment al lado). Úsala al tocar el visor mientras Entrena
   tenga su propia copia, y para comprobar el paso (b).
 
