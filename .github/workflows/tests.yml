@@ -26,3 +26,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Smoke del visor
         run: node tests/smoke.mjs
+      - name: Estado en la dirección
+        run: node tests/estado.mjs --rapida

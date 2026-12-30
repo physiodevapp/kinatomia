@@ -2633,6 +2633,26 @@ forma puede llevar «m», y el valor de una rotación del hombro dice «ext.»/�
 no cambia. Las bandas (`tools/modelo-3d/hombro-bandas.mjs`), las formas, el criterio y las fuentes: `docs/hombro/inventario.md`,
 «Paso 4».
 
+### Estado en la dirección (Kinema 3B, paso 1, primera parte; 2026-12-30; pendiente de la revisión de Codex y de Edu)
+
+Al recargar, o al salir y volver atrás, se perdía todo: ángulo, pieza, capas y cámara. Ahora `index.html` lo guarda en la
+dirección, tras `#`, y lo recupera al abrir; también sirve para compartir una postura. `?region=` no cambia.
+
+- **Reparto.** El visor da y recibe un objeto (opción `estado` de `montarVisor`, apagada por defecto); la página lo pasa a texto y
+  lo comprueba con `lib/estado3d.js`, donde está descrito el formato. Entrena ni pasa la opción ni carga ese archivo.
+- **Qué se guarda.** Región, lado, capa y «Solo esta», tejidos, ocultas en su orden, aislada, elegida (y si se ve en su color),
+  movimiento con su valor, lesión y «Hueso» fijado a mano, posición de la cámara y centro del giro, a la micra.
+- **Qué no.** Menús, leyenda, ficha desplegada, ayuda, la capa a la que vuelve el botón «Piel» y el último movimiento del que se
+  salió. Tampoco se guarda mientras se ve una tarjeta de «Relacionado», unos lugares, un test que se mueve solo o ¿Qué test es?.
+- **Todo o nada.** Una dirección cortada, mal escrita, de otra versión, región o lado no se aplica: el visor abre como siempre, lo
+  dice en la consola y la deja como está hasta que se toque algo. Cambiar el formato sube la versión.
+- **Cuándo se escribe.** Con `history.replaceState`, sin añadir entradas al historial: cada 400 ms como mucho mientras se gira o se
+  arrastra (Safari corta a los 100 cambios en 30 s) y en el acto al soltar, sin temporizador. Esperar a `pagehide` no sirve: Chromium ya no cambia la
+  dirección ahí; y si se recarga nada más soltar, `beforeunload` también llega tarde. Se perdía el último giro.
+- **Atrás, adelante u otro enlace en la misma pestaña.** Se pone lo que diga la dirección; sin nada tras `#`, la rodilla de
+  entrada, como al recargar. Si la dirección cambia mientras se carga el modelo o el movimiento, queda la última.
+- **En otra pantalla** la cámara es la misma, pero el encuadre depende de la forma del visor: puede verse más o menos a los lados.
+
 ### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)
 
 Los músculos que cruzan la rodilla no tienen hoy estiramiento en el visor. Calcularlo con el modelo de OpenSim de

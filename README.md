@@ -16,7 +16,7 @@ montarlo en otra página: enlaza `entrena-3d.css` e `import { montarVisor } from
 
 ## Pruebas
 
-`node tests/unit.js` (Node puro) y `node tests/smoke.mjs` (necesita Playwright). Detalle en `CLAUDE.md`.
+`node tests/unit.js` (Node puro) y `node tests/smoke.mjs` y `node tests/estado.mjs` (necesitan Playwright). Detalle en `CLAUDE.md`.
 
 ## Licencias
 

@@ -47,7 +47,8 @@ h1 span { font-weight: 400; color: var(--v3-text2, #4a5673); }
 <script type="module">
 import { montarVisor, soporta3d } from './entrena-3d.js';
 import { MOVIMIENTOS_3D } from './data/movimientos3d.js';
-import { MODELOS_3D } from './data/modelo3d.js';
+import { MODELOS_3D, SISTEMAS_3D } from './data/modelo3d.js';
+import { escribirEstado, leerEstado } from './lib/estado3d.js';
 
 // Región: ?region=hombro abre el hombro (con la elevación en el plano de la escápula, paso 3); sin ella, la rodilla, como siempre.
 const pedida = new URLSearchParams(location.search).get('region');
@@ -57,6 +58,19 @@ if (region !== 'rodilla') {
   document.title = `kinatomia · ${region}`;
   document.querySelector('h1 span').textContent = `· ${nombre}`;
 }
+// Lo que se ve va en la dirección, tras «#» (formato en lib/estado3d.js): al recargar, al volver atrás o al abrir el
+// enlace en otro sitio, la rodilla queda igual. Se cambia la entrada del historial en la que se está, sin añadir otras.
+// Una dirección que no se puede leer no cambia nada.
+const leer = hash => {
+  const { estado, motivo } = leerEstado(hash, { region, modelo: MODELOS_3D[region], movimientos: MOVIMIENTOS_3D[region], sistemas: SISTEMAS_3D });
+  if (motivo) console.warn('La dirección no se puede recuperar:', motivo);
+  return estado;
+};
+const alCambiar = e => { try { history.replaceState(history.state, '', '#' + escribirEstado(e)); } catch (err) { console.warn('dirección', err); } };
+// La dirección cambia sin recargar la página (atrás, adelante u otro enlace en la misma pestaña). Sin nada tras «#», la
+// rodilla de entrada, como al recargarla; una que no se puede leer no cambia nada.
+const seguir = hash => { const s = leer(hash); if (s || !hash) window.visor.recuperar(s); };
+const alAbrir = location.hash;
 const raiz = document.getElementById('visor');
 if (!soporta3d()) {
   raiz.innerHTML = '<p class="error">Este navegador no puede mostrar gráficos 3D (WebGL).</p>';
@@ -68,7 +82,10 @@ if (!soporta3d()) {
     window.visor = await montarVisor(raiz, region, {
       enlacesPieza: () => [], ayuda, alCambiarAyuda: v => { ayuda = v; },
       movimientos: MOVIMIENTOS_3D[region] || [], panel: true, textoMas: '',
+      estado: { inicial: leer(alAbrir), alCambiar },
     });
+    addEventListener('hashchange', () => seguir(location.hash));
+    if (location.hash !== alAbrir) seguir(location.hash);   // cambió mientras se cargaba el modelo
   } catch (err) {
     console.error(err);
     raiz.innerHTML = `<p class="error"><b>No se ha podido cargar el modelo 3D.</b><br>${String(err && err.message || err).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</p>`;
