@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
 <!-- La hoja del visor, antes de la página: sin parpadeo mientras llega el módulo -->
 <link rel="stylesheet" href="entrena-3d.css">
+<link rel="stylesheet" href="salidas.css">
 <style>
 /* Página mínima que monta el visor (Explorar con movimiento, sin juegos ni enlaces externos). Mismo marco que
    «Explorar en 3D» de Entrena (márgenes de 16 px, columna de 520 px y página ancha con el panel), para que el visor
@@ -60,16 +61,24 @@ if (region !== 'rodilla') {
 }
 // Lo que se ve va en la dirección, tras «#» (formato en lib/estado3d.js): al recargar, al volver atrás o al abrir el
 // enlace en otro sitio, la rodilla queda igual. Se cambia la entrada del historial en la que se está, sin añadir otras.
-// Una dirección que no se puede leer no cambia nada.
+// Una dirección que no se puede leer no cambia nada, y en la rodilla se dice (salidas.js).
+let salidas = null, rechazada = false;
 const leer = hash => {
   const { estado, motivo } = leerEstado(hash, { region, modelo: MODELOS_3D[region], movimientos: MOVIMIENTOS_3D[region], sistemas: SISTEMAS_3D });
   if (motivo) console.warn('La dirección no se puede recuperar:', motivo);
+  rechazada = !!motivo;
   return estado;
 };
-const alCambiar = e => { try { history.replaceState(history.state, '', '#' + escribirEstado(e)); } catch (err) { console.warn('dirección', err); } };
+const alCambiar = e => { salidas?.mostrar(e); try { history.replaceState(history.state, '', '#' + escribirEstado(e)); } catch (err) { console.warn('dirección', err); } };
 // La dirección cambia sin recargar la página (atrás, adelante u otro enlace en la misma pestaña). Sin nada tras «#», la
 // rodilla de entrada, como al recargarla; una que no se puede leer no cambia nada.
-const seguir = hash => { const s = leer(hash); if (s || !hash) window.visor.recuperar(s); };
+const seguir = async hash => {
+  const s = leer(hash);
+  if (rechazada) salidas?.avisar(salidas.TEXTOS.enlaceEnUso);
+  if (s || !hash) ponerSalidas(await window.visor.recuperar(s));
+};
+// Los botones, con lo que el visor enseña de verdad: si el movimiento no se ha podido cargar, no salen y se dice.
+const ponerSalidas = bien => { salidas?.mostrar(window.visor.estadoActual()); if (!bien) salidas?.avisar(salidas.TEXTOS.sinMovimiento); };
 const alAbrir = location.hash;
 const raiz = document.getElementById('visor');
 if (!soporta3d()) {
@@ -79,11 +88,20 @@ if (!soporta3d()) {
     // Lo mismo que «Explorar en 3D» de Entrena, sin lo que es de Entrena: ni «Relacionado» ni enlaces a Kenhub
     // (enlacesPieza vacío), y la línea de gestos solo se recuerda mientras dura la página.
     let ayuda = true;
+    const inicial = leer(alAbrir), alAbrirRechazada = rechazada;
+    // «Dentro del músculo» y «En el organismo» (Kinema 3B, paso 1), solo en la rodilla. Si no se cargan, el visor va igual.
+    const modulo = region === 'rodilla' ? import('./salidas.js').catch(err => { console.warn('salidas', err); return null; }) : null;
     window.visor = await montarVisor(raiz, region, {
       enlacesPieza: () => [], ayuda, alCambiarAyuda: v => { ayuda = v; },
       movimientos: MOVIMIENTOS_3D[region] || [], panel: true, textoMas: '',
-      estado: { inicial: leer(alAbrir), alCambiar },
+      estado: { inicial, alCambiar },
     });
+    const m = await modulo;
+    if (m) {
+      salidas = { ...m.montarSalidas({ raiz, visor: window.visor, nombre: id => MODELOS_3D.rodilla.piezas.find(p => p.id === id).nombre }), TEXTOS: m.TEXTOS };
+      if (alAbrirRechazada) salidas.avisar(m.TEXTOS.enlaceAlAbrir);
+      ponerSalidas(!inicial?.movimiento || !!window.visor.estadoActual()?.movimiento);
+    }
     addEventListener('hashchange', () => seguir(location.hash));
     if (location.hash !== alAbrir) seguir(location.hash);   // cambió mientras se cargaba el modelo
   } catch (err) {
