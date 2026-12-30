@@ -67,6 +67,10 @@ const leer = hash => {
   return estado;
 };
 const alCambiar = e => { try { history.replaceState(history.state, '', '#' + escribirEstado(e)); } catch (err) { console.warn('dirección', err); } };
+// La dirección cambia sin recargar la página (atrás, adelante u otro enlace en la misma pestaña). Sin nada tras «#», la
+// rodilla de entrada, como al recargarla; una que no se puede leer no cambia nada.
+const seguir = hash => { const s = leer(hash); if (s || !hash) window.visor.recuperar(s); };
+const alAbrir = location.hash;
 const raiz = document.getElementById('visor');
 if (!soporta3d()) {
   raiz.innerHTML = '<p class="error">Este navegador no puede mostrar gráficos 3D (WebGL).</p>';
@@ -78,10 +82,10 @@ if (!soporta3d()) {
     window.visor = await montarVisor(raiz, region, {
       enlacesPieza: () => [], ayuda, alCambiarAyuda: v => { ayuda = v; },
       movimientos: MOVIMIENTOS_3D[region] || [], panel: true, textoMas: '',
-      estado: { inicial: leer(location.hash), alCambiar },
+      estado: { inicial: leer(alAbrir), alCambiar },
     });
-    // Otro enlace abierto en la misma pestaña solo cambia lo de detrás de «#»: la página no se recarga.
-    addEventListener('hashchange', e => { const s = leer(new URL(e.newURL).hash); if (s) window.visor.recuperar(s); });
+    addEventListener('hashchange', () => seguir(location.hash));
+    if (location.hash !== alAbrir) seguir(location.hash);   // cambió mientras se cargaba el modelo
   } catch (err) {
     console.error(err);
     raiz.innerHTML = `<p class="error"><b>No se ha podido cargar el modelo 3D.</b><br>${String(err && err.message || err).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</p>`;

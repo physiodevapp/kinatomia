@@ -2647,8 +2647,10 @@ dirección, tras `#`, y lo recupera al abrir; también sirve para compartir una 
 - **Todo o nada.** Una dirección cortada, mal escrita, de otra versión, región o lado no se aplica: el visor abre como siempre, lo
   dice en la consola y la deja como está hasta que se toque algo. Cambiar el formato sube la versión.
 - **Cuándo se escribe.** Con `history.replaceState`, sin añadir entradas al historial: cada 400 ms como mucho mientras se gira o se
-  arrastra (Safari corta a los 100 cambios en 30 s) y enseguida al soltar. Esperar a `pagehide` no sirve: Chromium ya no cambia la
-  dirección ahí y se perdía el último giro.
+  arrastra (Safari corta a los 100 cambios en 30 s) y en el acto al soltar, sin temporizador. Esperar a `pagehide` no sirve: Chromium ya no cambia la
+  dirección ahí; y si se recarga nada más soltar, `beforeunload` también llega tarde. Se perdía el último giro.
+- **Atrás, adelante u otro enlace en la misma pestaña.** Se pone lo que diga la dirección; sin nada tras `#`, la rodilla de
+  entrada, como al recargar. Si la dirección cambia mientras se carga el modelo o el movimiento, queda la última.
 - **En otra pantalla** la cámara es la misma, pero el encuadre depende de la forma del visor: puede verse más o menos a los lados.
 
 ### Pendiente: estiramiento muscular desde OpenSim (rodilla; petición del usuario, 2026-12-13; sin implementar)

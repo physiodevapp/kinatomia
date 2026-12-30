@@ -52,6 +52,14 @@ const girar = async (page, dx, dy) => {
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 4 }); await page.mouse.up();
 };
 
+// Girar y recargar en la misma tarea de la página: sin dejar pasar ni un temporizador entre soltar y salir.
+const GIRAR_Y_RECARGAR = `(() => {
+  const l = document.querySelector('.visor-3d canvas'), r = l.getBoundingClientRect(), x = r.x + 24, y = r.y + r.height * 0.3;
+  l.setPointerCapture = l.releasePointerCapture = () => {};   // el puntero es de mentira y no se puede capturar
+  const toca = (tipo, x, y, buttons) => l.dispatchEvent(new PointerEvent(tipo, { bubbles: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y, button: 0, buttons }));
+  toca('pointerdown', x, y, 1); toca('pointermove', x + 40, y + 15, 1); toca('pointerup', x + 40, y + 15, 0);
+  const e = ${LEER}; window.vieja = 1; location.reload(); return e; })()`;
+
 const irYVolver = async page => { await page.goto(srv.url + 'modelos/LICENCIA.txt'); await page.goBack({ waitUntil: 'commit' }); };
 const diferencia = (a, b) => { const y = JSON.parse(b); return Object.entries(JSON.parse(a)).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(y[k])).map(([k, v]) => `${k} ${JSON.stringify(v)} → ${JSON.stringify(y[k])}`.slice(0, 200)).join('; '); };
 
@@ -109,6 +117,8 @@ async function varios(viewport) {
       await listo(); const luego = await page.evaluate(LEER);
       comprobar(fin !== antes && luego === fin, `${nombre}: ${que} en el mismo instante`, diferencia(fin, luego) || 'el gesto no cambia nada');
     }
+    { const antes = await page.evaluate(LEER), fin = await page.evaluate(GIRAR_Y_RECARGAR); await page.waitForFunction(() => !window.vieja); await listo();
+      const luego = await page.evaluate(LEER); comprobar(fin !== antes && luego === fin, `${nombre}: girar y recargar sin esperar nada`, diferencia(fin, luego) || 'el gesto no cambia nada'); }
     // Salir del movimiento y recargar
     await page.click('.v3-herr [data-v3="movimiento"]'); await page.waitForTimeout(500);
     const fuera = await lee(); await page.reload(); await listo();
@@ -118,6 +128,25 @@ async function varios(viewport) {
     comprobar(await page.evaluate(() => window.misma === 1) && igual(await lee(), test) && new URL(page.url()).hash === enlace, `${nombre}: un enlace en la misma pestaña`, [test, await lee()]);
     await page.evaluate(() => { location.hash = '#v=9&region=rodilla'; }); await page.waitForTimeout(500);
     comprobar(igual(await lee(), test), `${nombre}: uno malo en la misma pestaña no cambia nada`);
+    // Atrás hasta la dirección limpia: la rodilla de entrada, como al recargarla; adelante, otra vez el enlace
+    const suelto = '#' + new URLSearchParams(enlace.slice(1)).toString().replace(/%2C/g, ',').replace(/&(mov|valor|lesion|hueso)=[^&]*/g, '');
+    await page.goto('about:blank'); await ir(''); await page.evaluate(h => { location.hash = h; }, enlace); await page.waitForTimeout(700);
+    const puesto = igual(await lee(), test); await page.goBack(); await page.waitForTimeout(700);
+    comprobar(puesto && igual({ ...await lee(), ayuda: 0 }, { ...entrada, ayuda: 0 }) && page.url() === srv.url + 'index.html', `${nombre}: atrás hasta la dirección limpia, como al abrir`, [puesto, page.url(), diferencia(JSON.stringify(entrada), await page.evaluate(LEER))]);
+    await page.goForward(); await page.waitForTimeout(700);
+    comprobar(igual(await lee(), test), `${nombre}: y adelante, el enlace`);
+    // Mientras el movimiento se carga llega otra dirección: queda la última, con la página abierta y también al abrirla
+    for (const abierta of [true, false]) {
+      let soltar, pedido; const sigue = new Promise(ok => { soltar = ok; }), llega = new Promise(ok => { pedido = ok; });
+      const lenta = async r => { pedido(); await sigue; await r.continue(); };
+      await page.goto('about:blank'); await page.route('**/rodilla-inserciones.json', lenta);
+      if (abierta) { await ir(suelto); await page.evaluate(h => { location.hash = h; }, enlace); } else await page.goto(srv.url + 'index.html' + enlace);
+      await llega;
+      if (abierta) await page.goBack(); else await page.evaluate(h => { location.hash = h; }, suelto);
+      await page.waitForTimeout(200); soltar(); await listo(); await page.waitForTimeout(700); await page.unroute('**/rodilla-inserciones.json', lenta);
+      const e = await lee();
+      comprobar(!e.movimiento && igual(e.camara, test.camara) && new URL(page.url()).hash === suelto, `${nombre}: otra dirección mientras carga ${abierta ? 'el movimiento' : 'la página'}, queda la última`, [e.movimiento?.id, new URL(page.url()).hash]);
+    }
     // Direcciones que no valen: abre como siempre y no se toca la dirección hasta que se cambie algo
     for (const [que, h] of [['de otra versión', enlace.replace('v=1', 'v=2')], ['mal escrita', enlace.replace('capa=6', 'capa=60')], ['cortada', enlace.slice(0, -30)], ['de otra región', enlace.replace('rodilla', 'hombro')], ['sin sentido', '#%E0%A4%A&=&&v']]) {
       await page.goto('about:blank'); await ir(h); await page.waitForTimeout(500);

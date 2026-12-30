@@ -121,8 +121,9 @@ export function soporta3d() {
 // que Atrás (o el gesto del borde) vuelve como «‹ <pieza>»; fn({ desdeAtras }) la cierra.
 // opciones.estado = { inicial, alCambiar(e) } (Kinema 3B, paso 1; apagada por defecto): guardar y recuperar lo que se ve.
 // `inicial` es un estado ya comprobado (leerEstado, lib/estado3d.js) o null; alCambiar recibe el de ahora tras cada
-// cambio, como mucho cada AVISO_ESTADO_MS. Con ella, lo devuelto trae además recuperar(e) y avisarEstado() (sin
-// esperar, para antes de salir de la página). El visor no lo escribe en ningún sitio. No se aplica con `juego`.
+// cambio, como mucho cada AVISO_ESTADO_MS. Con ella, lo devuelto trae además recuperar(e) (null: como al
+// abrir sin `inicial`; si llegan varios, queda el último) y avisarEstado() (sin esperar, para antes de salir de la
+// página). El visor no lo escribe en ningún sitio. No se aplica con `juego`.
 // ¿Contador de fotogramas? Solo con ?fps=1 (o &fps=1) en la dirección de la página (bloque 0.6).
 export function medirFps(busqueda = typeof location !== 'undefined' ? location.search : '') {
   try { return new URLSearchParams(busqueda).get('fps') === '1'; } catch { return false; }
@@ -1863,7 +1864,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
     camara: { posicion: micras(camara.position), objetivo: micras(controles.target) } };
   // Avisa de lo que haya cambiado desde el último aviso. Al abrir no hay cambio: la dirección se queda como estaba,
   // también si no se pudo leer, hasta que se toque algo.
-  let avisoT = 0, avisoUltimo = -Infinity, avisado = null;
+  let avisoT = 0, avisoUltimo = -Infinity, avisado = null, entrada = null;   // entrada: lo que se ve al abrir sin `inicial`
   const avisarEstado = () => {
     clearTimeout(avisoT); avisoT = 0;
     const e = estadoActual(), t = e && JSON.stringify(e); if (!t || t === avisado) return;
@@ -1871,33 +1872,45 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   };
   function pedirAviso() { if (!avisoT && !recuperando) avisoT = setTimeout(avisarEstado, Math.max(0, avisoUltimo + AVISO_ESTADO_MS - performance.now())); }
   // La espera es para los cambios seguidos (girar, el deslizador). Al soltar, al terminar un clic o una tecla y al irse
-  // se avisa ya: con la página saliendo (pagehide), Chromium no cambia la dirección y se perdía el último giro.
-  const alSoltar = () => { if (avisoT) { clearTimeout(avisoT); avisoT = setTimeout(avisarEstado, 0); } };
-  const alIrse = () => { if (avisoT) avisarEstado(); };
-  const OYENTES_ESTADO = !conEstado ? [] : [[window, 'pointerup', alSoltar], [window, 'click', alSoltar], [window, 'keyup', alSoltar], [window, 'beforeunload', alIrse], [document, 'visibilitychange', alIrse]];
+  // se avisa en el acto, sin temporizador: con la página saliendo (pagehide), Chromium no cambia la dirección, y si se
+  // recarga nada más soltar, beforeunload ya llega tarde. Se perdía el último giro.
+  const avisarYa = () => { if (avisoT) avisarEstado(); };
+  const OYENTES_ESTADO = !conEstado ? [] : [[window, 'pointerup', avisarYa], [window, 'click', avisarYa], [window, 'keyup', avisarYa], [window, 'beforeunload', avisarYa], [document, 'visibilitychange', avisarYa]];
   for (const [o, tipo, f] of OYENTES_ESTADO) o.addEventListener(tipo, f);
-  // Pone un estado ya comprobado. Si el movimiento no se puede cargar, queda todo lo demás. No se dibuja nada a medias.
-  async function recuperar(e) {
-    if (recuperando) return false;
-    recuperando = true; clearTimeout(avisoT); avisoT = 0;
+  // Pone un estado ya comprobado, o el de entrada con null. Si el movimiento no se puede cargar, queda todo lo demás. No
+  // se dibuja nada a medias. Si llega otro mientras uno se carga, queda el último, y todos esperan a que esté puesto.
+  let siguiente = null, turno = null;
+  function recuperar(e) {
+    siguiente = e || entrada;
+    return turno ??= (async () => {
+      let bien;
+      recuperando = true; clearTimeout(avisoT); avisoT = 0;
+      try {
+        while (siguiente) {
+          const x = siguiente; siguiente = null;
+          try { bien = await ponerEstado(x); } catch (err) { if (!siguiente) throw err; }
+        }
+      } finally { recuperando = false; turno = null; }
+      avisado = JSON.stringify(estadoActual()); render();
+      return bien;
+    })();
+  }
+  async function ponerEstado(e) {
     let bien = true;
-    try {
-      cerrarMenu(); if (VISTA) salirVista(); if (LUGAR) quitarLugares();
-      cancelAnimationFrame(animTest); animTest = 0; salirMovimiento();
-      const m = e.movimiento;
-      if (m) try {
-        await entrarMovimiento(movimientos.findIndex(x => x.id === m.id));
-        Object.assign(MOV, { angulo: m.valor, lesion: m.lesion, hueso: m.hueso ?? undefined }); posarMovimiento();
-      } catch (err) { bien = false; if (MOV) salirMovimiento(); console.warn('movimiento', err); }
-      Object.assign(E, { capa: e.capa, soloCapa: e.soloCapa, sistemas: new Set([...e.tejidos, ...SISTEMAS_3D.filter(s => s.fijo).map(s => s.id)]),
-        ocultas: [...e.ocultas], aislada: e.aislada, elegida: e.elegida, natural: e.natural });
-      camara.position.set(...e.camara.posicion); controles.target.set(...e.camara.objetivo); controles.update();
-      // Si se mira justo desde una de las vistas fijas, el menú Vista la marca.
-      const d = camara.position.clone().sub(controles.target).normalize();
-      vistaActual = M.vistas.find(v => d.distanceTo(new THREE.Vector3(...v.dir).normalize()) < 1e-4)?.id || null;
-      pintar();
-    } finally { recuperando = false; }
-    avisado = JSON.stringify(estadoActual()); render();
+    cerrarMenu(); if (VISTA) salirVista(); if (LUGAR) quitarLugares();
+    cancelAnimationFrame(animTest); animTest = 0; salirMovimiento();
+    const m = e.movimiento;
+    if (m) try {
+      await entrarMovimiento(movimientos.findIndex(x => x.id === m.id));
+      Object.assign(MOV, { angulo: m.valor, lesion: m.lesion, hueso: m.hueso ?? undefined }); posarMovimiento();
+    } catch (err) { bien = false; if (MOV) salirMovimiento(); console.warn('movimiento', err); }
+    Object.assign(E, { capa: e.capa, soloCapa: e.soloCapa, sistemas: new Set([...e.tejidos, ...SISTEMAS_3D.filter(s => s.fijo).map(s => s.id)]),
+      ocultas: [...e.ocultas], aislada: e.aislada, elegida: e.elegida, natural: e.natural });
+    camara.position.set(...e.camara.posicion); controles.target.set(...e.camara.objetivo); controles.update();
+    // Si se mira justo desde una de las vistas fijas, el menú Vista la marca.
+    const d = camara.position.clone().sub(controles.target).normalize();
+    vistaActual = M.vistas.find(v => d.distanceTo(new THREE.Vector3(...v.dir).normalize()) < 1e-4)?.id || null;
+    pintar();
     return bien;
   }
 
@@ -2023,7 +2036,7 @@ export async function montarVisor(raiz, region, { ayuda = true, alCambiarAyuda =
   const cambioAncho = () => { ponerAncho(); pintar(); };
   if (conPanel) { ponerAncho(); mqAncho.addEventListener('change', cambioAncho); }
   ajustar(); ponerVista('anterior'); pintar();
-  if (conEstado) { avisado = JSON.stringify(estadoActual()); if (estado.inicial) await recuperar(estado.inicial).catch(err => { console.warn('estado', err); salirMovimiento(); restablecer(); }); }
+  if (conEstado) { entrada = estadoActual(); avisado = JSON.stringify(entrada); if (estado.inicial) await recuperar(estado.inicial).catch(err => { console.warn('estado', err); salirMovimiento(); restablecer(); }); }
   caja.querySelector('.visor-cargando').remove();
   caja.dataset.listo = '1';
 
